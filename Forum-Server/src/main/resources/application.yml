@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+spring:
+  #banner:
+   #location: classpath:banner.txt
+  profiles:
+    active: dev
+
+config:
+  jwt:
+    secret: abcdefghijklmnopqrstuvwxyzABCDEF
+    expire: 1800
+    header: token
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.shenkong.pojo
