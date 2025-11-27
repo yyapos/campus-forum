@@ -16,6 +16,6 @@ config:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
-    map-underscore-to-camel-case: true
+    map-underscore-to-camel-case: false
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.shenkong.pojo
