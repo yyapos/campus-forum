@@ -59,4 +59,8 @@ public class School {
      * 是否删除
      */
     private String delflag;
+    /**
+     * 用户Id
+     */
+    private Integer userId;
 }
