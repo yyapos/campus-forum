@@ -52,7 +52,7 @@ public class User {
     /**
      * 注册时间
      */
-    private Date registeTime;
+    private Date registerTime;
 
     /**
      * 用户身份Id

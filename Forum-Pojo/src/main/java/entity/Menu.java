@@ -91,4 +91,8 @@ public class Menu {
      * 是否删除
      */
     private String delflag;
+    /**
+     * 是否显示
+     */
+    private String isShow;
 }

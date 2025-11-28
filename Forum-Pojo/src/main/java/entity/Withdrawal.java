@@ -34,4 +34,8 @@ public class Withdrawal {
      * 审核状态
      */
     private String status;
+    /**
+     * 是否通过(0否1是)
+     */
+    private String isAccess;
 }
