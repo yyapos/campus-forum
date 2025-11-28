@@ -1,7 +1,7 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.shenkong.pojo.User;
+import entity.User;
 import org.apache.ibatis.annotations.Mapper;
 
 /**

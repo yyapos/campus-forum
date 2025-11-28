@@ -2,11 +2,11 @@ package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.UserDao;
-import com.shenkong.pojo.User;
 import com.shenkong.security.UserLogin;
 import com.shenkong.util.JwtHelper;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
+import entity.User;
 import io.lettuce.core.RedisException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
