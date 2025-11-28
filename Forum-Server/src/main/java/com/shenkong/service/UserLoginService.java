@@ -1,8 +1,7 @@
 package com.shenkong.service;
 
-import com.shenkong.pojo.User;
 import com.shenkong.util.Result;
-import org.springframework.stereotype.Service;
+import entity.User;
 
 /**
  * @Author 写你的名字

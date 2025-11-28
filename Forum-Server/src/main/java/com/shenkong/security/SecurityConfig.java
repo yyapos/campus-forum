@@ -53,7 +53,7 @@ public class SecurityConfig {
 //                                .requestMatchers("/api/menu/my-menus").authenticated()
 //                                .anyRequest().authenticated()
 
-//                                .anyRequest().permitAll()
+                                .anyRequest().permitAll()
                 )
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf->csrf.disable());
