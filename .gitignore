@@ -1,0 +1,34 @@
+# Java 编译产物
+*.class
+*.jar
+*.war
+*.ear
+*.logs
+target/
+*/target/
+out/
+
+# IDE - IntelliJ IDEA（已包含整个.idea目录，无需单独列子文件）
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# IDE - Eclipse
+.classpath
+.project
+.settings/
+
+# 临时文件
+*.log
+*.tmp
+*.bak
+
+# 操作系统相关
+.DS_Store
+Thumbs.db
+
+# 忽略Edu-Server的核心配置文件（精准匹配）
+Edu-Server/src/main/resources/application-dev.yml
+Edu-Server/src/main/resources/application-prod.yml
+Edu-Server/src/main/resources/application.yml
