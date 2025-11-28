@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -52,7 +53,7 @@ public class Pay {
     /**
      * 支付日期
      */
-    private Date payTime;
+    private LocalDateTime payTime;
 
     /**
      * 是否删除(0否1是)
