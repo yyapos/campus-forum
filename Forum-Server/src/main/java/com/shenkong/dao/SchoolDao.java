@@ -1,4 +1,13 @@
 package com.shenkong.dao;
 
-public class SchoolDao {
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import entity.School;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.Map;
+
+@Mapper
+public interface SchoolDao extends BaseMapper<School> {
+    IPage<Map<String,Object>> selectAllSchool(IPage<Map<String,Object>> page);
 }

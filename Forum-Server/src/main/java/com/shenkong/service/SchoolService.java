@@ -1,4 +1,9 @@
 package com.shenkong.service;
 
-public class SchoolService {
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.util.Result;
+import entity.School;
+
+public interface SchoolService {
+    Result<IPage<School>> getAllSchool(Integer pageNum, Integer pageSize);
 }
