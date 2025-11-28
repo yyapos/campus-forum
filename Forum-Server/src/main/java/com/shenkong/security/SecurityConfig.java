@@ -1,58 +1,85 @@
-//package com.shenkong.security;
-//
-//import com.shenkong.filter.JwtAuthenticationFilter;
-//import com.shenkong.hanlder.MyAccessDeniedHandler;
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.context.annotation.Bean;
-//import org.springframework.context.annotation.Configuration;
-//import org.springframework.security.authentication.AuthenticationManager;
-//import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-//import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-//import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-//import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-//import org.springframework.security.web.SecurityFilterChain;
-//import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-//
-//
-///**
-// * @Author: shenkong_wang
-// * @Description: TODO
-// * @Date: 2025/11/8  9:24
-// * @Version: 1.0
-// */
-//@Configuration
-//@EnableWebSecurity
-//public class SecurityConfig {
-//    //密码编码器配置（passwordEncoder()）,Spring Security 在认证时（如比对用户输入密码与数据库存储密码）会自动使用该编码器，避免明文密码处理。
-//    @Bean
-//    public BCryptPasswordEncoder bCryptPasswordEncoder(){
-//        return new BCryptPasswordEncoder();
-//    }
-//
-//
+package com.shenkong.security;
+
+//import com.shenkong.filter.JwtAuthenticationTokenFilter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.NoOpPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+/**
+ * @Author 写你的名字
+ * @Date 2025/11/17 下午7:15 （可以根据需要修改）
+ * @Version 1.0 （版本号）
+ */
+@Configuration
+@EnableWebSecurity
+@EnableTransactionManagement
+//@EnableMethodSecurity(prePostEnabled = true)
+public class SecurityConfig {
 //    @Autowired
-//    public JwtAuthenticationFilter jwtAuthenticationFilter;
-//
-//    @Bean
-//    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception{
-//        return authenticationConfiguration.getAuthenticationManager();
-//    }
-//    @Bean
-//    public SecurityFilterChain securityFilterChain(HttpSecurity http, MyAccessDeniedHandler myAccessDeniedHandler) throws Exception{
-//        //就是因为csrf，没有权限也不跳转登录页，我们重新按照了自己的方法，不早走原本的接口了
-//        http.csrf(x->x.disable())
-//                .authorizeHttpRequests(request ->{
-//                    request
-//                            .requestMatchers("/users/show").permitAll()    //放过
-//                            //.requestMatchers("/users/login").permitAll()
-//                            .requestMatchers("/images/**").permitAll()
-//                            .requestMatchers("/page/**").permitAll()
-//                            .requestMatchers("/users").hasRole("ADMIN")
-//                            .anyRequest().authenticated();//放过前三个请求（login和图片和静态页面，然后其他的任何请求都拦截
-//                   // request.requestMatchers("/users/hello").authenticated();//对谁产生验证
-//                });
-//        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-//                .exceptionHandling(ex -> ex.accessDeniedHandler(myAccessDeniedHandler));
-//        return http.build();
-//    }
-//}
+//    private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
+    @Bean
+    public PasswordEncoder passwordEncoder(){
+        return NoOpPasswordEncoder.getInstance();
+    }
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .authorizeHttpRequests(auth->
+                                auth
+                                        .requestMatchers("/user/login").permitAll()
+
+
+//                                .requestMatchers("/api/menu/my-menus").authenticated()
+//                                .anyRequest().authenticated()
+
+//                                .anyRequest().permitAll()
+                )
+                .cors(cors->cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf->csrf.disable());
+//        http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+    // 定义CORS具体规则
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        // 允许的前端域名（生产环境需指定具体域名，避免*）
+        configuration.setAllowedOrigins(Collections.singletonList("*"));
+        // 允许的请求方法（GET、POST等）
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        // 允许的请求头（包括自定义头，如JWT的Authorization）
+        configuration.setAllowedHeaders(Collections.singletonList("*"));
+        // 允许前端获取的响应头
+        configuration.setExposedHeaders(Arrays.asList("Authorization"));
+        // 是否允许携带Cookie（跨域请求默认不携带，如需开启需前后端配合）
+        configuration.setAllowCredentials(false);
+        // 预检请求的缓存时间（避免频繁预检）
+        configuration.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // 对所有接口生效
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+}
