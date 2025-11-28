@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -42,7 +43,7 @@ public class Order {
     /**
      * 下单时间
      */
-    private Date orderTime;
+    private LocalDateTime orderTime;
 
     /**
      * 付款金额
