@@ -1,6 +1,6 @@
 package com.shenkong.security;
 
-import com.shenkong.pojo.User;
+import entity.User;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
