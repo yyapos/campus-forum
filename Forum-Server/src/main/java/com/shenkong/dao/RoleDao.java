@@ -1,7 +1,7 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import entity.Role;
+import com.shenkong.entity.Role;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.text.DecimalFormat;

@@ -1,7 +1,7 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import entity.Role;
+import com.shenkong.entity.Role;
 import org.springframework.stereotype.Service;
 
 
