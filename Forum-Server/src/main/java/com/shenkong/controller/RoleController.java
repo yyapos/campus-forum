@@ -3,7 +3,7 @@ package com.shenkong.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.service.RoleService;
 import com.shenkong.util.Result;
-import entity.Role;
+import com.shenkong.entity.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
