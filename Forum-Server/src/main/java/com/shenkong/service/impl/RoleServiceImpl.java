@@ -33,7 +33,7 @@ public class RoleServiceImpl implements RoleService {
     public Result<IPage<Role>> roleList(Integer pageNum, Integer pageSize) {
         Page<Role> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Role> lambdaQueryWrapper  = new LambdaQueryWrapper();
-        LambdaQueryWrapper<Role> eq = lambdaQueryWrapper.eq(Role::getDelflag, "0")
+        lambdaQueryWrapper.eq(Role::getDelflag, "0")
                 .orderByAsc(Role::getSort);
         Page<Role> rolePage = roleDao.selectPage(page, lambdaQueryWrapper);
 
