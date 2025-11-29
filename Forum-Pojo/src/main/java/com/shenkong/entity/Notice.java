@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -45,12 +47,12 @@ public class Notice {
     /**
      * 添加日期
      */
-    private Date addTime;
+    private LocalDateTime addTime;
 
     /**
      * 公告显示时间
      */
-    private Date showTime;
+    private LocalDateTime showTime;
 
     /**
      * 是否删除(0否1是)

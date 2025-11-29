@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -32,7 +33,7 @@ public class Servicestaffdailytotal {
     /**
      * 日期
      */
-    private Date statDate;
+    private LocalDateTime statDate;
 
     /**
      * 服务人员Id
@@ -62,5 +63,5 @@ public class Servicestaffdailytotal {
     /**
      * 操作时间
      */
-    private Date operationTime;
+    private LocalDateTime operationTime;
 }

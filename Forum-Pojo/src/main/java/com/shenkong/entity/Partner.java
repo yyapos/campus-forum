@@ -73,4 +73,8 @@ public class Partner {
      * 是否通过(0否1是)
      */
     private String isAccess;
+    /**
+     * 分佣比例
+     */
+    private Integer commissionRate;
 }

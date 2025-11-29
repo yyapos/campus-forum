@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -35,7 +37,7 @@ public class Activity {
     /**
      * 活动时间
      */
-    private Date activityTime;
+    private LocalDateTime activityTime;
 
     /**
      * 是否显示
@@ -45,7 +47,7 @@ public class Activity {
     /**
      * 创建日期
      */
-    private Date createTime;
+    private LocalDateTime createTime;
 
     /**
      * 活动限定人数
@@ -65,12 +67,12 @@ public class Activity {
     /**
      * 报名起始时间
      */
-    private Date applyStartTime;
+    private LocalDateTime applyStartTime;
 
     /**
      * 报名截止时间
      */
-    private Date applyEndTime;
+    private LocalDateTime applyEndTime;
 
     /**
      * 校区Id

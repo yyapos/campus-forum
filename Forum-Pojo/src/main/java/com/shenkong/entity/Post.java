@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -35,7 +37,7 @@ public class Post {
     /**
      * 发布时间
      */
-    private Date publishTime;
+    private LocalDateTime publishTime;
 
     /**
      * 点赞数

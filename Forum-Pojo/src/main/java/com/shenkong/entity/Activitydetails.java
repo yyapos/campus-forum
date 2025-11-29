@@ -3,6 +3,8 @@ package com.shenkong.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -34,5 +36,5 @@ public class Activitydetails {
     /**
      * 加入时间
      */
-    private Date joinTime;
+    private LocalDateTime joinTime;
 }
