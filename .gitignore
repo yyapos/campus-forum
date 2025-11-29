@@ -28,7 +28,17 @@ out/
 .DS_Store
 Thumbs.db
 
-# 忽略Edu-Server的核心配置文件（精准匹配）
-Edu-Server/src/main/resources/application-dev.yml
-Edu-Server/src/main/resources/application-prod.yml
-Edu-Server/src/main/resources/application.yml
+
+# 排除Spring Boot开发环境配置文件
+/src/main/resources/application-dev.yml
+/src/main/resources/application-dev.properties
+
+# 也可以排除所有以-dev结尾的配置文件
+/src/main/resources/*-dev.yml
+/src/main/resources/*-dev.properties
+
+# 可选：排除其他敏感配置或临时文件
+/src/main/resources/application-local.yml
+/src/main/resources/application-test.yml
+*.log
+target/

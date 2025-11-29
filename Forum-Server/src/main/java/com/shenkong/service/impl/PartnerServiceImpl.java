@@ -13,6 +13,7 @@ public class PartnerServiceImpl implements PartnerService {
     @Override
     public IPage<Map<String, Object>> getAllPartners(Integer pageNum, Integer pageSize) {
         IPage<Map<String, Object>> page = new Page<>(pageNum,pageSize);
+
         return null;
     }
 }
