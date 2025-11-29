@@ -6,7 +6,7 @@ import com.shenkong.security.UserLogin;
 import com.shenkong.util.JwtHelper;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
-import entity.User;
+import com.shenkong.entity.User;
 import io.lettuce.core.RedisException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -72,6 +72,13 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
             String redisKey = "login:user:" + userId;
             try {
                 redisUtil.setValueEx(redisKey, userLogin, 7200);
+                System.out.println("redis存储登录状态成功");
+                int updateLastLoginTime = userDao.updateLastLoginTime(userId);
+                if(updateLastLoginTime>0){
+                    System.out.println("用户["+account+"]登录时间更新成功");
+                }else {
+                    System.out.println("用户["+account+"]登录时间更新失败");
+                }
             } catch (RedisException e) {
                 System.out.println("Redis存储登录状态失败");
 
@@ -88,9 +95,8 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
             return Result.error("账号不存在");
         } catch (BadCredentialsException e) {
             return Result.error("密码错误");
-        } catch (RuntimeException e) {
-            return Result.error("登录业务异常");
         } catch (Exception e) {
+            e.printStackTrace();
             return Result.error("登录异常，请联系管理员");
         }
     }
