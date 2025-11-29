@@ -1,10 +1,12 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.RoleDTO;
+import com.shenkong.entity.Role;
 import com.shenkong.service.RoleService;
 import com.shenkong.util.Result;
-import com.shenkong.entity.Role;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,4 +32,10 @@ public class RoleController {
         IPage<Role> roleIPage = roleService.roleList(pageNum, pageSize);
         return Result.success(roleIPage);
     }
+
+//    @RequestMapping("/insertRole")
+//    @Transactional(rollbackFor = Exception.class)
+//    public Result<Integer> insertRole(RoleDTO roleDTO){
+//
+//    }
 }
