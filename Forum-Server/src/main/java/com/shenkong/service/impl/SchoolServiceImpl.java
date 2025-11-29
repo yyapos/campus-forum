@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.SchoolDao;
 import com.shenkong.service.SchoolService;
 import com.shenkong.util.Result;
-import entity.School;
+import com.shenkong.entity.School;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
