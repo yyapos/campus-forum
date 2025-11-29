@@ -17,9 +17,9 @@ public class SchoolServiceImpl extends ServiceImpl<SchoolDao,School> implements 
 
     @Override
     @Transactional
-    public Result<IPage<School>> getAllSchool(Integer pageNum, Integer pageSize) {
+    public Result<IPage<Map<String,Object>>> getAllSchool(Integer pageNum, Integer pageSize) {
         IPage<Map<String,Object>> page = new Page<>(pageNum,pageSize);
         IPage<Map<String,Object>> resultPage = baseMapper.selectAllSchool(page);
-        return null;
+        return Result.success(resultPage);
     }
 }
