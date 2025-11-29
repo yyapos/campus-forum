@@ -1,7 +1,7 @@
 package com.shenkong.controller;
 
 import com.shenkong.util.Result;
-import entity.User;
+import com.shenkong.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

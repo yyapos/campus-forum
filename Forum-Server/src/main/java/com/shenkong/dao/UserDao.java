@@ -1,8 +1,10 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import entity.User;
+import com.shenkong.entity.User;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * @Author 写你的名字
@@ -11,4 +13,6 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface UserDao extends BaseMapper<User> {
+    @Update("UPDATE t_user SET  lastLoginTime=NOW() WHERE userId = #{userId}")
+        int updateLastLoginTime(@Param("userId") Integer userId);
 }

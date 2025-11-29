@@ -1,7 +1,7 @@
 package com.shenkong.service;
 
 import com.shenkong.util.Result;
-import entity.User;
+import com.shenkong.entity.User;
 
 /**
  * @Author 写你的名字
