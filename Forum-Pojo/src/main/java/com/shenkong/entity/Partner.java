@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 
  * @TableName t_partner
@@ -76,5 +78,6 @@ public class Partner {
     /**
      * 分佣比例
      */
-    private Integer commissionRate;
+    private BigDecimal commissionRate;
+    private Integer userId;
 }

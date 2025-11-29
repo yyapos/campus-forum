@@ -2,7 +2,8 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import entity.School;
+
+import com.shenkong.entity.School;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Map;

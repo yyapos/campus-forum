@@ -3,6 +3,6 @@
 <mapper namespace="com.shenkong.dao.SchoolDao">
 
     <select id="selectAllSchool" resultType="map">
-        select * from school
+        select schoolId,schoolName,province,city,area,t_school.address,partnerName from t_school join t_partner on t_school.partnerId = t_partner.partnerId where t_school.delflag = 0
     </select>
 </mapper>
