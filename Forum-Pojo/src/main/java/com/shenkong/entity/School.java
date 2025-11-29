@@ -59,4 +59,7 @@ public class School {
      * 是否删除
      */
     private String delflag;
+    @TableField(exist = false)
+    //用于接收关联查询的合伙人姓名（不存库，仅返回给前端）
+    private String partnerName;
 }

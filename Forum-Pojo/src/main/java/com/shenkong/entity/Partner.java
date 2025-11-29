@@ -79,5 +79,8 @@ public class Partner {
      * 分佣比例
      */
     private BigDecimal commissionRate;
-    private Integer userId;
+    /**
+     * 是否有上一级
+     */
+    private String isPre;
 }
