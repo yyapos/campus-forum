@@ -62,5 +62,5 @@ public class Dictionary {
     /**
      * 
      */
-    private Integer key;
+    private Integer dkey;
 }
