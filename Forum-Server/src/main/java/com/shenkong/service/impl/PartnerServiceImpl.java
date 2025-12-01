@@ -20,6 +20,7 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class PartnerServiceImpl implements PartnerService {
@@ -126,9 +127,11 @@ public class PartnerServiceImpl implements PartnerService {
 
         // 4. 生成二维码（核心：用自增的 partnerId + tel 作为内容）
         Integer partnerId = partner.getPartnerId(); // 插入后获取自增主键
-        String qrContent = String.format("partnerId=%d&tel=%s", partnerId, partner.getTel()); // 二维码内容
-        String qrFileName = QR_CODE_PREFIX + partnerId + "_" + partner.getTel() + ".png"; // 文件名（唯一）
-
+        // 二维码内容：仅保留 partnerId
+        String qrContent = String.format("partnerId=%d", partnerId);
+        // 文件名：partner_${partnerId}_${6位随机字符串}.png（无手机号，保证唯一）
+        String randomStr = UUID.randomUUID().toString().substring(0, 6); // 生成6位随机字符串
+        String qrFileName = QR_CODE_PREFIX + partnerId + "_" + randomStr + ".png";
         try {
             // 生成并保存二维码到本地路径
             QrCodeUtil.generateQrCode(qrContent, LOCAL_SAVE_PATH, qrFileName);
