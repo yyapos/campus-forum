@@ -1,7 +1,108 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.shenkong.dao.PartnerDao">
-    <select id="selectAllPartners" resultType="map">
-        select * from t_partner
+    <!-- 分页查询合伙人列表 -->
+    <select id="selectAllPartners" resultType="com.shenkong.dto.PartnerDTO">
+        SELECT
+            p.partnerId,
+            p.partnerName,
+            p.address,
+            p.preId,
+            p.tel,
+            p.email,
+            -- 仅当 referralCode 非空且非空字符串时，才拼接虚拟路径；否则返回 NULL
+            CASE
+                WHEN p.referralCode IS NOT NULL AND p.referralCode != ''
+                THEN CONCAT('/images/partners/', p.referralCode)
+                ELSE NULL
+                END AS referralCode,
+            p.paymentAccount,
+            -- 关联字典表：获取审核状态名称
+            d.dictionaryName AS auditStatus,
+            -- 上级合伙人姓名：有则返回，无则返回"无"
+            IFNULL(p2.partnerName, '无') AS parentPartnerName
+        FROM t_partner p
+                 -- 关联审核状态字典表：dictionaryTypeId对应"审核组"
+                 LEFT JOIN t_dictionary d
+                           ON p.status = d.dkey
+                               AND d.dictionaryTypeId = (
+                                   SELECT tdt.dictionaryTypeId
+                                   FROM t_dictionary_type tdt
+                                   WHERE tdt.dictionaryTypeName = '审核组'
+                                     AND tdt.delflag = '0'
+                               )
+            -- 关联自身：查询上级合伙人（默认必查）
+                 LEFT JOIN t_partner p2
+                           ON p.preId = p2.partnerId
+                               AND p2.delflag = '0'
+        WHERE p.delflag = '0'
+        ORDER BY p.partnerId DESC
+    </select>
+    <!-- 按条件查询合伙人（partnerName/address/组合/无参数） -->
+    <select id="selectPartnerByCondition" resultType="com.shenkong.dto.PartnerDTO">
+        SELECT
+        p.partnerId,
+        p.partnerName,
+        p.address,
+        p.preId,
+        p.tel,
+        p.email,
+        -- 推广码路径优化（仅有效时拼接）
+        CASE
+        WHEN p.referralCode IS NOT NULL AND p.referralCode != ''
+        THEN CONCAT('/images/partners/', p.referralCode)
+        ELSE NULL
+        END AS referralCode,
+        p.paymentAccount,
+        -- 关联审核状态字典
+        d.dictionaryName AS auditStatus,
+        -- 上级合伙人姓名
+        IFNULL(p2.partnerName, '无') AS parentPartnerName
+        FROM t_partner p
+        -- 关联字典表
+        LEFT JOIN t_dictionary d
+        ON p.status = d.dkey
+        AND d.dictionaryTypeId = (
+        SELECT tdt.dictionaryTypeId
+        FROM t_dictionary_type tdt
+        WHERE tdt.dictionaryTypeName = '审核组'
+        AND tdt.delflag = '0'
+        )
+        -- 关联自身查上级
+        LEFT JOIN t_partner p2
+        ON p.preId = p2.partnerId
+        AND p2.delflag = '0'
+        WHERE p.delflag = '0'
+        <!-- 条件1：合伙人姓名模糊匹配 -->
+        <if test="partnerName != null and partnerName.trim() != ''">
+            AND p.partnerName LIKE CONCAT('%', #{partnerName}, '%')
+        </if>
+        <!-- 条件2：管理区域模糊匹配 -->
+        <if test="address != null and address.trim() != ''">
+            AND p.address LIKE CONCAT('%', #{address}, '%')
+        </if>
+        ORDER BY p.partnerId DESC
+    </select>
+    <!--判断合伙人是否存在-->
+    <select id="checkPartnerIdExists" resultType="java.lang.Integer">
+        select count(1) from t_partner where partnerId = #{partnerId} and delflag = '0'
+    </select>
+    <!--更新二维码路径 -->
+    <update id="updateReferralCode">
+        UPDATE t_partner
+        SET referralCode = #{referralCode}
+        WHERE partnerId = #{partnerId} AND delflag = '0'
+    </update>
+    <!--查询「审核组」字典表的有效key（仅返回存在的status值） -->
+    <select id="selectValidAuditStatusKeys" resultType="java.lang.String">
+        SELECT d.dkey
+        FROM t_dictionary d
+        WHERE d.dictionaryTypeId = (
+            SELECT tdt.dictionaryTypeId
+            FROM t_dictionary_type tdt
+            WHERE tdt.dictionaryTypeName = '审核组'
+              AND tdt.delflag = '0'
+        )
+          AND d.delflag = '0'
     </select>
 </mapper>
