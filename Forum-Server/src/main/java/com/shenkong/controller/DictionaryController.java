@@ -74,4 +74,15 @@ public class DictionaryController {
         return this.dictionaryService.getByCondition(dictionaryDTO, pageNum, pageSize);
 
     }
+
+    @RequestMapping("/updateStatus")
+    public Result<Integer> updateStatus(@RequestBody Dictionary dictionary){
+        return this.dictionaryService.updateDictionary(dictionary);
+    }
+
+    @RequestMapping("/updateTypeStatus")
+    public Result<Integer> updateTypeStatus(@RequestBody DictionaryDTO dictionaryDTO){
+        return this.dictionaryService.updateDictionaryType(dictionaryDTO);
+    }
+
 }
