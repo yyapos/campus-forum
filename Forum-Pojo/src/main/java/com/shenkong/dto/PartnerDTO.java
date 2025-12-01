@@ -1,7 +1,5 @@
 package com.shenkong.dto;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -29,6 +27,11 @@ public class PartnerDTO {
     private Integer preId;
 
     /**
+     * 上级合伙人姓名（isPre=1时返回，0返回"无"）
+     */
+    private String parentPartnerName;
+
+    /**
      * 联系方式
      */
     private String tel;
@@ -39,7 +42,7 @@ public class PartnerDTO {
     private String email;
 
     /**
-     * 推广码
+     * 推广码图片虚拟路径（例：/images/partners/xxx.jpg）
      */
     private String referralCode;
 
@@ -49,17 +52,11 @@ public class PartnerDTO {
     private String paymentAccount;
 
     /**
-     * 审核状态
-     */
-    private String status;
-    /**
-     * 是否通过(0否1是)
-     */
-    private String isAccess;
-    /**
-     * 组合审核状态（中文：待审核/审核通过/审核失败）
+     * 审核状态（关联字典表名称）
      */
     private String auditStatus;
-
-    private Integer userId;
+    // 审核状态（新增时必传）
+    private String status;
+    // 是否有上级合伙人（1=有，0=无）
+    private String isPre;
 }

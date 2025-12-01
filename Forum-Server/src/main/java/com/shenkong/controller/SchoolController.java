@@ -18,9 +18,9 @@ public class SchoolController {
     private SchoolService schoolService;
     //查询校区列表
     @RequestMapping("/getAllSchool")
-    public Result<IPage<SchoolDTO>> getSchoolList(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize){
+    public Result<IPage<SchoolDTO>> getSchoolList(@RequestBody Map<String, Object> paramMap){
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return schoolService.getAllSchool(pageNum, pageSize);
     }
     //根据合伙人姓名（校区名称）查询校区列表

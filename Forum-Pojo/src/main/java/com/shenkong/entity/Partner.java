@@ -72,10 +72,6 @@ public class Partner {
      */
     private String status;
     /**
-     * 是否通过(0否1是)
-     */
-    private String isAccess;
-    /**
      * 分佣比例
      */
     private BigDecimal commissionRate;

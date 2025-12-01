@@ -1,10 +1,27 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.PartnerDTO;
+import com.shenkong.util.Result;
 
 import java.util.Map;
 
 public interface PartnerService {
     //查询合伙人
-    IPage<Map<String,Object>> getAllPartners(Integer pageNum,Integer pageSize);
+    Result<IPage<PartnerDTO>> getAllPartners(Integer pageNum, Integer pageSize);
+    //根据合伙人姓名或者合伙人管理区域查询合伙人列表
+    Result<IPage<PartnerDTO>> getPartnerByCondition(
+            Integer pageNum,
+            Integer pageSize,
+            String partnerName,
+            String address
+    );
+    //新增合伙人（含二维码生成）
+    Result<?> addPartner(PartnerDTO partnerDTO);
+    //修改合伙人信息
+    Result<?> updatePartner(PartnerDTO partnerDTO);
+    //删除合伙人
+    Result<?> deletePartner(Integer partnerId);
+    //修改合伙人审核状态
+    Result<?> updatePartnerStatus(PartnerDTO partnerDTO);
 }
