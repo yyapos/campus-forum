@@ -56,11 +56,6 @@ public class User {
     private LocalDateTime registerTime;
 
     /**
-     * 用户身份Id
-     */
-    private Integer identityId;
-
-    /**
      * 申请提现金额
      */
     private BigDecimal applyMoney;
@@ -79,4 +74,8 @@ public class User {
      * 是否删除（0否1是）
      */
     private String delflag;
+    /**
+     * 头像
+     */
+    private String avatar;
 }

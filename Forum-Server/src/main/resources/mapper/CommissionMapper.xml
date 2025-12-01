@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.CommissionDao">
+    <!--  -->
+    <select id="selectPartnerCommissionRate" resultType="java.math.BigDecimal">
+        SELECT distinct commissionRate FROM t_partner
+    </select>
+
+    <update id="updateAllPartnerCommissionRate" parameterType="java.math.BigDecimal">
+        UPDATE t_partner SET commissionRate = #{commissionRate}
+    </update>
+</mapper>

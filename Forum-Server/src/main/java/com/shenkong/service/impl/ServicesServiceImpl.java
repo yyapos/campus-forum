@@ -30,7 +30,7 @@ public class ServicesServiceImpl implements ServicesService {
 
     /**
      * 获取服务类列表
-     * @return
+     * @return 列表
      */
     @Override
     public IPage<ServicesDTO> getServicesList(Integer pageNum, Integer pageSize) {
@@ -51,7 +51,8 @@ public class ServicesServiceImpl implements ServicesService {
         if(!preServiceIds.isEmpty()){
             LambdaQueryWrapper<Services> subQueryWrapper = new LambdaQueryWrapper<Services>();
             subQueryWrapper.eq(Services::getDelflag, "0")
-                    .in(Services::getPreId, preServiceIds);
+                    .in(Services::getPreId, preServiceIds)
+                    .orderByAsc(Services::getSort);
             childServices = serviceDao.selectList(subQueryWrapper);
         }
         // Entity 转 DTO (仅顶级)
@@ -109,8 +110,8 @@ public class ServicesServiceImpl implements ServicesService {
 
     /**
      * 删除服务类
-     * @param serviceId
-     * @return
+     * @param serviceId 服务类ID
+     * @return 删除结果
      */
     @Override
     @Transactional
@@ -126,7 +127,7 @@ public class ServicesServiceImpl implements ServicesService {
                 .set("delflag", "1");
         int row = serviceDao.update(null, updateWrapper);
 
-        return row > 0 ? Result.success(row) : Result.error("删除失败");
+        return row > 0 ? Result. success(row) : Result.error("删除失败");
     }
 
     /**
@@ -169,8 +170,8 @@ public class ServicesServiceImpl implements ServicesService {
 
     /**
      * 添加服务类/名
-     * @param services
-     * @return
+     * @param services 服务类/名
+     * @return 添加结果
      */
     @Override
     @Transactional
@@ -183,7 +184,7 @@ public class ServicesServiceImpl implements ServicesService {
             return Result.error("名称不能为空");
         }
         Integer preId = services.getPreId();
-        if (preId == null) {
+        if (preId == null || preId <= 0) {
             return Result.error("上级ID不能为空（主分类填0，子服务填主分类ID）");
         }
         if (preId == 0) {
@@ -208,9 +209,14 @@ public class ServicesServiceImpl implements ServicesService {
         }
         int row = serviceDao.insert(services);
 
-        return Result.success(row);
+        return row > 0 ? Result.success(row) : Result.error("添加失败");
     }
 
+    /**
+     * 修改服务类/名
+     * @param services 修改的实体
+     * @return 修改的行数
+     */
     @Override
     public Result<Integer> updateServices(Services services) {
         if (services.getServiceId() == null) {
@@ -238,18 +244,14 @@ public class ServicesServiceImpl implements ServicesService {
             wrapper.set(Services::getPreId, services.getPreId());
         }
 
-        int rows = serviceDao.update(null, wrapper);
+        int row = serviceDao.update(null, wrapper);
 
-        if (rows > 0) {
-            return Result.success(rows);
-        } else {
-            return Result.error("修改失败");
-        }
+        return row > 0 ? Result.success(row) : Result.error("修改失败");
     }
 
     /**
      * 获取顶级服务类
-     * @return
+     * @return 顶级服务类
      */
     @Override
     public Result<List<ServicesDTO>> getPreServices() {
