@@ -167,4 +167,23 @@ public class DictionaryServiceImpl implements DictionaryService {
 
     }
 
+    @Override
+    public Result<Integer> updateDictionary(Dictionary dictionary) {
+        LambdaUpdateWrapper<Dictionary> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(Dictionary::getStatus,dictionary.getStatus())
+                .eq(Dictionary::getDictionaryId,dictionary.getDictionaryId());
+        int update = this.dictionaryDao.update(lambdaUpdateWrapper);
+        return Result.success(update);
+    }
+
+    @Override
+    public Result<Integer> updateDictionaryType(DictionaryDTO dictionaryDTO) {
+        LambdaUpdateWrapper<DictionaryType> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(DictionaryType::getStatus,dictionaryDTO.getStatus())
+                .eq(DictionaryType::getDictionaryTypeId,dictionaryDTO.getDictionaryTypeId());
+        int update = this.dictionaryTypeDao.update(lambdaUpdateWrapper);
+        this.dictionaryTypeDao.updateStatus(dictionaryDTO);
+        return Result.success(update);
+    }
+
 }

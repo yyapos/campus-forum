@@ -1,6 +1,7 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.shenkong.dto.DictionaryDTO;
 import com.shenkong.entity.Dictionary;
 import com.shenkong.entity.DictionaryType;
 import org.apache.ibatis.annotations.Mapper;
@@ -23,6 +24,9 @@ public interface DictionaryTypeDao extends BaseMapper<DictionaryType>{
 
         @Update("update t_dictionary set delflag = 1 where dictionaryTypeId = #{id}")
         int deleteDictionary(int id);
+
+        @Update("update t_dictionary set status = #{status} where dictionaryTypeId = #{dictionaryTypeId}")
+        int updateStatus(DictionaryDTO dictionaryDTO);
 
 
 }
