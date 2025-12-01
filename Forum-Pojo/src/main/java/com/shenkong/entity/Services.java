@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
  * 
  * @TableName t_service
  */
-@TableName(value ="t_service")
+@TableName(value ="t_services")
 @Data
 @Builder
 @NoArgsConstructor
@@ -53,5 +53,6 @@ public class Services {
     /**
      * 是否删除(0否1是)
      */
+    @TableField(value = "delflag")
     private String delflag;
 }

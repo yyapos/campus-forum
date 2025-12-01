@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 
  * @TableName t_partner
@@ -70,11 +72,11 @@ public class Partner {
      */
     private String status;
     /**
-     * 是否通过(0否1是)
-     */
-    private String isAccess;
-    /**
      * 分佣比例
      */
-    private Integer commissionRate;
+    private BigDecimal commissionRate;
+    /**
+     * 是否有上一级
+     */
+    private String isPre;
 }

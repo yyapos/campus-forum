@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Date;
 
@@ -52,5 +53,5 @@ public class Commission {
     /**
      * 分佣比例
      */
-    private Integer commissionRate;
+    private BigDecimal commissionRate;
 }
