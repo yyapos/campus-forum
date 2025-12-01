@@ -71,7 +71,7 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
 
             String redisKey = "login:user:" + userId;
             try {
-                redisUtil.setValueEx(redisKey, userLogin, 7200);
+                redisUtil.setValueEx(redisKey, userLogin, 172800);
                 System.out.println("redis存储登录状态成功");
                 int updateLastLoginTime = userDao.updateLastLoginTime(userId);
                 if(updateLastLoginTime>0){
@@ -88,7 +88,7 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
             // 8. 构建返回结果（包含令牌和过期时间）
             Map<String, Object> resultMap = new HashMap<>();
             resultMap.put("token", token);
-            resultMap.put("expireTime", 7200); // 单位：秒
+            resultMap.put("expireTime", 172800); // 单位：秒
             return Result.success(resultMap);
 
         } catch (UsernameNotFoundException e) {
