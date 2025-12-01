@@ -43,10 +43,6 @@ public class DictionaryType {
      */
     private String remarks;
 
-    /**
-     * key
-     */
-    private Integer key;
 
     /**
      * 装态
@@ -56,5 +52,8 @@ public class DictionaryType {
     /**
      * 是否删除
      */
-    private String dedlflag;
+    private String delflag;
+
+    @TableField(exist = false)
+    private Dictionary[] children;
 }
