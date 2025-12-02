@@ -59,4 +59,8 @@ public class Pay {
      * 是否删除(0否1是)
      */
     private String delflag;
+
+    private String tel;
+
+    private String payName;
 }

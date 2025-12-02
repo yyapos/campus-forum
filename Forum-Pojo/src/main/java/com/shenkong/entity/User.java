@@ -58,7 +58,6 @@ public class User {
     /**
      * 用户身份Id
      */
-    private Integer identityId;
 
     /**
      * 申请提现金额
