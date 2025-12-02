@@ -18,12 +18,7 @@ import java.util.Map;
 public class PartnerController {
     @Autowired
     private PartnerService partnerService;
-    /**
-     * 分页查询合伙人列表（默认返回上级合伙人姓名）
-     * @param -pageNum 页码（默认1）
-     * @param -pageSize 每页条数（默认10）
-     * @return 统一Result结果
-     */
+    //查询合伙人列表
     @RequestMapping("/getAllPartners")
     public Result<IPage<PartnerDTO>> getAllPartners(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;

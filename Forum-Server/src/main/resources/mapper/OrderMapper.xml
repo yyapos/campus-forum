@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.OrderDao">
+    <select id="selectAllServiceStaffOrders" resultType="com.shenkong.vo.OrderVO">
+        SELECT
+            ts.serviceStaffName AS serviceStaffName,
+            tor.orderInformation AS orderInformation,
+            tor.orderNum AS orderNum,
+            tor.orderTime AS orderTime,
+            tor.paymentAmount AS paymentAmount,
+            tor.address AS address,
+            tu.account AS account,
+            td.dictionaryName AS auditStatusName
+        FROM t_order tor
+        -- 关联服务人员表（未删除）
+        LEFT JOIN t_servicestaff ts
+        ON tor.serviceStaffId = ts.serviceStaffId
+            AND ts.delflag = '0'
+            -- 关联用户表（未删除，假设用户表delflag字段为0未删，若字段名不同需调整）
+            LEFT JOIN t_user tu
+            ON tor.userId = tu.userId
+            AND tu.delflag = '0'
+            -- 关联字典表（订单状态字典）
+            LEFT JOIN t_dictionary td
+            ON tor.orderStatus = td.dkey
+            AND td.delflag = '0'
+            -- 关联字典类型表（筛选“订单组”类型）
+            LEFT JOIN t_dictionary_type tdt
+            ON td.dictionaryTypeId = tdt.dictionaryTypeId
+            AND tdt.dictionaryTypeName = '订单组'
+            AND tdt.delflag = '0'
+        -- 只查未删除的订单
+        WHERE tor.delflag = '0'
+        ORDER BY tor.orderTime DESC
+    </select>
+    <!--多条件组合查询 -->
+    <select id="queryServiceStaffOrdersByCondition" resultType="com.shenkong.vo.OrderVO">
+        SELECT
+        ts.serviceStaffName AS serviceStaffName,
+        tor.orderInformation AS orderInformation,
+        tor.orderNum AS orderNum,
+        tor.orderTime AS orderTime,
+        tor.paymentAmount AS paymentAmount,
+        tor.address AS address,
+        tu.account AS account,
+        td.dictionaryName AS auditStatusName
+        FROM t_order tor
+        -- 动态关联服务人员表：有serviceStaffName则INNER JOIN（仅匹配服务人员），无则LEFT JOIN（保留所有订单）
+        <choose>
+            <when test="serviceStaffName != null and serviceStaffName != ''">
+                INNER JOIN t_servicestaff ts
+                ON tor.serviceStaffId = ts.serviceStaffId
+                AND ts.delflag = '0'
+            </when>
+            <otherwise>
+                LEFT JOIN t_servicestaff ts
+                ON tor.serviceStaffId = ts.serviceStaffId
+                AND ts.delflag = '0'
+            </otherwise>
+        </choose>
+        -- 关联用户表（未删除）
+        LEFT JOIN t_user tu
+        ON tor.userId = tu.userId
+        AND tu.delflag = '0'
+        -- 关联字典表（订单状态）
+        LEFT JOIN t_dictionary td
+        ON tor.orderStatus = td.dkey
+        AND td.delflag = '0'
+        -- 关联字典类型表（筛选“订单组”）
+        LEFT JOIN t_dictionary_type tdt
+        ON td.dictionaryTypeId = tdt.dictionaryTypeId
+        AND tdt.dictionaryTypeName = '订单组'
+        AND tdt.delflag = '0'
+        -- 核心筛选条件
+        WHERE tor.delflag = '0'
+        <!-- 订单信息模糊查询 -->
+        <if test="orderInformation != null and orderInformation != ''">
+            AND tor.orderInformation LIKE CONCAT('%', #{orderInformation}, '%')
+        </if>
+        <!-- 订单编号精确查询 -->
+        <if test="orderNum != null and orderNum != ''">
+            AND tor.orderNum = #{orderNum}
+        </if>
+        <!-- 订单状态精确查询 -->
+        <if test="orderStatus != null and orderStatus != ''">
+            AND tor.orderStatus = #{orderStatus}
+        </if>
+        <!-- 服务人员名称模糊查询（仅当参数存在时添加） -->
+        <if test="serviceStaffName != null and serviceStaffName != ''">
+            AND ts.serviceStaffName LIKE CONCAT('%', #{serviceStaffName}, '%')
+        </if>
+        ORDER BY tor.orderTime DESC
+    </select>
+    <!--查询订单组状态列表 -->
+    <select id="selectOrderGroupStatusList" resultType="com.shenkong.entity.Order">
+        SELECT
+            td.dkey AS dkey,
+            td.dictionaryName AS dictionaryName
+        FROM t_dictionary_type tdt
+                 INNER JOIN t_dictionary td
+                            ON tdt.dictionaryTypeId = td.dictionaryTypeId
+                                AND td.delflag = '0'
+                                AND td.status = '0'
+        WHERE
+            tdt.dictionaryTypeName = '订单组'
+          AND tdt.delflag = '0'
+          AND tdt.status = '0'
+        ORDER BY td.dkey ASC
+    </select>
+    <!--根据orderId查询订单全部信息 -->
+    <select id="selectOrderFullInfoByOrderId" resultType="com.shenkong.entity.Order">
+        SELECT
+            tor.orderId AS orderId,
+            tor.orderNum AS orderNum,
+            tor.orderInformation AS orderInformation,
+            tor.orderTime AS orderTime,
+            tor.paymentAmount AS paymentAmount,
+            tor.userId AS userId,
+            tor.address AS address,
+            tor.orderStatus AS orderStatus,
+            tor.merchantId AS merchantId,
+            tor.serviceStaffId AS serviceStaffId,
+            tor.delflag AS delflag,
+            -- 关联服务人员表：服务人员名称
+            ts.serviceStaffName AS serviceStaffName,
+            -- 关联用户表：被服务者账号
+            tu.account AS account,
+            -- 关联字典表：审核状态名称
+            td.dictionaryName AS auditStatusName,
+            -- 关联商家表：商家名称（假设商家表名t_merchant，主键merchantId，名称字段merchantName）
+            tm.merchantName AS merchantName
+        FROM t_order tor
+                 -- 关联服务人员表（未删除）
+                 LEFT JOIN t_servicestaff ts
+                           ON tor.serviceStaffId = ts.serviceStaffId
+                               AND ts.delflag = '0'
+            -- 关联用户表（未删除）
+                 LEFT JOIN t_user tu
+                           ON tor.userId = tu.userId
+                               AND tu.delflag = '0'
+            -- 关联字典表（订单状态）
+                 LEFT JOIN t_dictionary td
+                           ON tor.orderStatus = td.dkey
+                               AND td.delflag = '0'
+            -- 关联字典类型表（筛选“订单组”）
+                 LEFT JOIN t_dictionary_type tdt
+                           ON td.dictionaryTypeId = tdt.dictionaryTypeId
+                               AND tdt.dictionaryTypeName = '订单组'
+                               AND tdt.delflag = '0'
+            -- 关联商家表（未删除，若不需要商家名称可删除该JOIN）
+                 LEFT JOIN t_merchant tm
+                           ON tor.merchantId = tm.merchantId
+                               AND tm.delflag = '0'
+        -- 精确查询：根据orderId筛选（主键，唯一）
+        WHERE tor.orderId = #{orderId}
+          AND tor.delflag = '0';  -- 只查未删除的订单
+    </select>
+</mapper>

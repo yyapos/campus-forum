@@ -79,4 +79,38 @@ public class Order {
      * 是否删除(0否1是)
      */
     private String delflag;
+    /**
+     * 字典dkey（对应t_dictionary.dkey）
+     */
+    @TableField(exist = false)
+    private Integer dkey;
+
+    /**
+     * 字典名称（对应t_dictionary.dictionaryName，即订单状态名称）
+     */
+    @TableField(exist = false)
+    private String dictionaryName;
+    /**
+     * 服务人员名称
+     */
+    @TableField(exist = false)
+    private String serviceStaffName;
+
+    /**
+     * 被服务者账号
+     */
+    @TableField(exist = false)
+    private String account;
+
+    /**
+     * 审核状态名称
+     */
+    @TableField(exist = false)
+    private String auditStatusName;
+
+    /**
+     * 商家名称
+     */
+    @TableField(exist = false)
+    private String merchantName;
 }
