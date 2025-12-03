@@ -6,6 +6,7 @@ import com.shenkong.util.Result;
 import org.apache.coyote.Request;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -17,7 +18,7 @@ import java.util.List;
 @Service
 public interface PayHistoryService {
 
-       List<PayHistory> payhistoryList(Integer pageNum, Integer pageSize);
+       HashMap<String,Object> payhistoryList(Integer pageNum, Integer pageSize);
 
        int addPayHistory(PayHistory payHistory);
 

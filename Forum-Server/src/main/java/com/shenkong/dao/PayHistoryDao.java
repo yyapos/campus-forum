@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.PayHistory;
 import com.shenkong.util.Result;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -15,6 +17,9 @@ import java.util.List;
  */
 @Mapper
 public interface PayHistoryDao  extends BaseMapper<PayHistory> {
+
+    @Select("select count(*) as total from t_payhistory")
+    int getTotal();
     List<PayHistory> payhistoryList(Integer pageNum, Integer pageSize);
 
     int addPayHistory(PayHistory payHistory);
