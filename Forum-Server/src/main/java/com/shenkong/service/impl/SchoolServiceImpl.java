@@ -16,7 +16,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class SchoolServiceImpl implements SchoolService {
@@ -58,8 +61,8 @@ public class SchoolServiceImpl implements SchoolService {
      * @return返回成功或失败信息
      */
     @Override
-    public Result<List<School>> getAllPartners() {
-        List<School> partnerList = schoolDao.selectAllPartnersFromSchool();
+    public Result<List<Partner>> getAllPartners() {
+        List<Partner> partnerList = schoolDao.selectAllPartners();
         return Result.success(partnerList);
     }
     /**
@@ -74,18 +77,38 @@ public class SchoolServiceImpl implements SchoolService {
         if (!StringUtils.hasText(school.getSchoolName())) {
             return Result.error("校区名称不能为空");
         }
-        if (school.getPartnerId() == null) {
-            return Result.error("合伙人ID不能为空");
+        if (school.getPartnerIds() == null || school.getPartnerIds().isEmpty()) {
+            return Result.error("至少选择一个合伙人");
         }
         if (!StringUtils.hasText(school.getProvince()) || !StringUtils.hasText(school.getCity())) {
             return Result.error("省份和城市不能为空");
         }
-        Integer partnerCount = schoolDao.checkPartnerIdExists(school.getPartnerId());
-        if (partnerCount == null || partnerCount == 0) {
-            return Result.error("合伙人ID不存在，请选择有效的合伙人");
+
+        // 校验所有合伙人ID：仅审核通过的会返回有效（依赖DAO层status=2条件）
+        for (Integer partnerId : school.getPartnerIds()) {
+            Integer count = schoolDao.checkPartnerIdExists(partnerId);
+            if (count == null || count == 0) {
+                return Result.error("合伙人ID：" + partnerId + " 不存在或未审核通过，请选择有效的合伙人");
+            }
         }
+
+        // 第一步：插入校区
         int insertCount = schoolDao.insert(school);
-        return insertCount > 0 ? Result.success("校区插入成功") : Result.error("校区插入失败");
+        if (insertCount <= 0) {
+            return Result.error("校区插入失败");
+        }
+
+        // 第二步：批量插入中间表关联（Map列表，无中间表实体）
+        List<Map<String, Integer>> partnerSchoolMapList = new ArrayList<>();
+        for (Integer partnerId : school.getPartnerIds()) {
+            Map<String, Integer> map = new HashMap<>();
+            map.put("partnerId", partnerId);
+            map.put("schoolId", school.getSchoolId());
+            partnerSchoolMapList.add(map);
+        }
+        schoolDao.insertPartnerSchoolBatch(partnerSchoolMapList);
+
+        return Result.success("校区插入成功，关联合伙人：" + school.getPartnerIds().size() + " 个");
     }
     /**
      * 修改校区
@@ -98,24 +121,28 @@ public class SchoolServiceImpl implements SchoolService {
         if (school.getSchoolId() == null) {
             return Result.error("校区ID不能为空");
         }
+
+        // 校验校区是否存在
         Integer schoolCount = schoolDao.checkSchoolIdExists(school.getSchoolId());
         if (schoolCount == null || schoolCount == 0) {
             return Result.error("校区不存在或已被删除，无法修改");
         }
-        if (school.getPartnerId() != null) {
-            Integer partnerCount = schoolDao.checkPartnerIdExists(school.getPartnerId());
-            if (partnerCount == null || partnerCount == 0) {
-                return Result.error("合伙人ID不存在，请选择有效的合伙人");
+
+        // 校验合伙人ID（仅审核通过的会通过校验）
+        if (school.getPartnerIds() != null && !school.getPartnerIds().isEmpty()) {
+            for (Integer partnerId : school.getPartnerIds()) {
+                Integer count = schoolDao.checkPartnerIdExists(partnerId);
+                if (count == null || count == 0) {
+                    return Result.error("合伙人ID：" + partnerId + " 不存在或未审核通过，请选择有效的合伙人");
+                }
             }
         }
 
-        //  用 LambdaUpdateWrapper 构造更新语句（只更新非 null 字段）
+        // 第一步：更新校区基础信息
         LambdaUpdateWrapper<School> updateWrapper = Wrappers.lambdaUpdate(School.class)
-                // 条件：只更新指定 schoolId 且未删除的校区
                 .eq(School::getSchoolId, school.getSchoolId())
                 .eq(School::getDelflag, 0);
 
-        // 按需更新字段：非 null 才更新（前端可只传需要修改的字段）
         if (StringUtils.hasText(school.getSchoolName())) {
             updateWrapper.set(School::getSchoolName, school.getSchoolName());
         }
@@ -131,14 +158,26 @@ public class SchoolServiceImpl implements SchoolService {
         if (StringUtils.hasText(school.getAddress())) {
             updateWrapper.set(School::getAddress, school.getAddress());
         }
-        if (school.getPartnerId() != null) {
-            updateWrapper.set(School::getPartnerId, school.getPartnerId());
+        schoolDao.update(updateWrapper);
+
+        // 第二步：修改合伙人关联
+        if (school.getPartnerIds() != null) {
+            // 先删除原有所有关联
+            schoolDao.deletePartnerSchoolBySchoolId(school.getSchoolId());
+            // 再插入新的关联（仅审核通过的合伙人）
+            if (!school.getPartnerIds().isEmpty()) {
+                List<Map<String, Integer>> partnerSchoolMapList = new ArrayList<>();
+                for (Integer partnerId : school.getPartnerIds()) {
+                    Map<String, Integer> map = new HashMap<>();
+                    map.put("partnerId", partnerId);
+                    map.put("schoolId", school.getSchoolId());
+                    partnerSchoolMapList.add(map);
+                }
+                schoolDao.insertPartnerSchoolBatch(partnerSchoolMapList);
+            }
         }
 
-        // 执行更新（BaseMapper 的 update 方法，接收 LambdaUpdateWrapper）
-        int updateCount = schoolDao.update(updateWrapper);
-
-        return updateCount > 0 ? Result.success("校区修改成功") : Result.error("校区修改失败（无字段变更或数据已更新）");
+        return Result.success("校区修改成功");
     }
     /**
      * 删除校区
@@ -157,15 +196,16 @@ public class SchoolServiceImpl implements SchoolService {
             return Result.error("校区不存在或已被删除，无需重复删除");
         }
 
-        // 用 LambdaUpdateWrapper 构造删除语句（逻辑删除：delflag=1）
+        // 逻辑删除校区
         LambdaUpdateWrapper<School> deleteWrapper = Wrappers.lambdaUpdate(School.class)
-                .eq(School::getSchoolId, schoolId) // 目标校区
-                .eq(School::getDelflag, 0) // 仅删除未被删除的校区
-                .set(School::getDelflag, 1); // 逻辑删除标记
+                .eq(School::getSchoolId, schoolId)
+                .eq(School::getDelflag, 0)
+                .set(School::getDelflag, 1);
+        schoolDao.update(deleteWrapper);
 
-        // 执行删除
-        int deleteCount = schoolDao.update(deleteWrapper);
+        // 删除中间表关联
+        schoolDao.deletePartnerSchoolBySchoolId(schoolId);
 
-        return deleteCount > 0 ? Result.success("校区删除成功") : Result.error("校区删除失败");
+        return Result.success("校区删除成功");
     }
 }

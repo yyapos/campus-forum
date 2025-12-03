@@ -1,0 +1,84 @@
+package com.shenkong.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Order;
+import com.shenkong.service.OrderService;
+import com.shenkong.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/order")
+public class OrderController {
+    @Autowired
+    private OrderService orderService;
+    //查询全部服务人员订单
+    @RequestMapping("/getAllServiceStaffOrder")
+    public Result<IPage<Order>> getAllServiceStaffOrders(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        return orderService.getAllServiceStaffOrders(pageNum, pageSize);
+    }
+    //多条件组合查询服务人员订单
+    @RequestMapping("/getServiceStaffOrdersByCondition")
+    public Result<IPage<Order>> queryServiceStaffOrdersByCondition(@RequestBody Map<String, Object> paramMap) {
+        // 分页参数（默认1页10条）
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+
+        // 查询条件参数（为空则不参与过滤）
+        String orderInfo = paramMap.get("orderInfo") != null ? (String) paramMap.get("orderInfo") : "";
+        String orderNum = paramMap.get("orderNum") != null ? (String) paramMap.get("orderNum") : "";
+        String serviceStaffName = paramMap.get("serviceStaffName") != null ? (String) paramMap.get("serviceStaffName") : "";
+        String orderStatusName = paramMap.get("orderStatusName") != null ? (String) paramMap.get("orderStatusName") : "";
+
+        // 调用Service查询（传递分页参数+条件参数）
+        return orderService.queryOrdersByFlexibleCondition(pageNum, pageSize, orderInfo, orderNum, serviceStaffName, orderStatusName);
+    }
+    //查询订单组对应的所有状态信息
+    @RequestMapping("/getOrderGroupStatusList")
+    public Result<List<Order>> getOrderGroupStatusList() {
+        return orderService.getOrderGroupStatusList();
+    }
+    //根据orderId查询订单全部信息
+    @RequestMapping("/getServiceOrderFullInfo")
+    public Result<Order> getOrderFullInfoByPost(@RequestBody Map<String, Object> paramMap) {
+        Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
+        return orderService.getOrderFullInfoById(orderId);
+    }
+    //根据orderId删除订单
+    @RequestMapping("/deleteOrder")
+    public Result<String> deleteOrderByPost(@RequestBody Map<String, Object> paramMap) {
+        Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
+        return orderService.deleteOrderById(orderId);
+    }
+    //查询全部商家订单
+    @RequestMapping("/merchantOrders")
+    public Result<IPage<Order>> getMerchantOrders(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        return orderService.getMerchantOrders(pageNum, pageSize);
+    }
+    //商家订单多条件灵活查询
+    @RequestMapping("/merchantQueryFlexible")
+    public Result<IPage<Order>> queryMerchantOrdersByPost(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : null;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : null;
+        String orderInfo = (String) paramMap.getOrDefault("orderInfo", null);
+        String orderNum = (String) paramMap.getOrDefault("orderNum", null);
+        String merchantName = (String) paramMap.getOrDefault("merchantName", null); // 商家名称
+        String orderStatusName = (String) paramMap.getOrDefault("orderStatusName", null);
+        return orderService.queryMerchantOrdersByFlexibleCondition(pageNum, pageSize, orderInfo, orderNum, merchantName, orderStatusName);
+    }
+    //根据orderId查询商家订单详情
+    @RequestMapping("/merchantGetById")
+    public Result<Order> getMerchantOrderByPost(@RequestBody Map<String, Object> paramMap) {
+        Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
+        return orderService.getMerchantOrderById(orderId);
+    }
+}

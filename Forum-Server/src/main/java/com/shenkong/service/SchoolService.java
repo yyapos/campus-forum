@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.SchoolDTO;
+import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import com.shenkong.util.Result;
 
@@ -13,7 +14,7 @@ public interface SchoolService {
     //根据合伙人姓名（校区名称）查询校区列表
     Result<IPage<SchoolDTO>> getAllSchoolByCondition(Integer pageNum, Integer pageSize, String partnerName,String schoolName);
     //查询合伙人
-    Result<List<School>> getAllPartners();
+    Result<List<Partner>> getAllPartners();
     //新增校区
     Result<?> addSchool(School school);
     //修改校区

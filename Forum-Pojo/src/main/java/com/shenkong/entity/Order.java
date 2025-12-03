@@ -7,8 +7,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -38,11 +38,12 @@ public class Order {
     /**
      * 订单信息
      */
-    private String orderInformation;
+    private String serviceId;
 
     /**
      * 下单时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime orderTime;
 
     /**
@@ -51,9 +52,9 @@ public class Order {
     private BigDecimal paymentAmount;
 
     /**
-     * 用户Id
+     * 外部用户Id
      */
-    private Integer userId;
+    private Integer outUserId;
 
     /**
      * 买家地址
@@ -64,19 +65,35 @@ public class Order {
      * 订单状态
      */
     private String orderStatus;
-
+    /**
+     * 服务人员Id
+     */
+    private String serviceStaffId;
     /**
      * 商家Id
      */
     private Integer merchantId;
-
-    /**
-     * 服务人员Id
-     */
-    private Integer serviceStaffId;
-
     /**
      * 是否删除(0否1是)
      */
     private String delflag;
+    // 对应t_services.serviceName
+    @TableField(exist = false)
+    private String serviceName;
+    // 对应t_outuser（普通用户）的outUserName
+    @TableField(exist = false)
+    private String outUserName;
+    // 对应t_dictionary（订单组）的dictionaryName
+    @TableField(exist = false)
+    private String orderStatusName;
+    // 对应t_outuser（服务人员）的outUserName
+    @TableField(exist = false)
+    private String serviceStaffName;
+    // 关联t_merchant.merchantName
+    @TableField(exist = false)
+    private String merchantName;
+    @TableField(exist = false)
+    private Integer dkey;
+    @TableField(exist = false)
+    private String dictionaryName;
 }

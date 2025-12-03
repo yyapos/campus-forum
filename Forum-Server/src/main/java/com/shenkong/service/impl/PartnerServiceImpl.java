@@ -8,6 +8,7 @@ import com.google.zxing.WriterException;
 import com.shenkong.dao.PartnerDao;
 import com.shenkong.dto.PartnerDTO;
 import com.shenkong.entity.Partner;
+import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
 import com.shenkong.util.QrCodeUtil;
 import com.shenkong.util.Result;
@@ -18,9 +19,8 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class PartnerServiceImpl implements PartnerService {
@@ -31,6 +31,28 @@ public class PartnerServiceImpl implements PartnerService {
     private static final String LOCAL_SAVE_PATH = "D:/images/campus";
     // 二维码文件名前缀（避免重复）
     private static final String QR_CODE_PREFIX = "partner_";
+    private void convertSchoolIdsStrToArr(List<PartnerDTO> partnerDTOList) {
+        // 空列表直接返回，避免空指针
+        if (CollectionUtils.isEmpty(partnerDTOList)) {
+            return;
+        }
+        // 遍历每个DTO，将 "1,2,3" 转为 List<Integer>
+        for (PartnerDTO dto : partnerDTOList) {
+            String schoolIdsStr = dto.getSchoolIdsStr();
+            if (StringUtils.hasText(schoolIdsStr)) {
+                // 分割字符串 → 转Integer → 收集为List（兼容Java 8+）
+                List<Integer> schoolIds = Arrays.stream(schoolIdsStr.split(","))
+                        .map(Integer::valueOf)
+                        .collect(Collectors.toList());
+                dto.setSchoolIds(schoolIds);
+            } else {
+                // 无关联校区时，返回空数组（避免null）
+                dto.setSchoolIds(new ArrayList<>());
+            }
+            // 清空临时字段，不返回给前端
+            dto.setSchoolIdsStr(null);
+        }
+    }
     /**
      * 查询合伙人列表
      * @param pageNum 第几页 pageSize 每页显示几条
@@ -38,28 +60,44 @@ public class PartnerServiceImpl implements PartnerService {
      */
     @Override
     public Result<IPage<PartnerDTO>> getAllPartners(Integer pageNum, Integer pageSize) {
-        // 创建分页对象
         IPage<PartnerDTO> page = new Page<>(pageNum, pageSize);
         IPage<PartnerDTO> resultPage = partnerDao.selectAllPartners(page);
-        // 调用Dao查询（无需传isPre，默认查询上级合伙人）
+        convertSchoolIdsStrToArr(resultPage.getRecords());
         return Result.success(resultPage);
     }
+
     /**
      * 根据合伙人姓名（合伙人管理区域）查询合伙人列表
      * @param pageNum 第几页 pageSize 每页显示几条
      * @return返回成功或失败信息
      */
     @Override
-    public Result<IPage<PartnerDTO>> getPartnerByCondition(Integer pageNum, Integer pageSize, String partnerName, String address) {
+    public Result<IPage<PartnerDTO>> getPartnerByCondition(Integer pageNum, Integer pageSize, String partnerName, String schoolName) {
 
         IPage<PartnerDTO> page = new Page<>(pageNum, pageSize);
-        IPage<PartnerDTO> resultPage = partnerDao.selectPartnerByCondition(page, partnerName, address);
-        boolean hasCondition = (partnerName != null && !partnerName.isEmpty()) && (address != null && !address.isEmpty());
-        if (hasCondition && resultPage.getTotal() == 0) {
+        IPage<PartnerDTO> resultPage = partnerDao.selectPartnerByCondition(page, partnerName, schoolName);
+        convertSchoolIdsStrToArr(resultPage.getRecords());
+        boolean hasCondition = (partnerName != null && !partnerName.isEmpty()) && (schoolName != null && !schoolName.isEmpty());
+        if (hasCondition || resultPage.getTotal() == 0) {
             return Result.error("暂无匹配的合伙人数据");
         }else{
             return Result.success(resultPage);
         }
+    }
+    //查询审核通过的合伙人（带校区名称）
+    @Override
+    public Result<IPage<PartnerDTO>> getPassedPartners(Integer pageNum, Integer pageSize) {
+        IPage<PartnerDTO> page = new Page<>(pageNum, pageSize);
+        IPage<PartnerDTO> resultPage = partnerDao.selectPassedPartners(page);
+        convertSchoolIdsStrToArr(resultPage.getRecords());
+        return Result.success(resultPage);
+    }
+
+    //查询所有未删除的校区
+    @Override
+    public Result<List<School>> getAllSchools() {
+        List<School> schoolList = partnerDao.selectAllSchools();
+        return Result.success(schoolList);
     }
     /**
      * 新增合伙人
@@ -76,15 +114,12 @@ public class PartnerServiceImpl implements PartnerService {
     @Override
     @Transactional(rollbackFor = Exception.class) // 事务保障：原子操作
     public Result<?> addPartner(PartnerDTO partnerDTO) {
-        // 1. 必传参数校验（删除 status 的非空校验）
+        // 1. 必传参数校验
         if (!StringUtils.hasText(partnerDTO.getPartnerName())) {
             return Result.error("合伙人姓名不能为空");
         }
         if (!StringUtils.hasText(partnerDTO.getTel())) {
             return Result.error("手机号不能为空");
-        }
-        if (!StringUtils.hasText(partnerDTO.getAddress())) {
-            return Result.error("管理区域不能为空");
         }
         if (!StringUtils.hasText(partnerDTO.getPaymentAccount())) {
             return Result.error("打款账户不能为空");
@@ -94,8 +129,8 @@ public class PartnerServiceImpl implements PartnerService {
         }
 
         // 2. 上级合伙人校验（isPre=1时）
-        Integer preId = 0; // 默认无上级
-        if ("1".equals(partnerDTO.getIsPre())) { // 字符串比较，而非数字比较
+        Integer preId = 0;
+        if ("1".equals(partnerDTO.getIsPre())) {
             if (partnerDTO.getPreId() == null) {
                 return Result.error("isPre=1时，上级合伙人ID（preId）不能为空");
             }
@@ -106,51 +141,70 @@ public class PartnerServiceImpl implements PartnerService {
             preId = partnerDTO.getPreId();
         }
 
-        // 3. 构建 Partner 实体，status 默认为 1（前端不传自动赋值）
+        // 3. 校验关联的校区ID（若传入schoolIds）
+        List<Integer> schoolIds = partnerDTO.getSchoolIds();
+        if (!CollectionUtils.isEmpty(schoolIds)) {
+            for (Integer schoolId : schoolIds) {
+                Integer schoolCount = partnerDao.checkSchoolIdExists(schoolId);
+                if (schoolCount == null || schoolCount == 0) {
+                    return Result.error("校区ID：" + schoolId + " 不存在或已删除，请选择有效校区");
+                }
+            }
+        }
+
+        // 4. 构建Partner实体，status默认为1（待审核）
         Partner partner = Partner.builder()
                 .partnerName(partnerDTO.getPartnerName())
-                .address(partnerDTO.getAddress())
                 .preId(preId)
                 .tel(partnerDTO.getTel())
                 .email(partnerDTO.getEmail())
                 .paymentAccount(partnerDTO.getPaymentAccount())
-                .status("1") // 默认值 1，无需前端传递（若数据库是数字类型，去掉引号改为 1）
-                .delflag("0") // 默认未删除
+                .status("1")
+                .delflag("0")
                 .isPre(partnerDTO.getIsPre())
                 .build();
 
-        // 插入数据库（BaseMapper 的 insert 方法，返回影响行数）
+        // 5. 插入合伙人（获取自增ID）
         int insertCount = partnerDao.insert(partner);
         if (insertCount <= 0) {
             return Result.error("合伙人新增失败");
         }
+        Integer partnerId = partner.getPartnerId();
 
-        // 4. 生成二维码（核心：用自增的 partnerId + tel 作为内容）
-        Integer partnerId = partner.getPartnerId(); // 插入后获取自增主键
-        // 二维码内容：仅保留 partnerId
+        // 6. 生成二维码（原有逻辑无修改）
         String qrContent = String.format("partnerId=%d", partnerId);
-        // 文件名：partner_${partnerId}_${6位随机字符串}.png（无手机号，保证唯一）
-        String randomStr = UUID.randomUUID().toString().substring(0, 6); // 生成6位随机字符串
+        String randomStr = UUID.randomUUID().toString().substring(0, 6);
         String qrFileName = QR_CODE_PREFIX + partnerId + "_" + randomStr + ".png";
         try {
-            // 生成并保存二维码到本地路径
             QrCodeUtil.generateQrCode(qrContent, LOCAL_SAVE_PATH, qrFileName);
         } catch (WriterException | IOException e) {
-            // 二维码生成/保存失败，事务回滚
             e.printStackTrace();
             throw new RuntimeException("二维码生成失败：" + e.getMessage());
         }
 
-        // 5. 更新数据库的 referralCode 字段（存储二维码文件名）
+        // 7. 更新二维码路径（原有逻辑无修改）
         int updateCount = partnerDao.updateReferralCode(partnerId, qrFileName);
         if (updateCount <= 0) {
             throw new RuntimeException("二维码路径更新失败");
         }
 
-        // 6. 返回结果（前端访问路径：/images/partners/文件名）
+        // 8. 批量关联校区（核心新增逻辑）
+        if (!CollectionUtils.isEmpty(schoolIds)) {
+            List<Map<String, Integer>> partnerSchoolMapList = new ArrayList<>();
+            for (Integer schoolId : schoolIds) {
+                Map<String, Integer> map = new HashMap<>();
+                map.put("partnerId", partnerId);
+                map.put("schoolId", schoolId);
+                partnerSchoolMapList.add(map);
+            }
+            partnerDao.insertPartnerSchoolBatch(partnerSchoolMapList);
+        }
+
         String qrVirtualPath = "/images/partners/" + qrFileName;
-        return Result.success("合伙人新增成功，二维码路径：" + qrVirtualPath);
+        return Result.success("合伙人新增成功，二维码路径：" + qrVirtualPath +
+                (CollectionUtils.isEmpty(schoolIds) ? "" : "，关联校区：" + schoolIds.size() + " 个"));
     }
+
     /**
      * 修改合伙人信息
      * partnerName合伙人姓名
@@ -166,38 +220,35 @@ public class PartnerServiceImpl implements PartnerService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<?> updatePartner(PartnerDTO partnerDTO) {
-        // 1. 必传参数校验（partnerId 为唯一主键）
+        // 1. 必传参数校验
         if (partnerDTO.getPartnerId() == null) {
             return Result.error("合伙人ID（partnerId）不能为空");
         }
 
-        // 2. 校验合伙人是否存在（未删除）
+        // 2. 校验合伙人是否存在
         Integer partnerCount = partnerDao.checkPartnerIdExists(partnerDTO.getPartnerId());
         if (partnerCount == null || partnerCount == 0) {
             return Result.error("合伙人不存在或已删除，无法修改");
         }
 
-        // 3. 禁止修改姓名（前端传值也忽略）
+        // 3. 禁止修改姓名
         if (StringUtils.hasText(partnerDTO.getPartnerName())) {
             return Result.error("合伙人姓名不可修改");
         }
 
-        // 4. 处理 isPre 和 preId 的关联逻辑
+        // 4. 处理isPre和preId逻辑（原有无修改）
         Integer preId = null;
         String isPre = partnerDTO.getIsPre();
         if (isPre != null) {
-            // 校验 isPre 只能是 "0" 或 "1"
             if (!"0".equals(isPre) && !"1".equals(isPre)) {
                 return Result.error("是否有上级（isPre）必须为 '0' 或 '1'（0=无，1=有）");
             }
-            // isPre="0" → preId 设为 0；isPre="1" → 校验 preId 有效
             if ("0".equals(isPre)) {
                 preId = 0;
             } else {
                 if (partnerDTO.getPreId() == null) {
                     return Result.error("isPre=1时，上级合伙人ID（preId）不能为空");
                 }
-                // 校验上级合伙人存在且未删除
                 Integer parentCount = partnerDao.checkPartnerIdExists(partnerDTO.getPreId());
                 if (parentCount == null || parentCount == 0) {
                     return Result.error("上级合伙人ID不存在或已删除");
@@ -206,22 +257,29 @@ public class PartnerServiceImpl implements PartnerService {
             }
         }
 
-        // 5. 构造更新条件（只更新当前合伙人+未删除）
+        // 5. 校验关联的校区ID（若传入schoolIds）
+        List<Integer> schoolIds = partnerDTO.getSchoolIds();
+        if (!CollectionUtils.isEmpty(schoolIds)) {
+            for (Integer schoolId : schoolIds) {
+                Integer schoolCount = partnerDao.checkSchoolIdExists(schoolId);
+                if (schoolCount == null || schoolCount == 0) {
+                    return Result.error("校区ID：" + schoolId + " 不存在或已删除，请选择有效校区");
+                }
+            }
+        }
+
+        // 6. 构建更新条件（原有无修改）
         LambdaUpdateWrapper<Partner> updateWrapper = Wrappers.lambdaUpdate(Partner.class)
                 .eq(Partner::getPartnerId, partnerDTO.getPartnerId())
                 .eq(Partner::getDelflag, "0");
 
-        // 6. 按需更新字段（非null才更新，忽略partnerName）
-        if (StringUtils.hasText(partnerDTO.getAddress())) {
-            updateWrapper.set(Partner::getAddress, partnerDTO.getAddress());
-        }
         if (StringUtils.hasText(partnerDTO.getTel())) {
             updateWrapper.set(Partner::getTel, partnerDTO.getTel());
         }
         if (StringUtils.hasText(partnerDTO.getEmail())) {
             updateWrapper.set(Partner::getEmail, partnerDTO.getEmail());
         }
-        if (preId != null) { // preId 由 isPre 逻辑推导，非null才更新
+        if (preId != null) {
             updateWrapper.set(Partner::getPreId, preId);
         }
         if (isPre != null) {
@@ -233,12 +291,32 @@ public class PartnerServiceImpl implements PartnerService {
         if (StringUtils.hasText(partnerDTO.getStatus())) {
             updateWrapper.set(Partner::getStatus, partnerDTO.getStatus());
         }
-        // 7. 执行更新（BaseMapper 的 update 方法）
+
+        // 7. 执行更新（原有无修改）
         int updateCount = partnerDao.update(updateWrapper);
 
-        // 8. 返回结果（无字段变更时返回提示）
-        return updateCount > 0 ? Result.success("合伙人信息修改成功") : Result.error("合伙人信息修改失败（无字段变更或数据已最新）");
+        // 8. 更新校区关联（核心新增逻辑）
+        if (schoolIds != null) {
+            // 先删除原有所有关联
+            partnerDao.deletePartnerSchoolByPartnerId(partnerDTO.getPartnerId());
+            // 再插入新的关联（若schoolIds非空）
+            if (!schoolIds.isEmpty()) {
+                List<Map<String, Integer>> partnerSchoolMapList = new ArrayList<>();
+                for (Integer schoolId : schoolIds) {
+                    Map<String, Integer> map = new HashMap<>();
+                    map.put("partnerId", partnerDTO.getPartnerId());
+                    map.put("schoolId", schoolId);
+                    partnerSchoolMapList.add(map);
+                }
+                partnerDao.insertPartnerSchoolBatch(partnerSchoolMapList);
+            }
+        }
+
+        return updateCount > 0 || schoolIds != null
+                ? Result.success("合伙人信息修改成功")
+                : Result.error("合伙人信息修改失败（无字段变更或数据已最新）");
     }
+
     /**
      * 删除合伙人
      * @param
@@ -251,14 +329,20 @@ public class PartnerServiceImpl implements PartnerService {
             return Result.error("合伙人Id不能为空");
         }
         Integer partnerCount = partnerDao.checkPartnerIdExists(partnerId);
-        if(partnerCount == null || partnerCount == 0) {
+        if (partnerCount == null || partnerCount == 0) {
             return Result.error("合伙人不存在或已被删除");
         }
+
+        // 第一步：逻辑删除合伙人（原有无修改）
         LambdaUpdateWrapper<Partner> deleteWrapper = Wrappers.lambdaUpdate(Partner.class)
                 .eq(Partner::getPartnerId, partnerId)
                 .eq(Partner::getDelflag, 0)
                 .set(Partner::getDelflag, 1);
         int deleteCount = partnerDao.update(deleteWrapper);
+
+        // 第二步：删除中间表关联（核心新增逻辑）
+        partnerDao.deletePartnerSchoolByPartnerId(partnerId);
+
         return deleteCount > 0 ? Result.success("合伙人删除成功") : Result.error("合伙人删除失败");
     }
     /**
