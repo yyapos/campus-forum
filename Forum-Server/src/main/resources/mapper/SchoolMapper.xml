@@ -3,61 +3,84 @@
 <mapper namespace="com.shenkong.dao.SchoolDao">
     <!--查询校区列表-->
     <select id="selectAllSchool" resultType="com.shenkong.dto.SchoolDTO">
-        select
-        s.schoolId,
-        s.schoolName,
-        s.province,
-        s.city,
-        s.area,
-        s.address,
-        p.partnerName
-        from t_school s
-        join t_partner p on s.partnerId = p.partnerId
-        where s.delflag = 0
+        SELECT
+            s.schoolId,
+            s.schoolName,
+            s.province,
+            s.city,
+            s.area,
+            s.address,
+            IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames
+        FROM t_school s
+                 LEFT JOIN t_partner_school ps ON s.schoolId = ps.schoolId
+                 LEFT JOIN t_partner p ON ps.partnerId = p.partnerId AND p.status = '2'
+        WHERE s.delflag = 0
+        GROUP BY s.schoolId
+        ORDER BY s.schoolId DESC
     </select>
     <!--根据合伙人姓名（校区名称）查询校区列表-->
     <select id="selectAllSchoolByCondition" resultType="com.shenkong.dto.SchoolDTO">
-        select
+        SELECT
         s.schoolId,
         s.schoolName,
         s.province,
         s.city,
         s.area,
         s.address,
-        p.partnerName
-        from t_school s
-        join t_partner p on s.partnerId = p.partnerId
-        where s.delflag = 0
+        IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames
+        FROM t_school s
+        LEFT JOIN t_partner_school ps ON s.schoolId = ps.schoolId
+        LEFT JOIN t_partner p ON ps.partnerId = p.partnerId AND p.status = '2'
+        WHERE s.delflag = 0
         <if test="partnerName != null and partnerName != ''">
-            and p.partnerName like concat('%', #{partnerName}, '%')
+            AND p.partnerName LIKE CONCAT('%', #{partnerName}, '%')
         </if>
-
         <if test="schoolName != null and schoolName != ''">
-            and s.schoolName like concat('%', #{schoolName}, '%')
+            AND s.schoolName LIKE CONCAT('%', #{schoolName}, '%')
         </if>
+        GROUP BY s.schoolId
+        ORDER BY s.schoolId DESC
     </select>
-    <!--查询合伙人-->
-    <select id="selectAllPartnersFromSchool" resultType="com.shenkong.entity.School">
-        select distinct
-        p.partnerId as partnerId,
-        p.partnerName as partnerName
-        from t_school s
-        inner join t_partner p on s.partnerId = p.partnerId
-        where s.delflag = 0
-        and p.delflag = 0
+    <!--查询所有审核通过的合伙人（status=2+未删除） -->
+    <select id="selectAllPartners" resultType="com.shenkong.entity.Partner">
+        SELECT
+            partnerId,
+            partnerName,
+            tel,
+            email,
+            status
+        FROM t_partner
+        WHERE delflag = 0
+          AND status = '2' -- 仅返回审核通过的合伙人
+        ORDER BY partnerId DESC;
     </select>
     <!--校验 partnerId 是否存在于 t_partner（未删除） -->
     <select id="checkPartnerIdExists" resultType="java.lang.Integer">
-        select count(1)
-        from t_partner
-        where partnerId = #{partnerId}
-        and delflag = 0
+        SELECT COUNT(1)
+        FROM t_partner
+        WHERE partnerId = #{partnerId}
+          AND delflag = 0
+          AND status = '2'; -- 关键：仅允许审核通过的合伙人被关联
     </select>
     <!-- 校验 schoolId 是否存在（未删除） -->
     <select id="checkSchoolIdExists" resultType="java.lang.Integer">
-        select count(1)
-        from t_school
-        where schoolId = #{schoolId}
-        and delflag = 0
+        SELECT COUNT(1)
+        FROM t_school
+        WHERE schoolId = #{schoolId}
+          AND delflag = 0;
     </select>
+    <!--批量插入校区-合伙人关联 -->
+    <insert id="insertPartnerSchoolBatch">
+        INSERT INTO t_partner_school (partnerId, schoolId)
+        VALUES
+        <foreach collection="list" item="map" separator=",">
+            (#{map.partnerId}, #{map.schoolId})
+        </foreach>
+    </insert>
+
+    <!--根据校区ID删除所有关联 -->
+    <delete id="deletePartnerSchoolBySchoolId">
+        DELETE FROM t_partner_school
+        WHERE schoolId = #{schoolId};
+    </delete>
 </mapper>

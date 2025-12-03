@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * 
  * @TableName t_school
@@ -51,15 +53,13 @@ public class School {
     private String address;
 
     /**
-     * 合伙人Id
-     */
-    private Integer partnerId;
-
-    /**
      * 是否删除
      */
     private String delflag;
+    // 接收前端传入的多个合伙人ID
     @TableField(exist = false)
-    //用于接收关联查询的合伙人姓名（不存库，仅返回给前端）
-    private String partnerName;
+    private List<Integer> partnerIds;
+    // 返回给前端的合伙人名称
+    @TableField(exist = false)
+    private String partnerNames;
 }
