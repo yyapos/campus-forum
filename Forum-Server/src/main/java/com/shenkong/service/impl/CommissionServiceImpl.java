@@ -38,8 +38,7 @@ public class CommissionServiceImpl implements CommissionService {
         Page<Commission> page = new Page<>(pageNum, pageSize);
         // 查询顶级分类
         LambdaQueryWrapper<Commission> queryWrapper = new LambdaQueryWrapper<Commission>();
-        queryWrapper.eq(Commission::getDelflag, "0")
-                .eq(Commission::getPreId,0);
+        queryWrapper.eq(Commission::getPreId,0);
         Page<Commission> preCommissionPage = commissionDao.selectPage(page, queryWrapper);
         // 顶级列表的id
         List<Integer> preCommissionIds = preCommissionPage.getRecords().stream()
@@ -49,8 +48,7 @@ public class CommissionServiceImpl implements CommissionService {
         List<Commission> childrenCommissions = new ArrayList<>();
         if(!preCommissionIds.isEmpty()){
             LambdaQueryWrapper<Commission> subQueryWrapper = new LambdaQueryWrapper<Commission>();
-            subQueryWrapper.eq(Commission::getDelflag, "0")
-                    .in(Commission::getPreId, preCommissionIds);
+            subQueryWrapper.in(Commission::getPreId, preCommissionIds);
             childrenCommissions = commissionDao.selectList(subQueryWrapper);
         }
         // Entity 转 DTO(顶级)
@@ -116,13 +114,15 @@ public class CommissionServiceImpl implements CommissionService {
         if (commissionId == null || commissionId <= 0){
             return Result.error("参数错误");
         }
-
+        // 删除子分佣，同时删除子服务分类
         deletechildCommission(commissionId);
 
         UpdateWrapper<Commission> updateWrapper = new UpdateWrapper<>();
         updateWrapper.eq("commissionId", commissionId)
                 .set("delflag", "1");
         int row = commissionDao.update(null, updateWrapper);
+        // 删除父服务分类
+        commissionDao.delServices(commissionId);
         return row > 0 ? Result.success(row) : Result.error("删除失败");
     }
 
@@ -143,6 +143,8 @@ public class CommissionServiceImpl implements CommissionService {
             updateWrapper.eq("commissionId", childId)
                     .set("delflag", "1");
             commissionDao.update(null, updateWrapper);
+            // 删除子服务分类
+            commissionDao.delServices(childId);
         }
 
     }
@@ -155,7 +157,6 @@ public class CommissionServiceImpl implements CommissionService {
     private List<Integer> getChildCommissionIds(Integer preId) {
         QueryWrapper<Commission> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("preId", preId)
-                .eq("delflag", "0")
                 .select("commissionId");
         List<Commission> childrenCommissions = commissionDao.selectList(queryWrapper);
         List<Integer> childIds = new ArrayList<>();
@@ -165,51 +166,6 @@ public class CommissionServiceImpl implements CommissionService {
         return childIds;
     }
 
-    /**
-     * 添加服务分佣
-     * @param commission  服务
-     * @return 添加结果
-     */
-    @Override
-    public Result<Integer> addCommission(Commission commission) {
-        if(commission == null){
-            return Result.error("不能为空");
-        }
-        String commissionName = commission.getCommissionName();
-        if(commissionName == null || commissionName.trim().isEmpty()){
-            return Result.error("名称不能为空");
-        }
-        Integer preId = commission.getPreId();
-        if(preId == null || preId <= 0){
-            return Result.error("上级Id不能为空");
-        }
-        BigDecimal commissionRate = commission.getCommissionRate();
-        if(commissionRate == null || commissionRate.compareTo(BigDecimal.ZERO) <= 0){
-            return Result.error("分佣比例不能为空");
-        }
-        if(preId == 0){
-            LambdaQueryWrapper<Commission> queryWrapper = new LambdaQueryWrapper<Commission>();
-            queryWrapper.eq(Commission::getPreId, 0)
-                    .eq(Commission::getCommissionName, commissionName.trim())
-                    .eq(Commission::getDelflag, "0");
-            long count = commissionDao.selectCount(queryWrapper);
-            if(count > 0){
-                return Result.error("名称已存在");
-            }
-        }else {
-            LambdaQueryWrapper<Commission> queryWrapper = new LambdaQueryWrapper<Commission>();
-            queryWrapper.eq(Commission::getPreId, preId)
-                    .eq(Commission::getCommissionName, commissionName.trim())
-                    .eq(Commission::getDelflag, "0");
-            long count = commissionDao.selectCount(queryWrapper);
-            if(count > 0){
-                return Result.error("名称已存在");
-            }
-        }
-        int row = commissionDao.insert(commission);
-
-        return row > 0 ? Result.success(row) : Result.error("添加失败");
-    }
 
     /**
      * 修改服务分佣
@@ -245,8 +201,7 @@ public class CommissionServiceImpl implements CommissionService {
     @Override
     public Result<List<CommissionDTO>> getPreCommissionList() {
         LambdaQueryWrapper<Commission> queryWrapper = new LambdaQueryWrapper<Commission>()
-                .eq(Commission::getPreId, 0)
-                .eq(Commission::getDelflag, "0");
+                .eq(Commission::getPreId, 0);
         List<Commission> commissionList = commissionDao.selectList(queryWrapper);
         List<CommissionDTO> commissionDTOList = convertEntityToDTO(commissionList);
         return Result.success(commissionDTOList);
