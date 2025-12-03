@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -26,12 +27,12 @@ public class PayHistoryController {
     private PayHistoryService payHistoryService;
 
     @RequestMapping("/payhistoryList")
-    public Result<List<PayHistory>> payhistoryList(
+    public Result<HashMap<String,Object>> payhistoryList(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize
     ){
-        List<PayHistory> payHistories = this.payHistoryService.payhistoryList(pageNum, pageSize);
-        return Result.success(payHistories);
+        HashMap<String, Object> stringObjectHashMap = this.payHistoryService.payhistoryList(pageNum, pageSize);
+        return Result.success(stringObjectHashMap);
     }
     @RequestMapping("/addPayHistory")
     public Result<Integer> addPayHistory(@RequestBody PayHistory payHistory){

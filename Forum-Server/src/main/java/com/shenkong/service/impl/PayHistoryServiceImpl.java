@@ -13,6 +13,7 @@ import org.apache.coyote.Request;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -28,8 +29,14 @@ public class PayHistoryServiceImpl implements PayHistoryService {
     private PayHistoryDao payHistoryDao;
 
     @Override
-    public List<PayHistory> payhistoryList(Integer pageNum, Integer pageSize) {
-        return this.payHistoryDao.payhistoryList(pageNum, pageSize);
+    public HashMap<String,Object> payhistoryList(Integer pageNum, Integer pageSize) {
+        int total = this.payHistoryDao.getTotal();
+        HashMap<String,Object> map = new HashMap<>();
+        map.put("total",total);
+
+        List<PayHistory> payHistories = this.payHistoryDao.payhistoryList(pageNum, pageSize);
+        map.put("list",payHistories);
+        return map;
     }
 
     @Override
