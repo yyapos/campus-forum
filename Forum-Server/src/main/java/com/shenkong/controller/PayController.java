@@ -34,4 +34,20 @@ public class PayController {
     ){
         return this.payService.getAllPay(pageNum,pageSize);
     }
+
+    @RequestMapping("/deletePay")
+    public Result<Integer> deletePay(@RequestParam int id){
+        return this.payService.deletePay(id);
+    }
+
+    @RequestMapping("/updatePay")
+    public Result<Integer> updatePay(@RequestBody Pay pay){
+        return this.payService.updatePay(pay);
+    }
+
+    @RequestMapping("/getByCondition")
+    public Result<IPage<Pay>> getByCondition(@RequestBody Pay pay){
+        return this.payService.getByCondition(pay);
+
+    }
 }

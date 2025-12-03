@@ -16,4 +16,10 @@ public interface PayService {
     Result<Integer> insertPay(Pay pay);
 
     Result<IPage<Pay>> getAllPay(int pageNum,int pageSize);
+
+    Result<Integer> deletePay(int id);
+
+    Result<Integer> updatePay(Pay pay);
+
+    Result<IPage<Pay>> getByCondition(Pay pay);
 }
