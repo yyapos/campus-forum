@@ -1,0 +1,25 @@
+package com.shenkong.service;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.PayHistory;
+import com.shenkong.util.Result;
+import org.apache.coyote.Request;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * @Author: shenkong_wang
+ * @Description: TODO
+ * @Date: 2025/12/3  14:53
+ * @Version: 1.0
+ */
+@Service
+public interface PayHistoryService {
+
+       List<PayHistory> payhistoryList(Integer pageNum, Integer pageSize);
+
+       int addPayHistory(PayHistory payHistory);
+
+       Result<IPage<PayHistory>> getpayhistoryByCondition(PayHistory payHistory);
+}
