@@ -11,4 +11,8 @@
     <update id="updateAllPartnerCommissionRate" parameterType="java.math.BigDecimal">
         UPDATE t_partner SET commissionRate = #{commissionRate}
     </update>
+
+    <update id="delServices" parameterType="int">
+        update t_Services set delflag = 1 where serviceId = #{serviceId}
+    </update>
 </mapper>

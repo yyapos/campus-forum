@@ -47,15 +47,6 @@ public class CommissionController {
     }
 
     /**
-     * 添加服务佣金比例
-     * @param commission 佣金
-     * @return 添加结果
-     */
-    @RequestMapping("/addCommission")
-    public Result<Integer> addCommission(@RequestBody Commission commission) {
-        return commissionService.addCommission(commission);
-    }
-    /**
      * 修改服务佣金比例
      * @param commission 佣金
      * @return 修改结果
@@ -83,7 +74,7 @@ public class CommissionController {
         return commissionService.selectPartnerCommissionRate();
     }
     /**
-     * 修改所有合伙人奋勇比例
+     * 修改所有合伙人分佣比例
      * @param commissionRate 合伙人分佣比例
      * @return 修改结果
      */

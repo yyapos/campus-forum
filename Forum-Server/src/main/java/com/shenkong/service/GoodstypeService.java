@@ -1,0 +1,45 @@
+package com.shenkong.service;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.GoodstypeDTO;
+import com.shenkong.entity.Goodstype;
+import com.shenkong.util.Result;
+
+import java.util.List;
+
+public interface GoodstypeService {
+    /**
+     * 获取商品分类列表
+     * @param pageNum 页码
+     * @param pageSize 每页数量
+     * @return 商品分类列表
+     */
+    IPage<GoodstypeDTO> getGoodstypeList(Integer pageNum, Integer pageSize);
+
+    /**
+     * 删除商品分类
+     * @param goodstypeId 商品分类DTO
+     * @return 删除结果
+     */
+    Result<Integer> deleteGoodstype(Integer goodstypeId);
+
+    /**
+     * 添加商品分类
+     * @param goodstype 商品分类DTO
+     * @return 添加结果
+     */
+    Result<Integer> addGoodstype(Goodstype goodstype);
+
+    /**
+     * 修改商品分类
+     * @param goodstype
+     * @return 修改结果
+     */
+    Result<Integer> updateGoodstype(Goodstype goodstype);
+
+    /**
+     * 获取所有顶级分类
+     * @return 顶级分类列表
+     */
+    Result<List<GoodstypeDTO> > getPreGoodstype();
+}

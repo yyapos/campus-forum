@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.ServicesDao;
 import com.shenkong.dto.ServicesDTO;
+import com.shenkong.entity.Commission;
 import com.shenkong.entity.Services;
 import com.shenkong.service.ServicesService;
 import com.shenkong.util.Result;
@@ -26,7 +27,7 @@ import java.util.stream.Collectors;
 public class ServicesServiceImpl implements ServicesService {
 
     @Autowired
-    private ServicesDao serviceDao;
+    private ServicesDao servicesDao;
 
     /**
      * 获取服务类列表
@@ -37,10 +38,9 @@ public class ServicesServiceImpl implements ServicesService {
         Page<Services> page = new Page<>(pageNum, pageSize);
         // 查询顶级分类
         LambdaQueryWrapper<Services> queryWrapper = new LambdaQueryWrapper<Services>();
-        queryWrapper.eq(Services::getDelflag, "0")
-                .eq(Services::getPreId,0)
+        queryWrapper.eq(Services::getPreId,0)
                 .orderByAsc(Services::getSort);
-        Page<Services> preServicesPage = serviceDao.selectPage(page,queryWrapper);
+        Page<Services> preServicesPage = servicesDao.selectPage(page,queryWrapper);
 
         // 顶级列表的id
         List<Integer> preServiceIds = preServicesPage.getRecords().stream()
@@ -50,10 +50,9 @@ public class ServicesServiceImpl implements ServicesService {
         List<Services> childServices = new ArrayList<>();
         if(!preServiceIds.isEmpty()){
             LambdaQueryWrapper<Services> subQueryWrapper = new LambdaQueryWrapper<Services>();
-            subQueryWrapper.eq(Services::getDelflag, "0")
-                    .in(Services::getPreId, preServiceIds)
+            subQueryWrapper.in(Services::getPreId, preServiceIds)
                     .orderByAsc(Services::getSort);
-            childServices = serviceDao.selectList(subQueryWrapper);
+            childServices = servicesDao.selectList(subQueryWrapper);
         }
         // Entity 转 DTO (仅顶级)
         List<ServicesDTO> preServiceDTOs = convertEntityToDTO(preServicesPage.getRecords());
@@ -102,8 +101,8 @@ public class ServicesServiceImpl implements ServicesService {
                 .collect(Collectors.toList());
         // 递归为每个子节点设置子列表
         childrenDTO.forEach(child -> child.setChildren(buildTree(allDTOList, child.getServiceId())));
-        // 按 sort 字段升序排序（数字越大越靠前）
-        childrenDTO.sort(Comparator.comparingInt(ServicesDTO::getSort).reversed());
+        // 按 sort 字段升序排序
+        childrenDTO.sort(Comparator.comparingInt(ServicesDTO::getSort));
 
         return childrenDTO;
     }
@@ -119,13 +118,17 @@ public class ServicesServiceImpl implements ServicesService {
         if(serviceId == null || serviceId <= 0){
             return Result.error("参数错误");
         }
-
+        // 递归删除子服务分类及其分佣
         deleteChildServices(serviceId);
 
         UpdateWrapper<Services> updateWrapper = new UpdateWrapper<>();
         updateWrapper.eq("serviceId", serviceId)
                 .set("delflag", "1");
-        int row = serviceDao.update(null, updateWrapper);
+        int row = servicesDao.update(null, updateWrapper);
+
+        // 删除父级分佣
+        servicesDao.delCommission(serviceId);
+
 
         return row > 0 ? Result. success(row) : Result.error("删除失败");
     }
@@ -147,7 +150,9 @@ public class ServicesServiceImpl implements ServicesService {
             UpdateWrapper<Services> updateWrapper = new UpdateWrapper<>();
             updateWrapper.eq("serviceId", childId)
                     .set("delflag", "1");
-            serviceDao.update(null, updateWrapper);
+            servicesDao.update(null, updateWrapper);
+            // 删除当前子分类的分佣
+            servicesDao.delCommission(childId);
         }
     }
 
@@ -157,10 +162,9 @@ public class ServicesServiceImpl implements ServicesService {
     private List<Integer> getChildServiceIds(Integer preId) {
         QueryWrapper<Services> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("preId", preId)   // 父ID匹配
-                .eq("delflag", "0")       // 未删除的子分类
                 .select("serviceId");
 
-        List<Services> childServices = serviceDao.selectList(queryWrapper);
+        List<Services> childServices = servicesDao.selectList(queryWrapper);
         List<Integer> childIds = new ArrayList<>();
         for (Services service : childServices) {
             childIds.add(service.getServiceId());
@@ -191,23 +195,27 @@ public class ServicesServiceImpl implements ServicesService {
             // 校验：主分类名称全局唯一（顶级分类之间不重复）
             LambdaQueryWrapper<Services> mainNameQuery = new LambdaQueryWrapper<Services>()
                     .eq(Services::getServiceName, serviceName.trim())
-                    .eq(Services::getPreId, 0) // 仅校验顶级分类
-                    .eq(Services::getDelflag, "0"); // 未删除的分类
-            long mainNameCount = serviceDao.selectCount(mainNameQuery);
+                    .eq(Services::getPreId, 0); // 仅校验顶级分类
+            long mainNameCount = servicesDao.selectCount(mainNameQuery);
             if (mainNameCount > 0) {
                 return Result.error("已存在同名主分类，请更换名称");
             }
         }else {
             LambdaQueryWrapper<Services> subNameQuery = new LambdaQueryWrapper<Services>()
                     .eq(Services::getServiceName, serviceName.trim())
-                    .eq(Services::getPreId, preId) // 同一主分类下
-                    .eq(Services::getDelflag, "0"); // 未删除的服务
-            long subNameCount = serviceDao.selectCount(subNameQuery);
+                    .eq(Services::getPreId, preId); // 同一主分类下
+            long subNameCount = servicesDao.selectCount(subNameQuery);
             if (subNameCount > 0) {
                 return Result.error("该主分类下已存在同名子服务，请更换名称");
             }
         }
-        int row = serviceDao.insert(services);
+        int row = servicesDao.insert(services);
+
+        Commission commission = new Commission();
+        commission.setCommissionName(services.getServiceName());
+        commission.setPreId(services.getPreId());
+        // 添加分佣
+        servicesDao.addCommission(commission);
 
         return row > 0 ? Result.success(row) : Result.error("添加失败");
     }
@@ -244,7 +252,7 @@ public class ServicesServiceImpl implements ServicesService {
             wrapper.set(Services::getPreId, services.getPreId());
         }
 
-        int row = serviceDao.update(null, wrapper);
+        int row = servicesDao.update(null, wrapper);
 
         return row > 0 ? Result.success(row) : Result.error("修改失败");
     }
@@ -256,9 +264,8 @@ public class ServicesServiceImpl implements ServicesService {
     @Override
     public Result<List<ServicesDTO>> getPreServices() {
         LambdaQueryWrapper<Services> queryWrapper = new LambdaQueryWrapper<Services>()
-                .eq(Services::getPreId, 0) // 仅查询顶级分类
-                .eq(Services::getDelflag, "0"); // 未删除的分类
-        List<Services> services = serviceDao.selectList(queryWrapper);
+                .eq(Services::getPreId, 0); // 仅查询顶级分类
+        List<Services> services = servicesDao.selectList(queryWrapper);
         List<ServicesDTO> servicesDTOPre = convertEntityToDTO(services);
         return Result.success(servicesDTOPre);
     }

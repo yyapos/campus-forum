@@ -25,12 +25,6 @@ public interface CommissionService {
      */
     Result<Integer> delCommission(Integer commissionId);
 
-    /**
-     * 添加分佣
-     * @param commission 分佣
-     * @return 添加结果
-     */
-    Result<Integer> addCommission(Commission commission);
 
     /**
      * 修改分佣
