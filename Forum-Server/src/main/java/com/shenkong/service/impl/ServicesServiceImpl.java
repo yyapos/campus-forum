@@ -108,6 +108,23 @@ public class ServicesServiceImpl implements ServicesService {
     }
 
     /**
+     * 获取服务类详情
+     * @param serviceId 服务类ID
+     * @return 服务类详情
+     */
+    @Override
+    public Result<ServicesDTO> getServicesDetail(Integer serviceId) {
+        Services services = servicesDao.selectById(serviceId);
+        if(services != null){
+            ServicesDTO servicesDTO = new ServicesDTO();
+            BeanUtils.copyProperties(services, servicesDTO);
+            return Result.success(servicesDTO);
+        }
+        return null;
+    }
+
+
+    /**
      * 删除服务类
      * @param serviceId 服务类ID
      * @return 删除结果
@@ -277,5 +294,6 @@ public class ServicesServiceImpl implements ServicesService {
         List<ServicesDTO> servicesDTOPre = convertEntityToDTO(services);
         return Result.success(servicesDTOPre);
     }
+
 
 }

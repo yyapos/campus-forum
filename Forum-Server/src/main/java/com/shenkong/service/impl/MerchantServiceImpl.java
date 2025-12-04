@@ -1,6 +1,7 @@
 package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.MerchantDao;
@@ -28,7 +29,7 @@ public class MerchantServiceImpl implements MerchantService {
      * @return 添加结果
      */
     @Override
-    public Result<Integer> addMerchant(Merchant merchant) {
+    public Result<Integer> addReviewMerchant(Merchant merchant) {
 
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         // 验证列表中是否有相同的用户
@@ -49,15 +50,14 @@ public class MerchantServiceImpl implements MerchantService {
     }
 
     /**
-     * 获取商户列表
+     * 获取审核商户列表
      * @return 商户列表
      */
     @Override
-    public IPage<MerchantDTO> getMerchantList(Integer pageNum, Integer pageSize) {
+    public IPage<MerchantDTO> getReviewMerchantList(Integer pageNum, Integer pageSize) {
         Page<Merchant> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Merchant::getDelflag, "0")
-                .eq(Merchant::getDel, "0");
+        queryWrapper.eq(Merchant::getDel, "0");
         Page<Merchant> merchantPage = merchantDao.selectPage(page, queryWrapper);
 
         List<MerchantDTO> merchantDTOS = EntityToDTO(merchantPage.getRecords());
@@ -139,15 +139,14 @@ public class MerchantServiceImpl implements MerchantService {
 
 
     /**
-     * 获取商户信息
+     * 获取单个商户信息
      * @param merchantId 商户ID
      * @return 商户信息
      */
     @Override
-    public MerchantDTO getMerchantInfo(Integer merchantId) {
+    public MerchantDTO getReviewMerchantInfo(Integer merchantId) {
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Merchant::getMerchantId, merchantId)
-                .eq(Merchant::getDelflag, "0")
                 .eq(Merchant::getDel, "0");
         Merchant merchant = merchantDao.selectOne(queryWrapper);
         if (merchant != null) {
@@ -155,4 +154,111 @@ public class MerchantServiceImpl implements MerchantService {
         }
         return null;
     }
+
+    /**
+     * 删除商户
+     * @param merchantId 商户ID
+     * @return 删除结果
+     */
+    @Override
+    public Result<Integer> delReviewMerchant(Integer merchantId) {
+        LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Merchant::getMerchantId, merchantId)
+                .set(Merchant::getDel, "1");
+        int row = merchantDao.update(null, updateWrapper);
+        return row > 0 ? Result.success(row) : Result.error("删除商户失败");
+    }
+
+    /**
+     * 商户审核通过
+     * @param merchantId 商户ID
+     * @return 审核结果
+     */
+    @Override
+    public Result<Integer> access(Integer merchantId) {
+        LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Merchant::getMerchantId, merchantId)
+                .set(Merchant::getStatus, "1");
+        int row = merchantDao.update(null, updateWrapper);
+        return row > 0 ? Result.success(row) : Result.error("设置商户审核状态失败");
+    }
+
+    /**
+     * 商户审核未通过
+     * @param merchantId 商户ID
+     * @return 审核结果
+     */
+    @Override
+    public Result<Integer> unAccess(Integer merchantId) {
+        LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Merchant::getMerchantId, merchantId)
+                .set(Merchant::getStatus, "2");
+        int row = merchantDao.update(null, updateWrapper);
+        return row > 0 ? Result.success(row) : Result.error("设置商户审核状态失败");
+    }
+
+    /**
+     * 商户待审核
+     * @param merchantId 商户ID
+     * @return 待审核结果
+     */
+    @Override
+    public Result<Integer> waitAccess(Integer merchantId) {
+        LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Merchant::getMerchantId, merchantId)
+                .set(Merchant::getStatus, "0");
+        int row = merchantDao.update(null, updateWrapper);
+        return row > 0 ? Result.success(row) : Result.error("设置商户审核状态失败");
+    }
+
+
+    /**
+     * 添加商户
+     * @param merchant 商户信息
+     * @return 添加结果
+     */
+    @Override
+    public Result<Integer> addMerchant(Merchant merchant) {
+        LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
+        // 验证列表中是否有相同的商户
+        queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName())
+                .eq(Merchant::getTel, merchant.getTel())
+                .eq(Merchant::getArea, merchant.getArea())
+                .eq(Merchant::getPaymentAccount, merchant.getPaymentAccount())
+                .eq(Merchant::getAddress, merchant.getAddress())
+                .eq(Merchant::getDelflag, "0")
+                .eq(Merchant::getStatus, "1");
+        if (merchantDao.selectCount(queryWrapper) > 0) {
+            return Result.error("相同商户已存在，请更换商户申请");
+        }
+        merchant.setDel("1");
+        merchant.setStatus("1");
+        int row = merchantDao.insert(merchant);
+        return row > 0 ? Result.success(row) : Result.error("添加商户失败");
+    }
+
+    /**
+     * 获取商户列表
+     * @param pageNum 页码
+     * @param pageSize 页大小
+     * @return 商户列表
+     */
+    @Override
+    public IPage<MerchantDTO> getMerchantList(Integer pageNum, Integer pageSize) {
+        Page<Merchant> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Merchant::getDelflag, "0")
+                .eq(Merchant::getStatus, "1");
+        Page<Merchant> merchantPage = merchantDao.selectPage(page, queryWrapper);
+
+        List<MerchantDTO> merchantDTOS = EntityToDTO(merchantPage.getRecords());
+
+        Page<MerchantDTO> merchantDTOPage = new Page<>(pageNum, pageSize);
+        BeanUtils.copyProperties(merchantPage, merchantDTOPage, "records");
+        merchantDTOPage.setRecords(merchantDTOS);
+
+        return merchantDTOPage;
+    }
+
+
 }

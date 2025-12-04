@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 
  * @TableName t_merchant
@@ -48,11 +50,6 @@ public class Merchant {
     private String paymentAccount;
 
     /**
-     * 审核状态(0未审核，1审核通过，2审核不通过)
-     */
-    private String status;
-
-    /**
      * 地址
      */
     private String address;
@@ -65,6 +62,17 @@ public class Merchant {
      * 密码
      */
     private String pwd;
+
+    /**
+     * 最小订单金额
+     */
+    private BigDecimal minorderamount;
+
+
+    /**
+     * 审核状态(0未审核，1审核通过，2审核不通过)
+     */
+    private String status;
 
     /**
      * 是否删除(0否1是) 商家列表
