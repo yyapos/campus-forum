@@ -1,5 +1,6 @@
 package com.shenkong.dto;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -56,6 +57,7 @@ public class PartnerDTO {
     // 是否有上级合伙人（1=有，0=无）
     private String isPre;
     //接收前端传入的多个校区ID
+    @TableField(exist = false)
     private List<Integer> schoolIds;
     //返回给前端的校区名称
     private String schoolNames;
