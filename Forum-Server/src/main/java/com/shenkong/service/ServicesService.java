@@ -17,6 +17,13 @@ public interface ServicesService {
     IPage<ServicesDTO> getServicesList(Integer pageNum, Integer pageSize);
 
     /**
+     * 获取服务类详情
+     * @param serviceId 服务Id
+     * @return 服务类详情
+     */
+    Result<ServicesDTO> getServicesDetail(Integer serviceId);
+
+    /**
      * 删除服务
      * @param serviceId 服务Id
      * @return 删除结果

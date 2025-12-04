@@ -20,6 +20,87 @@ public class MerchantController {
     private MerchantService merchantService;
 
     /**
+     * 添加审核商户
+     * @param merchantDTO 商户信息
+     * @return 添加结果
+     */
+    @RequestMapping("/addReviewMerchant")
+    public Result<Integer> addReviewMerchant(@RequestBody MerchantDTO merchantDTO) {
+        String province = merchantDTO.getProvince().trim();
+        String city = merchantDTO.getCity().trim();
+        String district = merchantDTO.getDistrict().trim();
+        String area = province + "|" + city + "|" + district;
+
+        Merchant merchant = new Merchant();
+        BeanUtils.copyProperties(merchantDTO, merchant);
+        merchant.setArea(area);
+        return merchantService.addReviewMerchant(merchant);
+    }
+
+    /**
+     * 获取商户列表
+     * @return 商户列表
+     */
+    @RequestMapping("/getReviewMerchantList")
+    public Result<IPage<MerchantDTO>> getReviewMerchantList(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
+    ) {
+        return Result.success(merchantService.getReviewMerchantList(pageNum, pageSize));
+    }
+
+    /**
+     * 获取审核的商户信息
+     * @param merchantId 商户ID
+     * @return 商户信息
+     */
+    @RequestMapping("/getReviewMerchantInfo")
+    public Result<MerchantDTO> getReviewMerchantInfo(@RequestParam Integer merchantId) {
+        return Result.success(merchantService.getReviewMerchantInfo(merchantId));
+    }
+
+    /**
+     * 删除商户
+     * @param merchantId 商户ID
+     * @return 删除结果
+     */
+    @RequestMapping("/delReviewMerchant")
+    public Result<Integer> delReviewMerchant(@RequestParam Integer merchantId) {
+        return merchantService.delReviewMerchant(merchantId);
+    }
+
+    /**
+     * 商户审核通过
+     * @param merchantId 商户ID
+     * @return 审核结果
+     */
+    @RequestMapping("/access")
+    public Result<Integer> access(@RequestParam Integer merchantId) {
+        return merchantService.access(merchantId);
+    }
+
+    /**
+     * 商户审核不通过
+     * @param merchantId 商户ID
+     * @return 审核结果
+     */
+    @RequestMapping("/unAccess")
+    public Result<Integer> unAccess(@RequestParam Integer merchantId) {
+        return merchantService.unAccess(merchantId);
+    }
+
+    /**
+     * 商户待审核
+     * @param merchantId 商户ID
+     * @return 待审核结果
+     */
+    @RequestMapping("/waitAccess")
+    public Result<Integer> waitAccess(@RequestParam Integer merchantId) {
+        return merchantService.waitAccess(merchantId);
+    }
+
+
+    /**
      * 添加商户
      * @param merchantDTO 商户信息
      * @return 添加结果
@@ -49,15 +130,6 @@ public class MerchantController {
         return Result.success(merchantService.getMerchantList(pageNum, pageSize));
     }
 
-    /**
-     * 获取审核的商户信息
-     * @param merchantId 商户ID
-     * @return 商户信息
-     */
-    @RequestMapping("/getMerchantInfo")
-    public Result<MerchantDTO> getMerchantInfo(@RequestParam Integer merchantId) {
-        return Result.success(merchantService.getMerchantInfo(merchantId));
-    }
 
 
 
