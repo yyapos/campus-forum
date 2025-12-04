@@ -56,21 +56,6 @@ public class User {
     private LocalDateTime registerTime;
 
     /**
-     * 申请提现金额
-     */
-    private BigDecimal applyMoney;
-
-    /**
-     * 所赚取总金额
-     */
-    private BigDecimal totalMoney;
-
-    /**
-     * 提现方式
-     */
-    private String applyWay;
-
-    /**
      * 是否删除（0否1是）
      */
     private String delflag;
