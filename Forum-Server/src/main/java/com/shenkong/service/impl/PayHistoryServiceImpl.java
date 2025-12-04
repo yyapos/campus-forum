@@ -37,6 +37,7 @@ public class PayHistoryServiceImpl implements PayHistoryService {
         List<PayHistory> payHistories = this.payHistoryDao.payhistoryList(pageNum, pageSize);
         map.put("list",payHistories);
         return map;
+
     }
 
     @Override
@@ -50,6 +51,9 @@ public class PayHistoryServiceImpl implements PayHistoryService {
         LambdaQueryWrapper<PayHistory> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         if(payHistory.getPayTime()!=null&&!payHistory.getPayTime().equals("0")){
             lambdaQueryWrapper.likeLeft(PayHistory::getPayTime,payHistory.getPayTime());
+        }
+        if(payHistory.getReceivingAccount()!=null && !payHistory.getReceivingAccount().equals("")){
+            lambdaQueryWrapper.like(PayHistory::getReceivingAccount,payHistory.getReceivingAccount());
         }
 
         if (payHistory.getPayName()!=null&&!payHistory.getPayName().equals("")){

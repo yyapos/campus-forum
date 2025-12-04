@@ -60,8 +60,8 @@ public class DictionaryController {
      * 删除字典类型
      */
     @RequestMapping("/deleteDictionaryType")
-    public Result<Integer> deleteDictionaryType(@RequestParam int id){
-        return this.dictionaryService.deleteDictionaryType(id);
+    public Result<Integer> deleteDictionaryType(@RequestBody Integer[] ids){
+        return this.dictionaryService.deleteDictionaryType(ids);
     }
 
     /**

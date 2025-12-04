@@ -22,11 +22,11 @@ public interface DictionaryTypeDao extends BaseMapper<DictionaryType>{
         List<Integer> selectTypeId();
 
 
-        @Update("update t_dictionary set delflag = 1 where dictionaryTypeId = #{id}")
-        int deleteDictionary(int id);
+        int deleteDictionary(Integer[] ids);
 
         @Update("update t_dictionary set status = #{status} where dictionaryTypeId = #{dictionaryTypeId}")
         int updateStatus(DictionaryDTO dictionaryDTO);
 
 
+        void deleteType(Integer[] ids);
 }
