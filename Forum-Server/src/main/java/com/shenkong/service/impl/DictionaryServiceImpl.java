@@ -103,6 +103,10 @@ public class DictionaryServiceImpl implements DictionaryService {
         return Result.success(dictionaryTypePage);
     }
 
+
+
+
+
     @Override
     public Result<Integer> deleteDictionary(int id) {
         LambdaUpdateWrapper<Dictionary> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
@@ -113,13 +117,11 @@ public class DictionaryServiceImpl implements DictionaryService {
     }
 
     @Override
-    public Result<Integer> deleteDictionaryType(int id) {
-        LambdaUpdateWrapper<DictionaryType> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(DictionaryType::getDelflag,"1")
-                .eq(DictionaryType::getDictionaryTypeId,id);
-        int update = this.dictionaryTypeDao.update(lambdaUpdateWrapper);
-        this.dictionaryTypeDao.deleteDictionary(id);
-        return Result.success(update);
+    public Result<Integer> deleteDictionaryType(Integer[] ids) {
+        //TODO
+        this.dictionaryTypeDao.deleteType(ids);
+        this.dictionaryTypeDao.deleteDictionary(ids);
+        return Result.success();
     }
 
     @Override

@@ -33,6 +33,6 @@ public class SchoolDTO {
      */
     private String address;
     // 来自关联表 t_partner 的字段
-    private String partnerName;
+    private String partnerNames;
 }
 

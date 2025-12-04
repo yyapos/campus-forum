@@ -3,6 +3,7 @@ package com.shenkong.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.PartnerDTO;
 import com.shenkong.entity.Partner;
+import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -18,12 +20,7 @@ import java.util.Map;
 public class PartnerController {
     @Autowired
     private PartnerService partnerService;
-    /**
-     * 分页查询合伙人列表（默认返回上级合伙人姓名）
-     * @param -pageNum 页码（默认1）
-     * @param -pageSize 每页条数（默认10）
-     * @return 统一Result结果
-     */
+    //查询合伙人列表
     @RequestMapping("/getAllPartners")
     public Result<IPage<PartnerDTO>> getAllPartners(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
@@ -36,8 +33,26 @@ public class PartnerController {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         String partnerName = (String) paramMap.get("partnerName");
-        String address = (String) paramMap.get("address");
-        return partnerService.getPartnerByCondition(pageNum, pageSize, partnerName, address);
+        String schoolName  = (String) paramMap.get("schoolName");
+
+        System.out.println("=== 解析后参数 ===");
+        System.out.println("partnerName: " + partnerName + "（类型：" + (partnerName == null ? "null" : partnerName.getClass().getName()) + "）");
+        System.out.println("schoolName: " + schoolName + "（类型：" + (schoolName == null ? "null" : schoolName.getClass().getName()) + "）");
+        System.out.println("schoolName trim后: " + (schoolName != null ? schoolName.trim() : "null"));
+        return partnerService.getPartnerByCondition(pageNum, pageSize, partnerName, schoolName );
+    }
+    //查询审核通过的合伙人（带校区名称）
+    @RequestMapping("/getPassedPartners")
+    public Result<IPage<PartnerDTO>> getPassedPartners(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        return partnerService.getPassedPartners(pageNum, pageSize);
+    }
+
+    //查询所有未删除的校区
+    @RequestMapping("/getAllSchools")
+    public Result<List<School>> getAllSchools() {
+        return partnerService.getAllSchools();
     }
     // 新增合伙人接口
     @RequestMapping("/addPartner")

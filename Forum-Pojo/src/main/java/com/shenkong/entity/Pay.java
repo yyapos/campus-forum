@@ -30,25 +30,15 @@ public class Pay {
     @TableId(value="payId",type = IdType.AUTO)
     private Integer payId;
 
-    /**
-     * 用户Id
-     */
-    private Integer userId;
+
 
     /**
      * 打款账户
      */
     private String paymentAccount;
 
-    /**
-     * 打款金额
-     */
-    private BigDecimal paymentAmount;
 
-    /**
-     * 收款账户
-     */
-    private String receiveAccount;
+    private String openName;
 
     /**
      * 支付日期
@@ -59,4 +49,8 @@ public class Pay {
      * 是否删除(0否1是)
      */
     private String delflag;
+
+    private String tel;
+
+    private String payName;
 }

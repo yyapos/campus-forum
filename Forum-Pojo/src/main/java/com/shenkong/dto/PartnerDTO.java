@@ -3,6 +3,7 @@ package com.shenkong.dto;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 public class PartnerDTO {
@@ -15,11 +16,6 @@ public class PartnerDTO {
      * 合伙人姓名
      */
     private String partnerName;
-
-    /**
-     * 管理区域
-     */
-    private String address;
 
     /**
      * 上一级Id
@@ -59,4 +55,10 @@ public class PartnerDTO {
     private String status;
     // 是否有上级合伙人（1=有，0=无）
     private String isPre;
+    //接收前端传入的多个校区ID
+    private List<Integer> schoolIds;
+    //返回给前端的校区名称
+    private String schoolNames;
+    // 新增：临时接收SQL返回的校区ID字符串（如 "1,2,3"）
+    private String schoolIdsStr;
 }

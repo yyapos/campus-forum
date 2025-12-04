@@ -1,0 +1,44 @@
+package com.shenkong.dto;
+
+import com.baomidou.mybatisplus.annotation.TableField;
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+@Data
+public class MerchantDTO {
+    // 商家Id
+    private Integer merchantId;
+    // 商家名称
+    private String merchantName;
+    // 联系方式
+    private String tel;
+    // 所在区域
+    private String area;
+    // 所属合伙人
+    private Integer partnerId;
+    // 打款账户
+    private String paymentAccount;
+    // 地址
+    private String address;
+    // 邮箱
+    private String email;
+    // 密码
+    private String pwd;
+    // 最小订单金额
+    private BigDecimal minorderamount;
+
+    // 审核状态(0未审核，1审核通过，2审核不通过)
+    private String status;
+    // 是否删除(0否1是)商家列表
+    private String delflag;
+    // 是否删除（0否1是）审核记录
+    private String del;
+
+    // 省
+    private String province;
+    // 市
+    private String city;
+    // 区
+    private String district;
+}

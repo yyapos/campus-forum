@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 
@@ -31,11 +32,6 @@ public class Partner {
      * 合伙人姓名
      */
     private String partnerName;
-
-    /**
-     * 管理区域
-     */
-    private String address;
 
     /**
      * 上一级Id
@@ -72,11 +68,13 @@ public class Partner {
      */
     private String status;
     /**
-     * 分佣比例
-     */
-    private BigDecimal commissionRate;
-    /**
      * 是否有上一级
      */
     private String isPre;
+    //接收前端传入的多个校区ID
+    @TableField(exist = false)
+    private List<Integer> schoolIds;
+    //返回给前端的校区名称
+    @TableField(exist = false)
+    private String schoolNames;
 }

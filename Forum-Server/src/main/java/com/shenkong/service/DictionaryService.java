@@ -26,7 +26,7 @@ public interface DictionaryService{
 
     Result<Integer> deleteDictionary(int id);
 
-    Result<Integer> deleteDictionaryType(int id);
+    Result<Integer> deleteDictionaryType(Integer[] ids);
 
     Result<IPage<?>> getByCondition(DictionaryDTO dictionaryDTO,int pageNum, int pageSize);
 

@@ -34,6 +34,16 @@ public class ServicesController {
     }
 
     /**
+     * 获取服务类详情
+     * @param serviceId
+     * @return
+     */
+    @RequestMapping("/getServicesDetail")
+    public Result<ServicesDTO> getServicesDetail(@RequestParam Integer serviceId){
+        return  servicesService.getServicesDetail(serviceId);
+    }
+
+    /**
      * 删除服务类
      * @param serviceId
      * @return

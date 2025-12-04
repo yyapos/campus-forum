@@ -36,15 +36,15 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String token =request.getHeader("token");
         if(StringUtils.isEmpty(token)){
-                filterChain.doFilter(request,response);
-                return;
+            filterChain.doFilter(request,response);
+            return;
         }
         Integer userId;
         try {
             userId = jwtHelper.extractUserId(token);
         }catch (Exception e){
-        e.printStackTrace();
-        throw  new RuntimeException("token非法");
+            e.printStackTrace();
+            throw  new RuntimeException("token非法");
         }
         //从redis中获取用户信息
         String rediskey ="login:user:"+userId;
@@ -60,6 +60,6 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
                 .collect(Collectors.toList());
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(login,null,authorities);
         SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-            filterChain.doFilter(request,response);
+        filterChain.doFilter(request,response);
     }
 }

@@ -1,9 +1,6 @@
 package com.shenkong.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -48,9 +45,7 @@ public class Goodstype {
     /**
      * 是否删除(0否1是)
      */
+    @TableLogic
     private String delflag;
-    /**
-     * 是否通过(0否1是)
-     */
-    private String isAccess;
+
 }

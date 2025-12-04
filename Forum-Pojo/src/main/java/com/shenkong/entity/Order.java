@@ -7,8 +7,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,27 +34,16 @@ public class Order {
      * 订单编号
      */
     private String orderNum;
-
-    /**
-     * 订单信息
-     */
-    private String orderInformation;
-
     /**
      * 下单时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime orderTime;
 
     /**
      * 付款金额
      */
     private BigDecimal paymentAmount;
-
-    /**
-     * 用户Id
-     */
-    private Integer userId;
-
     /**
      * 买家地址
      */
@@ -64,19 +53,37 @@ public class Order {
      * 订单状态
      */
     private String orderStatus;
-
-    /**
-     * 商家Id
-     */
-    private Integer merchantId;
-
-    /**
-     * 服务人员Id
-     */
-    private Integer serviceStaffId;
-
     /**
      * 是否删除(0否1是)
      */
     private String delflag;
+    /**
+     * 服务人员收益
+     */
+    private BigDecimal serviceProfit;
+    /**
+     * 合伙人收益
+     */
+    private BigDecimal partnerProfit;
+    /**
+     * 平台收益
+     */
+    private BigDecimal platformProfit;
+    /**
+     * 商家收益
+     */
+    private BigDecimal merchantProfit;
+    // 被服务者名称
+    private String outUserName;
+    // 服务人员名称
+    private String serviceStaffName;
+    // 订单信息
+    private String serviceName;
+    // 商家名称（非商家订单为空）
+    private String merchantName;
+    @TableField(exist = false)
+    private Integer dkey;
+    //订单状态
+    @TableField(exist = false)
+    private String dictionaryName;
 }
