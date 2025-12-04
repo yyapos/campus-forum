@@ -32,6 +32,7 @@ public class UserDetailServiceImpl implements UserDetailsService {
         }
         //查询对应权限信息
         UserLogin userLogin =  new UserLogin(user);
+        System.out.println(userLogin);
         return userLogin;
     }
 }
