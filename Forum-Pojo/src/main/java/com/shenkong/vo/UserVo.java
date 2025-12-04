@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
  */
 @Data
 public class UserVo {
+    private Integer userId;
     /**
      * 头像
      */
