@@ -5,102 +5,70 @@
 <mapper namespace="com.shenkong.dao.OrderDao">
     <select id="selectAllServiceStaffOrders" resultType="com.shenkong.entity.Order">
         SELECT
-            -- t_order原生字段
-            tor.orderId,
-            tor.serviceId,
-            tor.orderNum,
-            tor.orderTime,
-            tor.paymentAmount,
-            tor.address,
-            tor.orderStatus,
-            tor.serviceStaffId,
-            tor.outUserId,
-            tor.merchantId,
-            tor.delflag,
-            -- 关联t_services：serviceId → serviceName
-            ts.serviceName,
-            -- 关联t_outuser（普通用户）：outUserId → outUserName
-            tu.outUserName,
-            -- 关联t_dictionary（订单组）：orderStatus → dictionaryName
-            td.dictionaryName AS orderStatusName,
-            -- 关联t_outuser（服务人员）：serviceStaffId → outUserName
-            tsf.outUserName AS serviceStaffName
-        FROM t_order tor
-                 -- 关联普通用户（强制角色=普通用户）
-                 LEFT JOIN t_outuser tu ON tor.outUserId = tu.outUserId
-                 LEFT JOIN t_outusertype tut ON tu.outUserTypeId = tut.outUserTypeId
-            AND tut.outUserTypeName = '普通用户'
-            -- 其他关联表（不变）
-                 LEFT JOIN t_services ts ON tor.serviceId = ts.serviceId
-                 LEFT JOIN t_outuser tsf ON tor.serviceStaffId = tsf.outUserId
-                 LEFT JOIN t_outusertype tsft ON tsf.outUserTypeId = tsft.outUserTypeId
-            AND tsft.outUserTypeName = '服务人员'
-                 LEFT JOIN t_dictionary td ON tor.orderStatus = td.dkey
-                 LEFT JOIN t_dictionary_type tdt ON td.dictionaryTypeId = tdt.dictionaryTypeId
-            AND tdt.dictionaryTypeName = '订单组'
-        WHERE tor.delflag = '0'
-          AND tor.serviceStaffId IS NOT NULL
-          AND tsft.outUserTypeId IS NOT NULL
-          -- 核心过滤：outUserId是普通用户或为空
-          AND (tor.outUserId IS NULL OR tut.outUserTypeId IS NOT NULL)
-        ORDER BY tor.orderTime DESC
+            o.orderId,
+            o.orderNum,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.paymentAmount,
+            o.address,
+            o.orderStatus, -- 存储dkey
+            o.delFlag,
+            o.serviceProfit,
+            o.partnerProfit,
+            o.platformProfit,
+            o.merchantProfit,
+            o.outUserName,
+            o.serviceStaffName,
+            o.serviceName,
+            o.merchantName,
+            d.dictionaryName -- 订单状态名称（来自字典表）
+        FROM t_order o
+                 -- 关联字典表（仅匹配“订单组”类型的字典）
+                 LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+        WHERE o.delFlag = '0'
+          AND o.merchantName IS NULL
+          AND (o.serviceStaffName != '' OR o.serviceStaffName IS not NULL)
+        ORDER BY o.orderTime DESC
     </select>
     <!--多条件组合查询 -->
     <select id="selectOrdersByFlexibleCondition" resultType="com.shenkong.entity.Order">
         SELECT
-        -- t_order原生字段
-        tor.orderId,
-        tor.serviceId,
-        tor.orderNum,
-        DATE_FORMAT(tor.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime, -- 格式化后别名orderTime
-        tor.paymentAmount,
-        tor.address,
-        tor.orderStatus,
-        tor.serviceStaffId,
-        tor.outUserId,
-        tor.merchantId,
-        tor.delflag,
-        -- 关联表字段（Order类中非数据库字段）
-        ts.serviceName, -- t_services.serviceName（订单信息=服务名称）
-        tu.outUserName, -- 普通用户名称（t_outuser+普通用户角色）
-        td.dictionaryName AS orderStatusName, -- 订单状态名称（字典表）
-        tsf.outUserName AS serviceStaffName -- 服务人员名称（t_outuser+服务人员角色）
-        FROM t_order tor
-        -- 1. 关联普通用户（强制角色=普通用户，左连接不过滤订单）
-        LEFT JOIN t_outuser tu ON tor.outUserId = tu.outUserId
-        LEFT JOIN t_outusertype tut ON tu.outUserTypeId = tut.outUserTypeId
-        AND tut.outUserTypeName = '普通用户' -- 角色条件放ON里，不影响订单本身
-        -- 2. 关联服务表（左连接，即使服务不存在也保留订单）
-        LEFT JOIN t_services ts ON tor.serviceId = ts.serviceId
-        -- 3. 关联服务人员（角色条件放ON里，避免左连接变内连接）
-        LEFT JOIN t_outuser tsf ON tor.serviceStaffId = tsf.outUserId
-        LEFT JOIN t_outusertype tsft ON tsf.outUserTypeId = tsft.outUserTypeId
-        AND tsft.outUserTypeName = '服务人员' -- 仅匹配服务人员角色，不强制存在
-        -- 4. 关联订单状态字典（左连接，保留无状态的订单）
-        LEFT JOIN t_dictionary td ON tor.orderStatus = td.dkey
-        LEFT JOIN t_dictionary_type tdt ON td.dictionaryTypeId = tdt.dictionaryTypeId
-        AND tdt.dictionaryTypeName = '订单组'
-        -- WHERE条件：保留核心约束，去掉冗余严格条件
-        WHERE tor.delflag = '0' -- 仅查未删除订单
-        AND tor.merchantId = 0 -- 非商家订单（服务人员订单）
-        AND tor.serviceStaffId IS NOT NULL -- 必须有服务人员ID
-        AND tor.serviceStaffId != 0 -- 服务人员ID不能为0（无效值）
-        -- 核心过滤：outUserId是普通用户或为空（保留原有逻辑）
-        AND (tor.outUserId IS NULL OR tut.outUserTypeId IS NOT NULL)
-        -- 动态条件（不变）
-        <if test="orderInfo != null and orderInfo != ''">
-            AND ts.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
+        o.orderId,
+        o.orderNum,
+        DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+        o.paymentAmount,
+        o.address,
+        o.orderStatus,
+        o.delFlag,
+        o.serviceProfit,
+        o.partnerProfit,
+        o.platformProfit,
+        o.merchantProfit,
+        o.outUserName,
+        o.serviceStaffName,
+        o.serviceName,
+        o.merchantName,
+        d.dictionaryName -- 状态名称
+        FROM t_order o
+        LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+        AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+        WHERE o.delFlag = '0'
+        AND o.merchantName IS NULL
+        AND (o.serviceStaffName != '' OR o.serviceStaffName IS not NULL)
+        <!-- 动态条件 -->
+        <if test="orderInfo != null and orderInfo.trim() != ''">
+            AND o.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
         </if>
-        <if test="orderNum != null and orderNum != ''">
-            AND tor.orderNum = #{orderNum}
+        <if test="orderNum != null and orderNum.trim() != ''">
+            AND o.orderNum = #{orderNum}
         </if>
-        <if test="serviceStaffName != null and serviceStaffName != ''">
-            AND tsf.outUserName LIKE CONCAT('%', #{serviceStaffName}, '%')
+        <if test="serviceStaffName != null and serviceStaffName.trim() != ''">
+            AND o.serviceStaffName LIKE CONCAT('%', #{serviceStaffName}, '%')
         </if>
-        <if test="orderStatusName != null and orderStatusName != ''">
-            AND td.dictionaryName = #{orderStatusName}
+        <if test="orderStatus != null and orderStatus.trim() != ''">
+            AND o.orderStatus = #{orderStatus}
         </if>
-        ORDER BY orderTime DESC
+        ORDER BY o.orderTime DESC
     </select>
     <!--查询订单组状态列表 -->
     <select id="selectOrderGroupStatusList" resultType="com.shenkong.entity.Order">
@@ -121,152 +89,120 @@
     <!--根据orderId查询订单全部信息 -->
     <select id="selectOrderFullInfoById" resultType="com.shenkong.entity.Order">
         SELECT
-            -- t_order原生字段
-            tor.orderId,
-            tor.serviceId,
-            tor.orderNum,
-            DATE_FORMAT(tor.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime, -- 无T分隔符
-            tor.paymentAmount,
-            tor.address,
-            tor.orderStatus,
-            tor.serviceStaffId,
-            tor.outUserId,
-            tor.merchantId,
-            tor.delflag,
-            -- 关联表字段（Order类非数据库字段）
-            ts.serviceName, -- t_services.serviceName
-            tu.outUserName AS outUserName, -- 普通用户名称
-            tsf.outUserName AS serviceStaffName, -- 服务人员名称
-            td.dictionaryName AS orderStatusName -- 订单状态名称（字典表）
-        FROM t_order tor
-                 -- 1. 关联服务表（t_services）：获取服务名称
-                 LEFT JOIN t_services ts ON tor.serviceId = ts.serviceId
-            -- 2. 关联普通用户（强制角色=普通用户，避免不合理数据）
-                 LEFT JOIN t_outuser tu ON tor.outUserId = tu.outUserId
-                 LEFT JOIN t_outusertype tut ON tu.outUserTypeId = tut.outUserTypeId
-            AND tut.outUserTypeName = '普通用户'
-            -- 3. 关联服务人员（角色=服务人员）
-                 LEFT JOIN t_outuser tsf ON tor.serviceStaffId = tsf.outUserId
-                 LEFT JOIN t_outusertype tsft ON tsf.outUserTypeId = tsft.outUserTypeId
-            AND tsft.outUserTypeName = '服务人员'
-            -- 4. 关联订单状态字典（订单组）
-                 LEFT JOIN t_dictionary td ON tor.orderStatus = td.dkey
-                 LEFT JOIN t_dictionary_type tdt ON td.dictionaryTypeId = tdt.dictionaryTypeId
-            AND tdt.dictionaryTypeName = '订单组'
-        -- 筛选条件：主键匹配+未删除+outUserId为普通用户（或为空）
-        WHERE tor.orderId = #{orderId}
-          AND tor.delflag = '0'
-          AND (tor.outUserId IS NULL OR tut.outUserTypeId IS NOT NULL)
+            o.orderId,
+            o.orderNum,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.paymentAmount,
+            o.address,
+            o.orderStatus,
+            o.delFlag,
+            o.serviceProfit,
+            o.partnerProfit,
+            o.platformProfit,
+            o.merchantProfit,
+            o.outUserName,
+            o.serviceStaffName,
+            o.serviceName,
+            o.merchantName,
+            d.dictionaryName -- 状态名称
+        FROM t_order o
+                 LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+        WHERE o.orderId = #{orderId}
+          AND o.delFlag = '0'
+          AND o.merchantName IS NULL
     </select>
     <!--查询全部商家订单-->
     <select id="selectMerchantOrders" resultType="com.shenkong.entity.Order">
-        SELECT DISTINCT
-            -- t_order原生字段
-            tor.orderId,
-            tor.serviceId,
-            tor.orderNum,
-            DATE_FORMAT(tor.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime, -- 格式化后别名orderTime
-            tor.paymentAmount,
-            tor.address,
-            tor.orderStatus,
-            tor.serviceStaffId,
-            tor.outUserId,
-            tor.merchantId,
-            tor.delflag,
-            -- 关联表字段
-            ts.serviceName,
-            tu.outUserName,
-            td.dictionaryName AS orderStatusName,
-            tm.merchantName AS merchantName
-        FROM t_order tor
-                 LEFT JOIN t_services ts ON tor.serviceId = ts.serviceId
-                 LEFT JOIN t_outuser tu ON tor.outUserId = tu.outUserId
-                 LEFT JOIN t_outusertype tut ON tu.outUserTypeId = tut.outUserTypeId
-            AND tut.outUserTypeName = '普通用户'
-                 INNER JOIN t_dictionary td ON tor.orderStatus = td.dkey
-                 INNER JOIN t_dictionary_type tdt ON td.dictionaryTypeId = tdt.dictionaryTypeId
-            AND tdt.dictionaryTypeName = '订单组'
-                 INNER JOIN t_merchant tm ON tor.merchantId = tm.merchantId
-        WHERE tor.delflag = '0'
-          AND tor.merchantId IS NOT NULL
-          AND (tor.outUserId IS NULL OR tut.outUserTypeId IS NOT NULL)
-        ORDER BY orderTime DESC
+        SELECT
+            o.orderId,
+            o.orderNum,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.paymentAmount,
+            o.address,
+            o.orderStatus,
+            o.delFlag,
+            o.serviceProfit,
+            o.partnerProfit,
+            o.platformProfit,
+            o.merchantProfit,
+            o.outUserName,
+            o.serviceStaffName,
+            o.serviceName,
+            o.merchantName,
+            d.dictionaryName -- 状态名称
+        FROM t_order o
+                 LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+        WHERE o.delFlag = '0'
+          AND o.serviceStaffName IS NULL
+          AND (o.merchantName != '' OR o.merchantName IS not NULL)
+        ORDER BY o.orderTime DESC
     </select>
     <!--商家订单多条件灵活查询-->
     <select id="selectMerchantOrdersByFlexibleCondition" resultType="com.shenkong.entity.Order">
-        SELECT DISTINCT
-        tor.orderId,
-        tor.serviceId,
-        tor.orderNum,
-        DATE_FORMAT(tor.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime, -- 格式化后别名orderTime
-        tor.paymentAmount,
-        tor.address,
-        tor.orderStatus,
-        tor.serviceStaffId,
-        tor.outUserId,
-        tor.merchantId,
-        tor.delflag,
-        ts.serviceName,
-        tu.outUserName,
-        td.dictionaryName AS orderStatusName,
-        tm.merchantName AS merchantName
-        FROM t_order tor
-        LEFT JOIN t_services ts ON tor.serviceId = ts.serviceId
-        LEFT JOIN t_outuser tu ON tor.outUserId = tu.outUserId
-        LEFT JOIN t_outusertype tut ON tu.outUserTypeId = tut.outUserTypeId
-        AND tut.outUserTypeName = '普通用户'
-        INNER JOIN t_dictionary td ON tor.orderStatus = td.dkey
-        INNER JOIN t_dictionary_type tdt ON td.dictionaryTypeId = tdt.dictionaryTypeId
-        AND tdt.dictionaryTypeName = '订单组'
-        INNER JOIN t_merchant tm ON tor.merchantId = tm.merchantId
-        WHERE tor.delflag = '0'
-        AND tor.merchantId IS NOT NULL
-        AND (tor.outUserId IS NULL OR tut.outUserTypeId IS NOT NULL)
-        <if test="orderInfo != null and orderInfo != ''">
-            AND ts.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
+        SELECT
+        o.orderId,
+        o.orderNum,
+        DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+        o.paymentAmount,
+        o.address,
+        o.orderStatus,
+        o.delFlag,
+        o.serviceProfit,
+        o.partnerProfit,
+        o.platformProfit,
+        o.merchantProfit,
+        o.outUserName,
+        o.serviceStaffName,
+        o.serviceName,
+        o.merchantName,
+        d.dictionaryName -- 状态名称
+        FROM t_order o
+        LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+        AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+        WHERE o.delFlag = '0'
+        AND o.serviceStaffName IS NULL
+        AND (o.merchantName != '' OR o.merchantName IS not NULL)
+        <!-- 动态条件 -->
+        <if test="orderInfo != null and orderInfo.trim() != ''">
+            AND o.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
         </if>
-        <if test="orderNum != null and orderNum != ''">
-            AND tor.orderNum = #{orderNum}
+        <if test="orderNum != null and orderNum.trim() != ''">
+            AND o.orderNum = #{orderNum}
         </if>
-        <if test="merchantName != null and merchantName != ''">
-            AND tm.merchantName LIKE CONCAT('%', #{merchantName}, '%')
+        <if test="merchantName != null and merchantName.trim() != ''">
+            AND o.merchantName LIKE CONCAT('%', #{merchantName}, '%')
         </if>
-        <if test="orderStatusName != null and orderStatusName != ''">
-            AND td.dictionaryName = #{orderStatusName}
+        <if test="orderStatus != null and orderStatus.trim() != ''">
+            AND o.orderStatus = #{orderStatus}
         </if>
-        ORDER BY orderTime DESC
+        ORDER BY o.orderTime DESC
     </select>
     <!--根据orderId查询商家订单详情-->
     <select id="selectMerchantOrderById" resultType="com.shenkong.entity.Order">
-        SELECT DISTINCT
-            tor.orderId,
-            tor.serviceId,
-            tor.orderNum,
-            DATE_FORMAT(tor.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime, -- 格式化后别名orderTime
-            tor.paymentAmount,
-            tor.address,
-            tor.orderStatus,
-            tor.serviceStaffId,
-            tor.outUserId,
-            tor.merchantId,
-            tor.delflag,
-            ts.serviceName,
-            tu.outUserName,
-            td.dictionaryName AS orderStatusName,
-            tm.merchantName AS merchantName
-        FROM t_order tor
-                 LEFT JOIN t_services ts ON tor.serviceId = ts.serviceId
-                 LEFT JOIN t_outuser tu ON tor.outUserId = tu.outUserId
-                 LEFT JOIN t_outusertype tut ON tu.outUserTypeId = tut.outUserTypeId
-            AND tut.outUserTypeName = '普通用户'
-                 INNER JOIN t_dictionary td ON tor.orderStatus = td.dkey
-                 INNER JOIN t_dictionary_type tdt ON td.dictionaryTypeId = tdt.dictionaryTypeId
-            AND tdt.dictionaryTypeName = '订单组'
-                 INNER JOIN t_merchant tm ON tor.merchantId = tm.merchantId
-        WHERE tor.orderId = #{orderId}
-          AND tor.delflag = '0'
-          AND tor.merchantId IS NOT NULL
-          AND (tor.outUserId IS NULL OR tut.outUserTypeId IS NOT NULL)
-        ORDER BY orderTime DESC
+        SELECT
+            o.orderId,
+            o.orderNum,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.paymentAmount,
+            o.address,
+            o.orderStatus,
+            o.delFlag,
+            o.serviceProfit,
+            o.partnerProfit,
+            o.platformProfit,
+            o.merchantProfit,
+            o.outUserName,
+            o.serviceStaffName,
+            o.serviceName,
+            o.merchantName,
+            d.dictionaryName -- 状态名称
+        FROM t_order o
+                 LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+        WHERE o.orderId = #{orderId}
+          AND o.delFlag = '0'
+          AND o.serviceStaffName IS NULL
     </select>
 </mapper>

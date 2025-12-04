@@ -35,10 +35,10 @@ public class OrderController {
         String orderInfo = paramMap.get("orderInfo") != null ? (String) paramMap.get("orderInfo") : "";
         String orderNum = paramMap.get("orderNum") != null ? (String) paramMap.get("orderNum") : "";
         String serviceStaffName = paramMap.get("serviceStaffName") != null ? (String) paramMap.get("serviceStaffName") : "";
-        String orderStatusName = paramMap.get("orderStatusName") != null ? (String) paramMap.get("orderStatusName") : "";
+        String orderStatus = paramMap.get("orderStatus") != null ? (String) paramMap.get("orderStatus") : "";
 
         // 调用Service查询（传递分页参数+条件参数）
-        return orderService.queryOrdersByFlexibleCondition(pageNum, pageSize, orderInfo, orderNum, serviceStaffName, orderStatusName);
+        return orderService.queryOrdersByFlexibleCondition(pageNum, pageSize, orderInfo, orderNum, serviceStaffName, orderStatus);
     }
     //查询订单组对应的所有状态信息
     @RequestMapping("/getOrderGroupStatusList")
@@ -57,6 +57,13 @@ public class OrderController {
         Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
         return orderService.deleteOrderById(orderId);
     }
+    // 修改订单状态接口（仅传dkey）
+//    @RequestMapping("/updateOrderStatus")
+//    public Result<String> updateOrderStatus(@RequestBody Map<String, Object> paramMap) {
+//        Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
+//        String newOrderStatus = (String) paramMap.get("newOrderStatus");
+//        return orderService.updateOrderStatus(orderId, newOrderStatus);
+//    }
     //查询全部商家订单
     @RequestMapping("/merchantOrders")
     public Result<IPage<Order>> getMerchantOrders(@RequestBody Map<String, Object> paramMap) {
@@ -72,8 +79,8 @@ public class OrderController {
         String orderInfo = (String) paramMap.getOrDefault("orderInfo", null);
         String orderNum = (String) paramMap.getOrDefault("orderNum", null);
         String merchantName = (String) paramMap.getOrDefault("merchantName", null); // 商家名称
-        String orderStatusName = (String) paramMap.getOrDefault("orderStatusName", null);
-        return orderService.queryMerchantOrdersByFlexibleCondition(pageNum, pageSize, orderInfo, orderNum, merchantName, orderStatusName);
+        String orderStatus = (String) paramMap.getOrDefault("orderStatus", null);
+        return orderService.queryMerchantOrdersByFlexibleCondition(pageNum, pageSize, orderInfo, orderNum, merchantName, orderStatus);
     }
     //根据orderId查询商家订单详情
     @RequestMapping("/merchantGetById")

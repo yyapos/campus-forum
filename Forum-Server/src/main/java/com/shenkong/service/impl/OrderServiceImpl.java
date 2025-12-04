@@ -33,7 +33,7 @@ public class OrderServiceImpl implements OrderService {
      * @return返回成功或失败信息
      */
     @Override
-    public Result<IPage<Order>> queryOrdersByFlexibleCondition(Integer pageNum, Integer pageSize, String orderInfo, String orderNum, String serviceStaffName, String orderStatusName) {
+    public Result<IPage<Order>> queryOrdersByFlexibleCondition(Integer pageNum, Integer pageSize, String orderInfo, String orderNum, String serviceStaffName, String orderStatus) {
         // 1. 分页参数校验
         if (pageNum == null || pageNum < 1) pageNum = 1;
         if (pageSize == null || pageSize < 1 || pageSize > 100) pageSize = 10;
@@ -41,7 +41,7 @@ public class OrderServiceImpl implements OrderService {
         // 2. 构造分页对象+查询数据
         Page<Order> page = new Page<>(pageNum, pageSize);
         IPage<Order> resultPage = orderDao.selectOrdersByFlexibleCondition(
-                page, orderInfo, orderNum, serviceStaffName, orderStatusName
+                page, orderInfo, orderNum, serviceStaffName, orderStatus
         );
 
         // 3. 关键判断：总条数为0 → 返回查不到提示
@@ -111,7 +111,26 @@ public class OrderServiceImpl implements OrderService {
             return Result.error("订单删除失败（订单不存在或已被删除）");
         }
     }
-    /** 新增：商家订单实现（与服务人员逻辑完全一致） **/
+    // 修改订单状态（仅更新orderStatus，无需名称）
+//    @Override
+//    public Result<String> updateOrderStatus(Integer orderId, String newOrderStatus) {
+//        if (orderId == null || orderId < 1) {
+//            return Result.error("订单ID不能为空且必须为正整数");
+//        }
+//        if (newOrderStatus == null || newOrderStatus.trim().isEmpty()) {
+//            return Result.error("新订单状态（orderStatus，dkey）不能为空");
+//        }
+//
+//        int updateRows = orderDao.update(
+//                Wrappers.lambdaUpdate(Order.class)
+//                        .set(Order::getOrderStatus, newOrderStatus)
+//                        .eq(Order::getOrderId, orderId)
+//                        .eq(Order::getDelflag, "0")
+//        );
+//
+//        return updateRows > 0 ? Result.success("订单状态修改成功") : Result.error("订单状态修改失败（订单不存在或已删除）");
+//    }
+    /** 商家订单实现 **/
     @Override
     public Result<IPage<Order>> getMerchantOrders(Integer pageNum, Integer pageSize) {
         // 分页参数校验（与服务人员一致）
@@ -125,13 +144,13 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public Result<IPage<Order>> queryMerchantOrdersByFlexibleCondition(Integer pageNum, Integer pageSize,
                                                                        String orderInfo, String orderNum,
-                                                                       String merchantName, String orderStatusName) {
+                                                                       String merchantName, String orderStatus) {
         pageNum = pageNum == null || pageNum < 1 ? 1 : pageNum;
         pageSize = pageSize == null || pageSize < 1 || pageSize > 100 ? 10 : pageSize;
 
         Page<Order> page = new Page<>(pageNum, pageSize);
         IPage<Order> resultPage = orderDao.selectMerchantOrdersByFlexibleCondition(
-                page, orderInfo, orderNum, merchantName, orderStatusName
+                page, orderInfo, orderNum, merchantName, orderStatus
         );
 
         return resultPage.getTotal() > 0 ? Result.success(resultPage) : Result.error("未查询到符合条件的商家订单");
