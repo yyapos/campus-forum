@@ -7,10 +7,13 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @Author 写你的名字
@@ -23,11 +26,21 @@ import java.util.Collections;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class UserLogin implements UserDetails {
     private User user;
+    private List<String> permissionList;
     @Override
     @JsonIgnore
+    //Security的GrantedAuthority
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.emptyList();
+
+        if (permissionList == null || permissionList.isEmpty()) {
+            return List.of();
+        }
+        return permissionList.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
     }
+    public List<String> getPermissionList()
+    { return permissionList; }
 
     @Override
     public String getPassword() {

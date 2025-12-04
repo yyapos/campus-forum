@@ -89,6 +89,7 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
             Map<String, Object> resultMap = new HashMap<>();
             resultMap.put("token", token);
             resultMap.put("expireTime", 172800); // 单位：秒
+            resultMap.put("userLogin",userLogin);
             return Result.success(resultMap);
 
         } catch (UsernameNotFoundException e) {

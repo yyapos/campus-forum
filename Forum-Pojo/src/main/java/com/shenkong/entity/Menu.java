@@ -4,14 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-
-import java.time.LocalDateTime;
 import java.util.Date;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 /**
  * 
@@ -19,14 +13,11 @@ import lombok.NoArgsConstructor;
  */
 @TableName(value ="t_menu")
 @Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class Menu {
     /**
      * 菜单Id
      */
-    @TableId(value="menuId",type = IdType.AUTO)
+    @TableId(type = IdType.AUTO)
     private Integer menuId;
 
     /**
@@ -45,9 +36,9 @@ public class Menu {
     private Integer sort;
 
     /**
-     * 权限标识符
+     * 存储菜单级权限标识符：menu:user:manage
      */
-    private String identifier;
+    private String permissions;
 
     /**
      * 组件路径
@@ -60,14 +51,14 @@ public class Menu {
     private String accessPath;
 
     /**
-     * 状态
+     * 菜单状态
      */
     private String status;
 
     /**
      * 创建时间
      */
-    private LocalDateTime createTime;
+    private Date createTime;
 
     /**
      * 是否外链
@@ -93,6 +84,7 @@ public class Menu {
      * 是否删除
      */
     private String delflag;
+
     /**
      * 是否显示
      */
