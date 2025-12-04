@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -15,7 +16,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- *
+ * 
  * @TableName t_user
  */
 @TableName(value ="t_user")
@@ -54,6 +55,7 @@ public class User {
      * 注册时间
      */
     private LocalDateTime registerTime;
+
 
     /**
      * 是否删除（0否1是）

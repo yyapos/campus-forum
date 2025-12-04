@@ -54,7 +54,7 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
         List<UserVo> collect = userResultPage.getRecords().stream()
                 .map(user -> {
                     UserVo userVo = new UserVo();
-                    BeanUtils.copyProperties(user,userVo );
+                    BeanUtils.copyProperties(user,userVo);
                     return userVo;
                 }) // 调用下方转换方法
                 .collect(Collectors.toList());

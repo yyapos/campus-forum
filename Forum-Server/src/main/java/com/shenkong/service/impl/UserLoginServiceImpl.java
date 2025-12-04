@@ -2,7 +2,6 @@ package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.UserDao;
-import com.shenkong.security.UserDetailServiceImpl;
 import com.shenkong.security.UserLogin;
 import com.shenkong.util.JwtHelper;
 import com.shenkong.util.RedisUtil;
@@ -15,7 +14,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import com.shenkong.service.UserLoginService;
@@ -33,9 +31,6 @@ import java.util.Objects;
 public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements UserLoginService {
     @Autowired
     private JwtHelper jwtHelper;
-
-    @Autowired
-    private UserDetailServiceImpl userDetailService;
     @Autowired
     private UserDao userDao;
     @Autowired
@@ -76,7 +71,7 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
 
             String redisKey = "login:user:" + userId;
             try {
-                redisUtil.setValueEx(redisKey, userLogin, 7200);
+                redisUtil.setValueEx(redisKey, userLogin, 172800);
                 System.out.println("redis存储登录状态成功");
                 int updateLastLoginTime = userDao.updateLastLoginTime(userId);
                 if(updateLastLoginTime>0){
@@ -89,13 +84,12 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
 
                 throw new RuntimeException("登录状态存储异常，请稍后重试");
             }
-            UserDetails userDetails = this.userDetailService.loadUserByUsername(userLogin.getUsername());
 
             // 8. 构建返回结果（包含令牌和过期时间）
             Map<String, Object> resultMap = new HashMap<>();
             resultMap.put("token", token);
-            resultMap.put("user",userDetails);
-            resultMap.put("expireTime", 7200); // 单位：秒
+            resultMap.put("expireTime", 172800); // 单位：秒
+            resultMap.put("userLogin",userLogin);
             return Result.success(resultMap);
 
         } catch (UsernameNotFoundException e) {

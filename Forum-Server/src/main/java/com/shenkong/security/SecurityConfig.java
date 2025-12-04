@@ -1,10 +1,13 @@
 package com.shenkong.security;
 
 //import com.shenkong.filter.JwtAuthenticationTokenFilter;
+import com.shenkong.filter.JwtAuthenticationTokenFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -32,8 +37,10 @@ import java.util.Collections;
 @EnableTransactionManagement
 //@EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
-//    @Autowired
-//    private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
+    @Autowired
+    private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
+    @Autowired
+    private PermissionService permissionService;
     @Bean
     public PasswordEncoder passwordEncoder(){
         return NoOpPasswordEncoder.getInstance();
@@ -48,16 +55,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth->
                                 auth
                                         .requestMatchers("/user/login").permitAll()
+                                        .requestMatchers("/images/partners/**").permitAll()
+                                        .anyRequest().permitAll()
 
-
-//                                .requestMatchers("/api/menu/my-menus").authenticated()
-//                                .anyRequest().authenticated()
-
-                                .anyRequest().permitAll()
                 )
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf->csrf.disable());
-//        http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
     // 定义CORS具体规则

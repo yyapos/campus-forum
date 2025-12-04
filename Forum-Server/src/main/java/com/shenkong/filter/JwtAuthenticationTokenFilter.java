@@ -3,20 +3,23 @@ package com.shenkong.filter;
 import com.shenkong.security.UserLogin;
 import com.shenkong.util.JwtHelper;
 import com.shenkong.util.RedisUtil;
-import io.micrometer.common.util.StringUtils;
-import io.netty.util.internal.StringUtil;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * @Author 写你的名字
@@ -52,7 +55,10 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         }else {
             System.out.println("redis中存在用户的信息,key:"+login.getUser().getAccount());
         }
-        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(login,null,null);
+        List<SimpleGrantedAuthority> authorities = login.getPermissionList().stream().filter(StringUtils::hasText)
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
+        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(login,null,authorities);
         SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
         filterChain.doFilter(request,response);
     }

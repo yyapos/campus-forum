@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,7 +40,9 @@ public class UserController {
     private RoleDao roleDao;
     @Autowired
     private UserRoleDao userRoleDao;
+
     @GetMapping("/list")
+//    @PreAuthorize("@ss.hasPermissions('sys:mana:user')")
     public Result<IPage<UserVo>> getUserList(
             @RequestParam(value = "pageIndex",defaultValue = "1") Integer pageIndex,
             @RequestParam(value = "pageSize",defaultValue = "5") Integer pageSize
@@ -48,11 +51,13 @@ public class UserController {
         return Result.success(userVoIPage);
     }
     @GetMapping("/role")
+//    @PreAuthorize("@ss.hasPermissions('btn:user:insert')")
     public Result getAllRole(){
         List<Role> allRole = userService.getAllRole();
         return  Result.success(allRole);
     }
     @PostMapping("/insert")
+//    @PreAuthorize("@ss.hasPermissions('btn:user:insert')")
     public Result addUser(
             @Validated @RequestPart("userDTO")UserDTO userDTO,
             @RequestPart(value = "avatar",required = false)MultipartFile avatar){
@@ -82,6 +87,8 @@ public class UserController {
             }
     }
     @GetMapping("/query")
+//    @PreAuthorize("@ss.hasPermissions('btn:user:query')")
+
     public Result queryUser(@RequestParam(value = "pageIndex" ,defaultValue = "1") Integer pageIndex,
                             @RequestParam(value="pageSize",defaultValue = "5") Integer pageSize,
                             @RequestParam(value = "keyword" ,required = false) String keyword){
@@ -89,6 +96,7 @@ public class UserController {
         return Result.success(userVoIPage);
     }
     @PutMapping("/update")
+//    @PreAuthorize("@ss.hasPermissions('btn:user:update')")
     public Result updateUser(@Validated @RequestPart(value = "userDTO") UserUpdateDTO userUpdateDTO,
                                 @RequestPart(value = "avatar",required = false) MultipartFile avatar) throws IOException {
         userUpdateDTO.setAvatar(avatar);
@@ -96,6 +104,7 @@ public class UserController {
 
     }
     @DeleteMapping("/delete")
+//    @PreAuthorize("@ss.hasPermissions('btn:user:delete')")
     public Result deleteUser(@RequestBody UserUpdateDTO deleteDTO){
         try {
             Result result = userService.deleteUser(deleteDTO);
@@ -106,6 +115,7 @@ public class UserController {
         }
     }
     @PutMapping("/reset")
+//    @PreAuthorize("@ss.hasPermissions('btn:user:reset')")
     public Result resetUser(@RequestBody UserUpdateDTO resetDTO){
       return userService.resetPwd(resetDTO);
     }
