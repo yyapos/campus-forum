@@ -37,6 +37,7 @@ public class PayHistoryServiceImpl implements PayHistoryService {
         List<PayHistory> payHistories = this.payHistoryDao.payhistoryList(pageNum, pageSize);
         map.put("list",payHistories);
         return map;
+
     }
 
     @Override
