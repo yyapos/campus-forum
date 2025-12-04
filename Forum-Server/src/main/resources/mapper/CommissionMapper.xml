@@ -5,11 +5,11 @@
 <mapper namespace="com.shenkong.dao.CommissionDao">
     <!--  -->
     <select id="selectPartnerCommissionRate" resultType="java.math.BigDecimal">
-        SELECT distinct commissionRate FROM t_partner
+        SELECT distinct rateValue FROM t_commissionrate where rateId = 1
     </select>
 
     <update id="updateAllPartnerCommissionRate" parameterType="java.math.BigDecimal">
-        UPDATE t_partner SET commissionRate = #{commissionRate}
+        UPDATE t_commissionrate SET rateValue = #{rateValue} where rateId = 1
     </update>
 
     <update id="delServices" parameterType="int">

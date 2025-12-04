@@ -1,9 +1,6 @@
 package com.shenkong.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -51,7 +48,7 @@ public class Merchant {
     private String paymentAccount;
 
     /**
-     * 审核状态
+     * 审核状态(0未审核，1审核通过，2审核不通过)
      */
     private String status;
 
@@ -61,11 +58,21 @@ public class Merchant {
     private String address;
 
     /**
-     * 是否删除(0否1是)
+     * 邮箱
+     */
+    private String email;
+    /**
+     * 密码
+     */
+    private String pwd;
+
+    /**
+     * 是否删除(0否1是) 商家列表
      */
     private String delflag;
     /**
-     * 是否通过(0否1是)
+     * 是否删除（0否1是）审核记录
      */
-    private String isAccess;
+    private String del;
+
 }

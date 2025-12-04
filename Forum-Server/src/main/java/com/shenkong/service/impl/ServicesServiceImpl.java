@@ -212,6 +212,7 @@ public class ServicesServiceImpl implements ServicesService {
         int row = servicesDao.insert(services);
 
         Commission commission = new Commission();
+        commission.setCommissionId(services.getServiceId());
         commission.setCommissionName(services.getServiceName());
         commission.setPreId(services.getPreId());
         // 添加分佣
@@ -253,6 +254,13 @@ public class ServicesServiceImpl implements ServicesService {
         }
 
         int row = servicesDao.update(null, wrapper);
+
+        String newServiceName = services.getServiceName();
+        Integer newPreId = services.getPreId();
+        if(newServiceName != null || newPreId != null){
+            int updateCommission = servicesDao.updateCommission(newServiceName, newPreId, services.getServiceId());
+        }
+
 
         return row > 0 ? Result.success(row) : Result.error("修改失败");
     }

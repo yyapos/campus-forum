@@ -13,4 +13,17 @@
         set delFlag = 1
         where commissionId = #{commissionId}
     </update>
+
+    <update id="updateCommission">
+        update t_commission
+        <set>
+            <if test="commissionName != null">
+                commissionName = #{commissionName},
+            </if>
+            <if test="preId != null">
+                preId = #{preId},
+            </if>
+        </set>
+        where commissionId = #{serviceId}
+    </update>
 </mapper>
