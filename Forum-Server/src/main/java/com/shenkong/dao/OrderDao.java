@@ -19,7 +19,7 @@ public interface OrderDao extends BaseMapper<Order> {
             @Param("orderInfo") String orderInfo,
             @Param("orderNum") String orderNum,
             @Param("serviceStaffName") String serviceStaffName,
-            @Param("orderStatusName") String orderStatusName
+            @Param("orderStatus") String orderStatus
     );
     //查询订单组对应的所有状态信息（返回dkey和dictionaryName）
     List<Order> selectOrderGroupStatusList();
@@ -32,8 +32,8 @@ public interface OrderDao extends BaseMapper<Order> {
     IPage<Order> selectMerchantOrdersByFlexibleCondition(Page<Order> page,
                                                          @Param("orderInfo") String orderInfo,
                                                          @Param("orderNum") String orderNum,
-                                                         @Param("merchantName") String merchantName, // 替换服务人员名称为商家名称
-                                                         @Param("orderStatusName") String orderStatusName);
+                                                         @Param("merchantName") String merchantName,
+                                                         @Param("orderStatus") String orderStatus);
 
     // 根据orderId查询商家订单详情
     Order selectMerchantOrderById(@Param("orderId") Integer orderId);

@@ -34,12 +34,6 @@ public class Order {
      * 订单编号
      */
     private String orderNum;
-
-    /**
-     * 订单信息
-     */
-    private String serviceId;
-
     /**
      * 下单时间
      */
@@ -50,12 +44,6 @@ public class Order {
      * 付款金额
      */
     private BigDecimal paymentAmount;
-
-    /**
-     * 外部用户Id
-     */
-    private Integer outUserId;
-
     /**
      * 买家地址
      */
@@ -66,34 +54,36 @@ public class Order {
      */
     private String orderStatus;
     /**
-     * 服务人员Id
-     */
-    private String serviceStaffId;
-    /**
-     * 商家Id
-     */
-    private Integer merchantId;
-    /**
      * 是否删除(0否1是)
      */
     private String delflag;
-    // 对应t_services.serviceName
-    @TableField(exist = false)
-    private String serviceName;
-    // 对应t_outuser（普通用户）的outUserName
-    @TableField(exist = false)
+    /**
+     * 服务人员收益
+     */
+    private BigDecimal serviceProfit;
+    /**
+     * 合伙人收益
+     */
+    private BigDecimal partnerProfit;
+    /**
+     * 平台收益
+     */
+    private BigDecimal platformProfit;
+    /**
+     * 商家收益
+     */
+    private BigDecimal merchantProfit;
+    // 被服务者名称
     private String outUserName;
-    // 对应t_dictionary（订单组）的dictionaryName
-    @TableField(exist = false)
-    private String orderStatusName;
-    // 对应t_outuser（服务人员）的outUserName
-    @TableField(exist = false)
+    // 服务人员名称
     private String serviceStaffName;
-    // 关联t_merchant.merchantName
-    @TableField(exist = false)
+    // 订单信息
+    private String serviceName;
+    // 商家名称（非商家订单为空）
     private String merchantName;
     @TableField(exist = false)
     private Integer dkey;
+    //订单状态
     @TableField(exist = false)
     private String dictionaryName;
 }

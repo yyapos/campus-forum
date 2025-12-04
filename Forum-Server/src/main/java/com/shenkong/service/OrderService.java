@@ -16,7 +16,7 @@ public interface OrderService {
             String orderInfo,
             String orderNum,
             String serviceStaffName,
-            String orderStatusName
+            String orderStatus
     );
     //查询订单组对应的所有状态信息
     Result<List<Order>> getOrderGroupStatusList();
@@ -24,6 +24,8 @@ public interface OrderService {
     Result<Order> getOrderFullInfoById(Integer orderId);
     //删除服务人员订单
     Result<String> deleteOrderById(Integer orderId);
+    // 修改订单状态
+    //Result<String> updateOrderStatus(Integer orderId, String newOrderStatus);
     //查询全部商家订单
     Result<IPage<Order>> getMerchantOrders(Integer pageNum, Integer pageSize);
 
