@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @Author 写你的名字
@@ -37,4 +38,5 @@ public class UserVo {
      */
     private LocalDateTime registerTime;
 
+    private List<Integer> roleId;
 }

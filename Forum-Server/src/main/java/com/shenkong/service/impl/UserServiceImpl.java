@@ -24,7 +24,9 @@ import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -49,12 +51,19 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
     public IPage<UserVo> userPageList(Integer pageIndex, Integer pageSize) {
         Page<User> userPage = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<User>()
-                .eq(User::getDelflag, "0");
+                .eq(User::getDelflag, "0")
+                .ne(User::getAccount,"root");
         IPage<User> userResultPage =page(userPage, queryWrapper);
+        List<User> users = userResultPage.getRecords();
+        List<Integer> userIds = users.stream().map(User::getUserId).collect(Collectors.toList());
+        List<UserRole> userRoles = userRoleDao.selectRoleIdByUserIds(userIds);
+        Map<Integer, List<Integer>> listMap = userRoles.stream().collect(Collectors.groupingBy(UserRole::getUserId, Collectors.mapping(UserRole::getRoleId, Collectors.toList())));
+
         List<UserVo> collect = userResultPage.getRecords().stream()
                 .map(user -> {
                     UserVo userVo = new UserVo();
                     BeanUtils.copyProperties(user,userVo);
+                    userVo.setRoleId(listMap.getOrDefault(user.getUserId(), Collections.emptyList()));
                     return userVo;
                 }) // 调用下方转换方法
                 .collect(Collectors.toList());
