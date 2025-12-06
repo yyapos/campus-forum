@@ -36,6 +36,8 @@ public class DictionaryDTO {
      */
     private Integer dictionaryTypeId;
 
+    private Integer dkey;
+
     /**
      *
      */
