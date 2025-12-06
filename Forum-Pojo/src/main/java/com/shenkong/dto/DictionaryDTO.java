@@ -39,6 +39,5 @@ public class DictionaryDTO {
     /**
      *
      */
-    private Integer dkey;
 
 }
