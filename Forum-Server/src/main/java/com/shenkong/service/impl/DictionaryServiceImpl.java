@@ -14,6 +14,7 @@ import com.shenkong.util.Result;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -124,50 +125,81 @@ public class DictionaryServiceImpl implements DictionaryService {
         return Result.success();
     }
 
+
     @Override
-    public Result<IPage<?>> getByCondition(DictionaryDTO dictionaryDTO,int pageNum, int pageSize) {
-        Page<DictionaryType> page1 = new Page<>(pageNum,pageSize);
-        Page<Dictionary> page2 = new Page<>(pageNum,pageSize);
-        if (!dictionaryDTO.getDictionaryName().equals("")&&dictionaryDTO.getDictionaryName()!=null){
-            LambdaQueryWrapper<Dictionary> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-            lambdaQueryWrapper.like(Dictionary::getDictionaryName,dictionaryDTO.getDictionaryName());
-            if (dictionaryDTO.getStatus()!=null&&!dictionaryDTO.getStatus().equals("")){
-                lambdaQueryWrapper.eq(Dictionary::getStatus,dictionaryDTO.getStatus());
-            }
-            Page<Dictionary> dictionaryPage = this.dictionaryDao.selectPage(page2, lambdaQueryWrapper);
-            return Result.success(dictionaryPage);
+    public Result<IPage<?>> getByCondition(DictionaryDTO dictionaryDTO, int pageNum, int pageSize) {
+        Page<DictionaryType> dictionaryTypePage = new Page<>(pageNum, pageSize);
+
+        String dictName = dictionaryDTO.getDictionaryName();
+        String dictTypeName = dictionaryDTO.getDictionaryTypeName();
+        String dictStatus = dictionaryDTO.getStatus();
+
+
+        LambdaQueryWrapper<Dictionary> childDictWrapper = new LambdaQueryWrapper<>();
+        childDictWrapper.eq(Dictionary::getDelflag, "0"); // 子字典未删除
+
+
+        if (StringUtils.hasText(dictName)) {
+            childDictWrapper.like(Dictionary::getDictionaryName, dictName);
         }
-        else{
-            LambdaQueryWrapper<DictionaryType> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-            lambdaQueryWrapper.eq(DictionaryType::getDelflag, "0")
-                    .like(DictionaryType::getDictionaryTypeName,dictionaryDTO.getDictionaryName());
-            Page<DictionaryType> dictionaryTypePage = this.dictionaryTypeDao.selectPage(page1, lambdaQueryWrapper);
+        if (StringUtils.hasText(dictStatus)) {
+            childDictWrapper.eq(Dictionary::getStatus, dictStatus);
+        }
 
-            // 查询子字典
-            List<Integer> typeIds = dictionaryTypePage.getRecords().stream()
-                    .map(DictionaryType::getDictionaryTypeId)
-                    .collect(Collectors.toList());
-
-            if (!typeIds.isEmpty()) {
-                LambdaQueryWrapper<Dictionary> dictWrapper = new LambdaQueryWrapper<>();
-                dictWrapper.in(Dictionary::getDictionaryTypeId, typeIds)
-                        .eq(Dictionary::getDelflag, "0");
-                List<Dictionary> dictionaries = dictionaryDao.selectList(dictWrapper);
-
-                // 按字典类型ID分组子字典对象
-                Map<Integer, List<Dictionary>> typeIdToChildren = dictionaries.stream()
-                        .collect(Collectors.groupingBy(Dictionary::getDictionaryTypeId));
-
-                // 将子字典对象数组设置到对应的字典类型中
-                dictionaryTypePage.getRecords().forEach(type -> {
-                    List<Dictionary> childList = typeIdToChildren.getOrDefault(type.getDictionaryTypeId(), Collections.emptyList());
-                    type.setChildren(childList.toArray(new Dictionary[0]));
-                });
-            }
+        List<Dictionary> matchDicts = dictionaryDao.selectList(childDictWrapper);
+        if (matchDicts.isEmpty()) {
+            dictionaryTypePage.setRecords(Collections.emptyList());
+            dictionaryTypePage.setTotal(0);
             return Result.success(dictionaryTypePage);
         }
 
+        List<Integer> matchTypeIds = matchDicts.stream()
+                .map(Dictionary::getDictionaryTypeId)
+                .distinct()
+                .collect(Collectors.toList());
+        LambdaQueryWrapper<DictionaryType> typeWrapper = new LambdaQueryWrapper<>();
+        typeWrapper.eq(DictionaryType::getDelflag, "0")
+                .in(DictionaryType::getDictionaryTypeId, matchTypeIds); // 仅查子字典关联的类型
+
+        if (StringUtils.hasText(dictTypeName)) {
+            typeWrapper.like(DictionaryType::getDictionaryTypeName, dictTypeName);
+        }
+        if (StringUtils.hasText(dictStatus)) {
+            typeWrapper.eq(DictionaryType::getStatus, dictStatus);
+        }
+
+        dictionaryTypePage = dictionaryTypeDao.selectPage(dictionaryTypePage, typeWrapper);
+
+
+        if (dictionaryTypePage.getRecords() != null && !dictionaryTypePage.getRecords().isEmpty()) {
+            // 按类型ID分组子字典（仅保留匹配的子字典）
+            Map<Integer, List<Dictionary>> typeIdToChildren = matchDicts.stream()
+                    .collect(Collectors.groupingBy(Dictionary::getDictionaryTypeId));
+
+            // 为每个类型填充子字典（仅填充匹配的子字典，无则为空数组）
+            dictionaryTypePage.getRecords().forEach(type -> {
+                List<Dictionary> childList = typeIdToChildren.getOrDefault(type.getDictionaryTypeId(), Collections.emptyList());
+                type.setChildren(childList.toArray(new Dictionary[0]));
+            });
+
+            List<DictionaryType> validTypes = dictionaryTypePage.getRecords().stream()
+                    .filter(type -> type.getChildren() != null && type.getChildren().length > 0)
+                    .collect(Collectors.toList());
+
+            if (validTypes.isEmpty()) {
+                dictionaryTypePage.setRecords(Collections.emptyList());
+                dictionaryTypePage.setTotal(0);
+            } else {
+                dictionaryTypePage.setRecords(validTypes);
+                dictionaryTypePage.setTotal(validTypes.size());
+            }
+        } else {
+            dictionaryTypePage.setRecords(Collections.emptyList());
+            dictionaryTypePage.setTotal(0);
+        }
+        return Result.success(dictionaryTypePage);
     }
+
 
     @Override
     public Result<Integer> updateDictionary(Dictionary dictionary) {

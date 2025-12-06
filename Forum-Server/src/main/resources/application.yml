@@ -3,10 +3,13 @@ server:
 
 spring:
   #banner:
-   #location: classpath:banner.txt
+  #location: classpath:banner.txt
   profiles:
     active: dev
-
+  servlet:
+    multipart:
+      max-file-size: 10MB        # 单个文件最大大小（根据需求改，如20MB、50MB）
+      max-request-size: 10MB     # 单次请求所有文件总大小（≥ max-file-size）
 config:
   jwt:
     secret: abcdefghijklmnopqrstuvwxyzABCDEF
@@ -19,3 +22,9 @@ mybatis-plus:
     map-underscore-to-camel-case: false
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.shenkong.pojo
+
+file:
+  upload:
+    base-path: C:/wcyimages/campus/   # 本地存储路径
+    access-path: /images/partners   # 前端访问的URL前缀
+    default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
