@@ -2,6 +2,7 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.MerchantDTO;
+import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.service.MerchantService;
 import com.shenkong.util.Result;
@@ -11,6 +12,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/merchant")
@@ -56,7 +60,7 @@ public class MerchantController {
      */
     @RequestMapping("/getReviewMerchantInfo")
     public Result<MerchantDTO> getReviewMerchantInfo(@RequestParam Integer merchantId) {
-        return Result.success(merchantService.getReviewMerchantInfo(merchantId));
+        return merchantService.getReviewMerchantInfo(merchantId);
     }
 
     /**
@@ -99,6 +103,23 @@ public class MerchantController {
         return merchantService.waitAccess(merchantId);
     }
 
+    /**
+     * 获取不同审核状态的商户列表
+     * @param pageNum 页码
+     * @param pageSize 页大小
+     * @param status 商户状态
+     * @return 商户列表
+     */
+    @RequestMapping("/getMerchantListByStatus")
+    public Result<IPage<MerchantDTO>> getMerchantListByStatus(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam String status){
+        return Result.success(merchantService.getMerchantListByStatus(pageNum, pageSize, status));
+    }
+
+
+
 
     /**
      * 添加商户
@@ -130,7 +151,61 @@ public class MerchantController {
         return Result.success(merchantService.getMerchantList(pageNum, pageSize));
     }
 
+    /**
+     * 根据商家名模糊获取商户列表
+     * @return 商户列表
+     */
+    @RequestMapping("/getMerchantListByName")
+    public Result<IPage<MerchantDTO>> getMerchantListByName(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam String merchantName
+    ) {
+        return Result.success(merchantService.getMerchantListByName(pageNum, pageSize, merchantName));
+    }
+    /**
+     * 根据商家id获取商家信息
+     * @param merchantId 商户ID
+     * @return 商家信息
+     */
+    @RequestMapping("/getMerchantInfo")
+    public Result<MerchantDTO> getMerchantInfo(@RequestParam Integer merchantId) {
+        return merchantService.getMerchantInfo(merchantId);
+    }
+    /**
+     * 删除商家
+     * @param merchantId 商家ID
+     * @return 删除结果
+     */
+    @RequestMapping("/delMerchant")
+    public Result<Integer> delMerchant(@RequestParam Integer merchantId) {
+        return merchantService.delMerchant(merchantId);
+    }
+    /**
+     * 修改商家信息
+     * @param merchantDTO 商家信息
+     * @return 修改结果
+     */
+    @RequestMapping("/updateMerchant")
+    public Result<Integer> updateMerchant(@RequestBody MerchantDTO merchantDTO) {
+        String province = merchantDTO.getProvince().trim();
+        String city = merchantDTO.getCity().trim();
+        String district = merchantDTO.getDistrict().trim();
+        String area = province + "|" + city + "|" + district;
 
+        Merchant merchant = new Merchant();
+        BeanUtils.copyProperties(merchantDTO, merchant);
+        merchant.setArea(area);
+        return merchantService.updateMerchant(merchant);
+    }
 
+    /**
+     * 获取商户的partnerId和partnerName
+     * @return 商户的partnerId和partnerName
+     */
+    @RequestMapping("/getPartnerIdAndName")
+    public Result<List<PartnerIdNameDTO>> getPartnerIdAndName() {
+        return Result.success(merchantService.getPartnerIdAndName());
+    }
 
 }
