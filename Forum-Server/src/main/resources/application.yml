@@ -23,8 +23,8 @@ mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.shenkong.pojo
 
-file:
-  upload:
-    base-path: C:/wcyimages/campus/   # 本地存储路径
-    access-path: /images/partners   # 前端访问的URL前缀
-    default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
+#file:
+#  upload:
+#    base-path: C:/wcyimages/campus/   # 本地存储路径
+#    access-path: /images/partners   # 前端访问的URL前缀
+#    default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
