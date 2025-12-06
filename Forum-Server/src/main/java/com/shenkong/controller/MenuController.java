@@ -61,7 +61,7 @@ public class MenuController {
     @PostMapping("/insert")
 //    @PreAuthorize("@ss.hasPermissions('btn:menu:insert')")
     public Result insertMenu(@RequestPart(value = "menu") MenuUpdateDTO menuUpdateDTO,
-                                @RequestPart(value = "icon") MultipartFile icon) throws IOException {
+                                @RequestPart(value = "icon",required = false) MultipartFile icon) throws IOException {
         Result result = new Result();
         menuUpdateDTO.setIcon(icon);
         Menu menu = menuService.insertMenu(menuUpdateDTO);
