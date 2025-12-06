@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.zxing.WriterException;
 import com.shenkong.dao.PartnerDao;
 import com.shenkong.dto.PartnerDTO;
+import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
@@ -114,8 +115,8 @@ public class PartnerServiceImpl implements PartnerService {
 
     //查询所有未删除的校区
     @Override
-    public Result<List<School>> getAllSchools() {
-        List<School> schoolList = partnerDao.selectAllSchools();
+    public Result<List<SchoolSimpleDTO>> getAllSchools() {
+        List<SchoolSimpleDTO> schoolList = partnerDao.selectAllSchools();
         return Result.success(schoolList);
     }
     /**

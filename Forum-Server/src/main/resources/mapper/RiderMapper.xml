@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.RiderDao">
+    <!-- 通用返回字段映射 -->
+    <sql id="riderColumns">
+        r.riderId, r.riderName, r.tel, r.sex, r.address, r.emergencyContact,
+        ra.withdrawal, ra.applyMoney, r.status, r.delflag
+    </sql>
+
+    <!-- 分页联查：MyBatis-Plus会自动拼接LIMIT分页条件 -->
+    <select id="selectRiderWithBalance" resultType="com.shenkong.entity.Rider">
+        SELECT <include refid="riderColumns"/>
+        FROM t_rider r
+        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        WHERE r.delflag = '0'
+    </select>
+    <!--根据姓名/手机号查询骑手列表 -->
+    <select id="selectRiderWithBalanceByCondition" resultType="com.shenkong.entity.Rider">
+        SELECT <include refid="riderColumns"/>
+        FROM t_rider r
+        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        <where>
+            r.delflag = '0'
+            <!-- 动态条件：骑手姓名（模糊查询） -->
+            <if test="riderName != null and riderName.trim() != ''">
+                AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
+            </if>
+            <!-- 动态条件：手机号（精确查询） -->
+            <if test="tel != null and tel.trim() != ''">
+                AND r.tel = #{tel}
+            </if>
+        </where>
+    </select>
+    <!--新增骑手 -->
+    <insert id="insertRider" parameterType="com.shenkong.entity.Rider">
+        INSERT INTO t_rider (
+            riderName, tel, pwd, sex, address, emergencyContact, status, delflag
+        ) VALUES (
+                     #{riderName}, #{tel}, #{pwd}, #{sex}, #{address}, #{emergencyContact}, #{status}, #{delflag}
+                 )
+    </insert>
+
+    <!--查询审核通过（status=2）的骑手 -->
+    <select id="selectAuditPassedRider" resultType="com.shenkong.entity.Rider">
+        SELECT <include refid="riderColumns"/>
+        FROM t_rider r
+        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        WHERE r.delflag = '0' AND r.status = '2'
+    </select>
+
+    <!--根据姓名/手机号查询审核通过（status=2）的骑手 -->
+    <select id="selectAuditPassedRiderByCondition" resultType="com.shenkong.entity.Rider">
+        SELECT <include refid="riderColumns"/>
+        FROM t_rider r
+        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        <where>
+            r.delflag = '0' AND r.status = '2'
+            <if test="riderName != null and riderName.trim() != ''">
+                AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
+            </if>
+            <if test="tel != null and tel.trim() != ''">
+                AND r.tel = #{tel}
+            </if>
+        </where>
+    </select>
+    <!--修改骑手审核状态 -->
+    <update id="updateRiderStatus">
+        UPDATE t_rider
+        SET status = #{status}
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+</mapper>
