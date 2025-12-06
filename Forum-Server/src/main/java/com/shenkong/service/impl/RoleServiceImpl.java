@@ -13,7 +13,9 @@ import com.shenkong.vo.RoleVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -106,18 +108,41 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
-    public Result<IPage<Role>> roleGetType(Integer pageNum, Integer pageSize,RoleDTO roleDTO) {
-        Page<Role> page = new Page<>(pageNum,pageSize);
+    public Result<IPage<Role>> roleGetType(Integer pageNum, Integer pageSize, RoleDTO roleDTO) {
+        // 1. 初始化分页对象
+        Page<Role> page = new Page<>(pageNum, pageSize);
+
+        // 2. 提取查询条件（空值判断优化）
+        String roleName = roleDTO.getRoleName();
+        String status = roleDTO.getStatus();
+
+        // 3. 构建组合查询条件（仅非空条件才加入）
         LambdaQueryWrapper<Role> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        if(roleDTO.getRoleName()!=null && !roleDTO.getRoleName().equals("")){
-            lambdaQueryWrapper.like(Role::getRoleName,roleDTO.getRoleName());
+        // 基础条件：未删除
+        lambdaQueryWrapper.eq(Role::getDelflag, "0");
+
+        // 条件1：角色名称模糊匹配（非空才加）
+        if (StringUtils.hasText(roleName)) {
+            lambdaQueryWrapper.like(Role::getRoleName, roleName);
         }
-        if(roleDTO.getStatus()!=null && !roleDTO.getStatus().equals("")){
-            lambdaQueryWrapper.eq(Role::getStatus,roleDTO.getStatus());
+
+        // 条件2：状态精确匹配（非空才加）
+        if (StringUtils.hasText(status)) {
+            lambdaQueryWrapper.eq(Role::getStatus, status);
         }
-        lambdaQueryWrapper.eq(Role::getDelflag,"0")
-                .orderByAsc(Role::getSort);
+
+        // 排序规则
+        lambdaQueryWrapper.orderByAsc(Role::getSort);
+
+        // 4. 执行查询
         Page<Role> page1 = this.roleDao.selectPage(page, lambdaQueryWrapper);
+
+        // 5. 无匹配数据则返回空分页（total=0，records=空列表）
+        if (page1.getRecords() == null || page1.getRecords().isEmpty()) {
+            page1.setRecords(Collections.emptyList());
+            page1.setTotal(0);
+        }
+
         return Result.success(page1);
     }
 }

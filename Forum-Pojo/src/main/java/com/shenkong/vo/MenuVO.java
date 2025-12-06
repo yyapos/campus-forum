@@ -36,7 +36,7 @@ public class MenuVO  {
      * 组件路径
      */
     private String componentPath;
-
+    private String routingAddress;
     /**
      * 菜单状态
      */

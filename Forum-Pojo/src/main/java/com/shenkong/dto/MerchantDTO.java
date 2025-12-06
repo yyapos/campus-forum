@@ -1,6 +1,5 @@
 package com.shenkong.dto;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -41,4 +40,7 @@ public class MerchantDTO {
     private String city;
     // 区
     private String district;
+
+    // 所属合伙人名称
+    private String partnerName;
 }

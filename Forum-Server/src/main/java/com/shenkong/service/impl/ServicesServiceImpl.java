@@ -120,7 +120,7 @@ public class ServicesServiceImpl implements ServicesService {
             BeanUtils.copyProperties(services, servicesDTO);
             return Result.success(servicesDTO);
         }
-        return null;
+        return Result.error("服务类不存在");
     }
 
 
