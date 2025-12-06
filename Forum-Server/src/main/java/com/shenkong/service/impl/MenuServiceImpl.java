@@ -227,6 +227,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         menu.setMenuType(menuUpdateDTO.getMenuType());
         menu.setSort(menuUpdateDTO.getSort());
         menu.setPermissions(menuUpdateDTO.getPermissions());
+        if("目录".equals(menuType)){
+            menu.setRoutingAddress(menuUpdateDTO.getRoutingAddress().trim());
+        }
         if ("菜单".equals(menuType)) {
 
 //            if (!StringUtils.hasText(menuUpdateDTO.getRoutingAddress())) {

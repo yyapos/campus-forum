@@ -52,7 +52,7 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
         Page<User> userPage = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<User>()
                 .eq(User::getDelflag, "0")
-                .ne(User::getAccount,"root");
+                .ne(User::getAccount,"root").orderByDesc(User::getRegisterTime);
         IPage<User> userResultPage =page(userPage, queryWrapper);
         List<User> users = userResultPage.getRecords();
         List<Integer> userIds = users.stream().map(User::getUserId).collect(Collectors.toList());
