@@ -8,7 +8,6 @@ import com.shenkong.entity.Menu;
 import com.shenkong.service.MenuService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,8 +35,8 @@ public class MenuController {
     }
     @PostMapping("/query")
 //    @PreAuthorize("@ss.hasPermissions('btn:menu:query')")
-    public Result queryMenu(@RequestBody MenuDTO menuDTO){
-
+    public Result queryMenu(
+            @RequestBody MenuDTO menuDTO){
         return menuService.queryMenu(menuDTO);
     }
         @GetMapping("/getPre")

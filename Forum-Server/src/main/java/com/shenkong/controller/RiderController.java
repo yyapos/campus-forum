@@ -1,0 +1,73 @@
+package com.shenkong.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Rider;
+import com.shenkong.service.RiderService;
+import com.shenkong.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/rider")
+public class RiderController {
+    @Autowired
+    private RiderService riderService;
+    //查询骑手列表
+    @RequestMapping("/getAllRider")
+    public Result<IPage<Rider>> getRiderWithBalancePage(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        return riderService.getRiderWithBalancePage(pageNum, pageSize);
+    }
+    //根据姓名/手机号查询骑手列表
+    @RequestMapping("/getRiderByCondition")
+    public Result<IPage<Rider>> getRiderWithBalanceByCondition(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        String riderName = (String) paramMap.get("riderName");
+        String tel = (String) paramMap.get("tel");
+        return riderService.getRiderWithBalanceByCondition(riderName, tel, pageNum, pageSize);
+    }
+    //新增骑手
+    @RequestMapping("/addRider")
+    public Result<?> addRider(@RequestBody Rider rider) {
+        return riderService.addRider(rider);
+    }
+    //查询审核通过（status=2）的骑手
+    @RequestMapping("/getAllRiderPass")
+    public Result<IPage<Rider>> getAuditPassedRiderPage(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+        return riderService.getAuditPassedRiderPage(pageNum, pageSize);
+    }
+    //根据姓名/手机号查询审核通过（status=2）的骑手
+    @RequestMapping("/getPassRiderByCondition")
+    public Result<IPage<Rider>> getAuditPassedRiderByCondition(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        String riderName = (String) paramMap.get("riderName");
+        String tel = (String) paramMap.get("tel");
+        return riderService.getAuditPassedRiderByCondition(riderName, tel, pageNum, pageSize);
+    }
+    //修改骑手审核状态
+    @RequestMapping("/updateRiderStatus")
+    public Result<?> updateRiderStatus(@RequestBody Map<String, Object> paramMap) {
+        Integer riderId = paramMap.containsKey("riderId") ? Integer.parseInt(paramMap.get("riderId").toString()) : null;
+        String status = paramMap.getOrDefault("status", "").toString().trim();
+        return riderService.updateRiderStatus(riderId, status);
+    }
+
+
+
+    @RequestMapping("/getpre")
+    public Result<?> getPre(@RequestParam Integer id){
+        Double pre = this.riderService.getPre(id);
+        Result<Integer> integerResult = this.riderService.updateWithdraw(pre);
+        return Result.success();
+    }
+}

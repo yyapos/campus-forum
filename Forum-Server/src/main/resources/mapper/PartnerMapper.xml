@@ -122,14 +122,10 @@
         ORDER BY p.partnerId DESC
     </select>
     <!-- 查询所有未删除的校区（供前端选择） -->
-    <select id="selectAllSchools" resultType="com.shenkong.entity.School">
+    <select id="selectAllSchools" resultType="com.shenkong.dto.SchoolSimpleDTO">
         SELECT
             schoolId,
-            schoolName,
-            province,
-            city,
-            area,
-            address
+            schoolName
         FROM t_school
         WHERE delflag = '0'
         ORDER BY schoolId DESC

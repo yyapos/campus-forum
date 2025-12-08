@@ -10,7 +10,8 @@
             s.city,
             s.area,
             s.address,
-            IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames
+            IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames,
+            IFNULL(GROUP_CONCAT(p.partnerId SEPARATOR ','), '') AS partnerIdsStr -- 别名改为partnerIdsStr
         FROM t_school s
                  LEFT JOIN t_partner_school ps ON s.schoolId = ps.schoolId
                  LEFT JOIN t_partner p ON ps.partnerId = p.partnerId AND p.status = '2'
@@ -27,7 +28,8 @@
         s.city,
         s.area,
         s.address,
-        IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames
+        IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames,
+        IFNULL(GROUP_CONCAT(p.partnerId SEPARATOR ','), '') AS partnerIdsStr -- 别名改为partnerIdsStr
         FROM t_school s
         LEFT JOIN t_partner_school ps ON s.schoolId = ps.schoolId
         LEFT JOIN t_partner p ON ps.partnerId = p.partnerId AND p.status = '2'
@@ -42,13 +44,10 @@
         ORDER BY s.schoolId DESC
     </select>
     <!--查询所有审核通过的合伙人（status=2+未删除） -->
-    <select id="selectAllPartners" resultType="com.shenkong.entity.Partner">
+    <select id="selectAllPartners" resultType="com.shenkong.dto.PartnerSimpleDTO">
         SELECT
             partnerId,
-            partnerName,
-            tel,
-            email,
-            status
+            partnerName
         FROM t_partner
         WHERE delflag = 0
           AND status = '2' -- 仅返回审核通过的合伙人

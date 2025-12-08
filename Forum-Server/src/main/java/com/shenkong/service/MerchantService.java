@@ -2,8 +2,12 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.MerchantDTO;
+import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.util.Result;
+
+import java.util.List;
+import java.util.Map;
 
 public interface MerchantService {
 
@@ -24,10 +28,10 @@ public interface MerchantService {
      * 获取单个审核商户信息
      * @return 商户信息
      */
-    MerchantDTO getReviewMerchantInfo(Integer merchantId);
+    Result<MerchantDTO> getReviewMerchantInfo(Integer merchantId);
 
     /**
-     * 删除商户
+     * 删除商户审核
      * @param merchantId 商户ID
      * @return 删除结果
      */
@@ -53,6 +57,14 @@ public interface MerchantService {
      */
     Result<Integer> waitAccess(Integer merchantId);
 
+    /**
+     * 获取各审核状态的商户列表
+     * @return 商户信息列表
+     */
+    IPage<MerchantDTO> getMerchantListByStatus(Integer pageNum, Integer pageSize, String status);
+
+
+
 
 
 
@@ -64,9 +76,43 @@ public interface MerchantService {
     Result<Integer> addMerchant(Merchant merchant);
 
     /**
-     * 获取商户列表
+     * 获取商家列表
      * @return 商户列表
      */
     IPage<MerchantDTO> getMerchantList(Integer pageNum, Integer pageSize);
+
+    /**
+     * 根据商户名查询商家信息（模糊查询）
+     * @param merchantName 商户名
+     * @return 商户信息
+     */
+    IPage<MerchantDTO> getMerchantListByName(Integer pageNum, Integer pageSize, String merchantName);
+
+    /**
+     * 获取单个商家信息
+     * @param merchantId 商户ID
+     * @return 商家信息
+     */
+    Result<MerchantDTO> getMerchantInfo(Integer merchantId);
+
+    /**
+     * 删除商家
+     * @param merchantId 商户ID
+     * @return 删除结果
+     */
+    Result<Integer> delMerchant(Integer merchantId);
+
+    /**
+     * 商户信息修改
+     * @param merchant 商户信息
+     * @return 修改结果
+     */
+    Result<Integer> updateMerchant(Merchant merchant);
+
+    /**
+     * 获取合伙人id及姓名
+     * @return 合伙人id及姓名
+     */
+    List<PartnerIdNameDTO> getPartnerIdAndName();
 
 }
