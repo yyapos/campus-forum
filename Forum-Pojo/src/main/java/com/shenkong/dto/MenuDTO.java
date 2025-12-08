@@ -12,4 +12,6 @@ public class MenuDTO {
     private Integer menuId;
     private String menuName;
     private String status;
+    private Integer pageIndex;
+    private Integer pageSize;
 }

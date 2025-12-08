@@ -22,7 +22,7 @@ public interface MenuService extends IService<Menu> {
 
     Result<IPage<MenuVO>> getListPage(Integer pageIndex, Integer pageSize);
 
-    Result<IPage<Menu>> queryMenu(Integer pageIndex,Integer pageSize,MenuDTO menuDTO);
+    Result<IPage<MenuVO>> queryMenu(MenuDTO menuDTO);
 
     Result updateMenu(MenuUpdateDTO menuUpdateDTO) throws IOException;
 

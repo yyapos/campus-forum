@@ -69,7 +69,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
 
         // 2. 一级菜单转VO，并递归查询所有子菜单
         List<MenuVO> parentVos = menuPage.getRecords().stream()
-                .map(this::convertToMenuVOWithChildren) // 关键：调用递归方法
+                .map(this::convertToMenuVOWithChildren)
                 .collect(Collectors.toList());
 
         // 3. 构建VO分页对象并返回
@@ -80,35 +80,11 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         return Result.success(pageVo);
     }
 
-    /**
-     * 递归方法：将Menu转为MenuVO，并查询所有子菜单（支持无限层级）
-     */
-    private MenuVO convertToMenuVOWithChildren(Menu menu) {
-        // 1. 菜单基础信息转VO
-        MenuVO menuVO = new MenuVO();
-        BeanUtils.copyProperties(menu, menuVO);
 
-        // 2. 查询当前菜单的直接子菜单（preId=当前菜单ID，未删除）
-        LambdaQueryWrapper<Menu> childWrapper = new LambdaQueryWrapper<>();
-        childWrapper.eq(Menu::getDelflag, "0")
-                .eq(Menu::getPreId, menu.getMenuId())
-                .orderByAsc(Menu::getSort);
-        List<Menu> childMenus = menuDao.selectList(childWrapper);
-
-        // 3. 递归处理子菜单（子菜单的子菜单）
-        if (!CollectionUtils.isEmpty(childMenus)) {
-            List<MenuVO> childVos = childMenus.stream()
-                    .map(this::convertToMenuVOWithChildren) // 递归调用，查询子菜单的子菜单
-                    .collect(Collectors.toList());
-            menuVO.setChildren(childVos); // 给当前VO设置子菜单
-        } else {
-            menuVO.setChildren(Collections.emptyList()); // 无子女菜单时设为空列表（避免null）
-        }
-
-        return menuVO;
-    }
     @Override
-    public Result<IPage<Menu>> queryMenu(Integer pageIndex,Integer pageSize,MenuDTO menuDTO) {
+    public Result<IPage<MenuVO>> queryMenu(MenuDTO menuDTO) {
+       Integer pageIndex = menuDTO.getPageIndex();
+       Integer pageSize = menuDTO.getPageSize();
         Page<Menu> menuPage = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<Menu> wrapper = new LambdaQueryWrapper<>();
         if(menuDTO.getMenuName()!=null && !menuDTO.getMenuName().isEmpty()){
@@ -119,7 +95,12 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         }
         wrapper.eq(Menu::getDelflag,"0");
         Page<Menu> page = page(menuPage, wrapper);
-        return Result.success(page);
+        List<MenuVO> vos = page.getRecords().stream().map(this::convertToMenuVOWithChildrenByStatus)
+                .collect(Collectors.toList());
+        Page<MenuVO> pageVo = new Page<>();
+        BeanUtils.copyProperties(page,pageVo);
+        pageVo.setRecords(vos);
+        return Result.success(pageVo);
 
     }
 
@@ -285,6 +266,58 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         }
         return Result.success(deleteMenu);
 
+    }
+    /**
+     * 递归方法：将Menu转为MenuVO，并查询所有子菜单（支持无限层级）
+     */
+    private MenuVO convertToMenuVOWithChildren(Menu menu) {
+        // 1. 菜单基础信息转VO
+        MenuVO menuVO = new MenuVO();
+        BeanUtils.copyProperties(menu, menuVO);
+
+        // 2. 查询当前菜单的直接子菜单（preId=当前菜单ID，未删除）
+        LambdaQueryWrapper<Menu> childWrapper = new LambdaQueryWrapper<>();
+        childWrapper.eq(Menu::getDelflag, "0")
+                .eq(Menu::getPreId, menu.getMenuId())
+                .orderByAsc(Menu::getSort);
+        List<Menu> childMenus = menuDao.selectList(childWrapper);
+
+        // 3. 递归处理子菜单（子菜单的子菜单）
+        if (!CollectionUtils.isEmpty(childMenus)) {
+            List<MenuVO> childVos = childMenus.stream()
+                    .map(this::convertToMenuVOWithChildren) // 递归调用，查询子菜单的子菜单
+                    .collect(Collectors.toList());
+            menuVO.setChildren(childVos); // 给当前VO设置子菜单
+        } else {
+            menuVO.setChildren(Collections.emptyList()); // 无子女菜单时设为空列表（避免null）
+        }
+
+        return menuVO;
+    }
+    private MenuVO convertToMenuVOWithChildrenByStatus(Menu menu) {
+        // 1. 菜单基础信息转VO
+        MenuVO menuVO = new MenuVO();
+        BeanUtils.copyProperties(menu, menuVO);
+
+        // 2. 查询当前菜单的直接子菜单（preId=当前菜单ID，未删除）
+        LambdaQueryWrapper<Menu> childWrapper = new LambdaQueryWrapper<>();
+        childWrapper.eq(Menu::getDelflag, "0")
+                .eq(Menu::getStatus,"正常")
+                .eq(Menu::getPreId, menu.getMenuId())
+                .orderByAsc(Menu::getSort);
+        List<Menu> childMenus = menuDao.selectList(childWrapper);
+
+        // 3. 递归处理子菜单（子菜单的子菜单）
+        if (!CollectionUtils.isEmpty(childMenus)) {
+            List<MenuVO> childVos = childMenus.stream()
+                    .map(this::convertToMenuVOWithChildren) // 递归调用，查询子菜单的子菜单
+                    .collect(Collectors.toList());
+            menuVO.setChildren(childVos); // 给当前VO设置子菜单
+        } else {
+            menuVO.setChildren(Collections.emptyList()); // 无子女菜单时设为空列表（避免null）
+        }
+
+        return menuVO;
     }
 
 }
