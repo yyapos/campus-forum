@@ -46,7 +46,7 @@ public class MerchantServiceImpl implements MerchantService {
                 .eq(Merchant::getAddress, merchant.getAddress())
                 .eq(Merchant::getDelflag, "0")
                 .eq(Merchant::getDel, "0")
-                .eq(Merchant::getStatus, "1");
+                .eq(Merchant::getStatus, "2");
         if (merchantDao.selectCount(queryWrapper) > 0) {
             return Result.error("相同商户已存在，请更换商户申请");
         }
@@ -210,7 +210,7 @@ public class MerchantServiceImpl implements MerchantService {
     public Result<Integer> access(Integer merchantId) {
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getMerchantId, merchantId)
-                .set(Merchant::getStatus, "1");
+                .set(Merchant::getStatus, "2");
         int row = merchantDao.update(null, updateWrapper);
         if(row > 0){
             MerchantRate merchantRate = new MerchantRate();
@@ -231,7 +231,7 @@ public class MerchantServiceImpl implements MerchantService {
     public Result<Integer> unAccess(Integer merchantId) {
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getMerchantId, merchantId)
-                .set(Merchant::getStatus, "2");
+                .set(Merchant::getStatus, "3");
         int row = merchantDao.update(null, updateWrapper);
         return row > 0 ? Result.success(row) : Result.error("设置商户审核状态失败");
     }
@@ -245,7 +245,7 @@ public class MerchantServiceImpl implements MerchantService {
     public Result<Integer> waitAccess(Integer merchantId) {
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getMerchantId, merchantId)
-                .set(Merchant::getStatus, "0");
+                .set(Merchant::getStatus, "1");
         int row = merchantDao.update(null, updateWrapper);
         return row > 0 ? Result.success(row) : Result.error("设置商户审核状态失败");
     }
@@ -294,7 +294,7 @@ public class MerchantServiceImpl implements MerchantService {
                 .eq(Merchant::getPaymentAccount, merchant.getPaymentAccount())
                 .eq(Merchant::getAddress, merchant.getAddress())
                 .eq(Merchant::getDelflag, "0")
-                .eq(Merchant::getStatus, "1");
+                .eq(Merchant::getStatus, "2");
         if (merchantDao.selectCount(queryWrapper) > 0) {
             return Result.error("相同商户已存在，请更换商户申请");
         }
@@ -322,7 +322,7 @@ public class MerchantServiceImpl implements MerchantService {
         Page<Merchant> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Merchant::getDelflag, "0")
-                .eq(Merchant::getStatus, "1");
+                .eq(Merchant::getStatus, "2");
         Page<Merchant> merchantPage = merchantDao.selectPage(page, queryWrapper);
 
         List<MerchantDTO> merchantDTOS = EntityToDTO(merchantPage.getRecords());
@@ -347,7 +347,7 @@ public class MerchantServiceImpl implements MerchantService {
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.like(Merchant::getMerchantName, merchantName)
                 .eq(Merchant::getDelflag, "0")
-                .eq(Merchant::getStatus, "1");
+                .eq(Merchant::getStatus, "2");
         Page<Merchant> merchantPage = merchantDao.selectPage(page, queryWrapper);
         List<MerchantDTO> merchantDTOS = EntityToDTO(merchantPage.getRecords());
         Page<MerchantDTO> merchantDTOPage = new Page<>(pageNum, pageSize);
@@ -366,7 +366,7 @@ public class MerchantServiceImpl implements MerchantService {
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Merchant::getMerchantId, merchantId)
                 .eq(Merchant::getDelflag, "0")
-                .eq(Merchant::getStatus, "1");
+                .eq(Merchant::getStatus, "2");
         Merchant merchant = merchantDao.selectOne(queryWrapper);
         if (merchant != null) {
             MerchantDTO merchantDTO = EntityToDTO(merchant);
