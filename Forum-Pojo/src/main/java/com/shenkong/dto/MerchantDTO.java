@@ -27,7 +27,7 @@ public class MerchantDTO {
     // 最小订单金额
     private BigDecimal minorderamount;
 
-    // 审核状态(0未审核，1审核通过，2审核不通过)
+    // 审核状态(1未审核，2审核通过，3审核不通过)
     private String status;
     // 是否删除(0否1是)商家列表
     private String delflag;

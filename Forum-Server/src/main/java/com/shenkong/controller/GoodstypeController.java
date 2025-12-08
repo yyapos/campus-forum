@@ -37,12 +37,12 @@ public class GoodstypeController {
 
     /**
      * 删除商品分类
-     * @param goodstypeId 商品分类ID
+     * @param goodsTypeId 商品分类ID
      * @return 删除结果
      */
     @RequestMapping("/deleteGoodstype")
-    public Result<Integer> deleteGoodstype(@RequestParam Integer goodstypeId) {
-        return goodstypeService.deleteGoodstype(goodstypeId);
+    public Result<Integer> deleteGoodstype(@RequestParam Integer goodsTypeId) {
+        return goodstypeService.deleteGoodstype(goodsTypeId);
     }
 
     /**
