@@ -1,7 +1,13 @@
 package com.shenkong.controller;
 
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Goods;
+import com.shenkong.service.GoodsService;
+import com.shenkong.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
 
 /**
  * @Author: shenkong_wang
@@ -12,5 +18,49 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/goods")
 public class GoodsController {
+
+    @Autowired
+    private GoodsService goodsService;
+    @PostMapping("/addGoods")
+    public Result<Integer> addGoods(Goods goods) {
+        try {
+            return goodsService.addGoods(goods);
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        } catch (IOException e) {
+            return Result.error("图片上传失败：" + e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("商品添加失败：" + e.getMessage());
+        }
+    }
+
+    @GetMapping("/list")
+    public Result<IPage<Goods>> getGoodsList(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false) String goodsName,
+            @RequestParam(required = false) String shelfStatus,
+            @RequestParam(required = false) String status
+    ) {
+        try {
+            return goodsService.getGoodsList(pageNum, pageSize, goodsName,shelfStatus,status);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("查询商品列表失败：" + e.getMessage());
+        }
+    }
+
+    @RequestMapping("/deleteGoods")
+    public Result<Integer> deleteGoods(@RequestParam Integer goodsId){
+        return this.goodsService.deleteGoods(goodsId);
+    }
+
+    @RequestMapping("/changeGoodsShelfStatus")
+    public Result<Integer> changeGoodsShelfStatus(@RequestParam Integer goodsId,@RequestParam String shelfStatus){
+        return this.goodsService.changeGoodsShelfStatus(goodsId,shelfStatus);
+    }
+
+
 
 }

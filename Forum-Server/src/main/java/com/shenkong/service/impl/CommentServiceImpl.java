@@ -1,0 +1,44 @@
+package com.shenkong.service.impl;
+
+import com.shenkong.dao.CommentDao;
+import com.shenkong.entity.Comment;
+import com.shenkong.service.CommentService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * @Author: shenkong_wang
+ * @Description: TODO
+ * @Date: 2025/12/8  17:40
+ * @Version: 1.0
+ */
+@Service
+public class CommentServiceImpl implements CommentService {
+
+    @Autowired
+    private CommentDao commentDao;
+    @Override
+    public List<Comment> getCommentsWithReplies(Integer postId) {
+
+        List<Comment> firstLevelComments = commentDao.selectFirstLevelCommentsByPostId(postId);
+
+        for (Comment comment : firstLevelComments) {
+            loadRepliesRecursively(comment);
+        }
+        return firstLevelComments;
+    }
+
+    private void loadRepliesRecursively(Comment comment) {
+
+        List<Comment> replies = commentDao.selectRepliesByParentId(comment.getCommentId());
+        if (!replies.isEmpty()) {
+            comment.setReplyList(replies);
+
+            for (Comment reply : replies) {
+                loadRepliesRecursively(reply);
+            }
+        }
+    }
+}
