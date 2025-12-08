@@ -1,0 +1,57 @@
+package com.shenkong.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.shenkong.dao.PostDao;
+import com.shenkong.entity.Post;
+import com.shenkong.service.PostService;
+import com.shenkong.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
+
+/**
+ * @Author: shenkong_wang
+ * @Description: TODO
+ * @Date: 2025/12/8  16:49
+ * @Version: 1.0
+ */
+@Service
+public class PostServiceimpl implements PostService {
+
+    @Autowired
+    private PostDao postDao;
+    @Override
+    public Result<IPage<Post>> showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime) {
+        Page<Post> page = new Page<>();
+        LambdaQueryWrapper<Post> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(Post::getDelflag,"0");
+        if(StringUtils.hasText(postTitle)){
+            lambdaQueryWrapper.like(Post::getPostTitle,postTitle);
+        }
+        if(publishTime!=null&&!publishTime.equals("")) {
+            lambdaQueryWrapper.eq(Post::getPublishTime,publishTime);
+        }
+        Page<Post> postPage = this.postDao.selectPage(page, lambdaQueryWrapper);
+        return Result.success(postPage);
+    }
+
+    @Override
+    public Result<Integer> deletePost(Integer id) {
+        LambdaUpdateWrapper<Post> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(Post::getDelflag,"1")
+                .eq(Post::getPostId,id);
+        int update = this.postDao.update(lambdaUpdateWrapper);
+        return Result.success(update);
+    }
+
+    @Override
+    public Post getById(Integer id) {
+        Post post = this.postDao.selectById(id);
+        return post;
+    }
+}

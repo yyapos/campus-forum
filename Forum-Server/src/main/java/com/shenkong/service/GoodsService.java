@@ -1,6 +1,11 @@
 package com.shenkong.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Goods;
+import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
+
+import java.io.IOException;
 
 /**
  * @Author: shenkong_wang
@@ -10,4 +15,11 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public interface GoodsService {
+    Result<Integer> addGoods(Goods goods) throws IOException;
+
+    Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status);
+
+    Result<Integer> deleteGoods(int goodsId);
+
+    Result<Integer> changeGoodsShelfStatus(Integer goodsId,String shelfStatus);
 }

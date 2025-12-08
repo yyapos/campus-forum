@@ -9,6 +9,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 /**
  * 
  * @TableName t_comment
@@ -49,4 +52,9 @@ public class Comment {
      * 评论点赞数
      */
     private Integer commentLikeNum;
+
+    @TableField(exist = false)
+    private List<Comment> replyList;
+
+    private LocalDateTime commentPutTime;
 }

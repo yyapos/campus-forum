@@ -73,8 +73,5 @@ public class Post {
      * 是否删除(0否1是)
      */
     private String delflag;
-    /**
-     * 是否通过(0否1是)
-     */
-    private String isAccess;
+
 }
