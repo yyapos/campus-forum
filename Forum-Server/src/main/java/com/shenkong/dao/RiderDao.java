@@ -5,6 +5,7 @@ import com.shenkong.entity.Rider;
 import com.shenkong.util.Result;
 import org.apache.ibatis.annotations.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 @Mapper
 public interface RiderDao {
@@ -22,12 +23,47 @@ public interface RiderDao {
     //修改骑手审核状态
     int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status);
 
-    @Update("update t_rider_apply set applyStatus = 1 and isAccess = 1 where riderApplyId = #{id}")
-    Integer updateStatusAndIsAccess(int id);
+    //审批提现
+    @Update("UPDATE t_rider_apply SET applyStatus = #{auditStatus} WHERE riderApplyId = #{riderApplyId}")
+    Integer updateApplyStatus(@Param("riderApplyId") Integer riderApplyId, @Param("auditStatus") String auditStatus);
 
-    @Select("select (withdrawal - applyMoney) from t_rider_apply where applyStatus = 1 and isAccess =  1 order by riderApplyId desc limit 1")
-    Double getPre(int id);
+    //查询提现记录关联的骑手ID
+    @Select("SELECT riderId FROM t_rider_apply WHERE riderApplyId = #{riderApplyId}")
+    Integer getRiderIdByApplyId(@Param("riderApplyId") Integer riderApplyId);
 
-    @Update("update t_rider_apply set withdrawal = #{x} where applyStatus = 0 and isAccess = 0")
-    Result<Integer> updateWithdraw(double x);
+    //查询提现记录的申请金额
+    @Select("SELECT applyMoney FROM t_rider_apply WHERE riderApplyId = #{riderApplyId}")
+    BigDecimal getApplyMoneyByApplyId(@Param("riderApplyId") Integer riderApplyId);
+
+    //查询骑手首次提现申请时的余额
+    @Select("SELECT withdrawal FROM t_rider_apply WHERE riderId = #{riderId} ORDER BY riderApplyId ASC LIMIT 1")
+    BigDecimal getFirstApplyWithdrawal(@Param("riderId") Integer riderId);
+
+    //查询骑手所有审核通过的提现金额总和（applyStatus='2'）
+    @Select("SELECT IFNULL(SUM(applyMoney), 0) FROM t_rider_apply WHERE riderId = #{riderId} AND applyStatus = '2'")
+    BigDecimal getPassedApplyTotal(@Param("riderId") Integer riderId);
+
+    //查询骑手当前的实时余额
+    @Select("SELECT withdrawal FROM t_rider WHERE riderId = #{riderId} AND delflag = '0'")
+    BigDecimal getRiderRealWithdrawal(@Param("riderId") Integer riderId);
+
+    //更新骑手的实时余额
+    @Update("UPDATE t_rider SET withdrawal = #{newWithdrawal} WHERE riderId = #{riderId} AND delflag = '0'")
+    Integer updateRiderRealWithdrawal(@Param("riderId") Integer riderId, @Param("newWithdrawal") BigDecimal newWithdrawal);
+
+    //校验提现记录是否存在
+    @Select("SELECT COUNT(1) FROM t_rider_apply WHERE riderApplyId = #{riderApplyId}")
+    Integer checkApplyExist(@Param("riderApplyId") Integer riderApplyId);
+    //查询某提现申请的申请时余额（withdrawal快照）
+    @Select("SELECT withdrawal FROM t_rider_apply WHERE riderApplyId = #{riderApplyId}")
+    BigDecimal getApplyWithdrawalByApplyId(@Param("riderApplyId") Integer riderApplyId);
+
+    //查询某骑手在某提现申请提交后，所有已通过的提现总额
+    @Select("SELECT IFNULL(SUM(applyMoney), 0) FROM t_rider_apply " +
+            "WHERE riderId = #{riderId} AND riderApplyId > #{riderApplyId} " +
+            "AND applyStatus = '2'")
+    BigDecimal getPassedApplyAfterThis(@Param("riderId") Integer riderId, @Param("riderApplyId") Integer riderApplyId);
+    //查询提现记录当前的审批状态（用于校验是否已通过）
+    @Select("SELECT applyStatus FROM t_rider_apply WHERE riderApplyId = #{riderApplyId}")
+    String getCurrentApplyStatus(@Param("riderApplyId") Integer riderApplyId);
 }
