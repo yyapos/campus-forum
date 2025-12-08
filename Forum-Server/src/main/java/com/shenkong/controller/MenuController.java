@@ -36,9 +36,11 @@ public class MenuController {
     }
     @PostMapping("/query")
 //    @PreAuthorize("@ss.hasPermissions('btn:menu:query')")
-    public Result queryMenu(@RequestBody MenuDTO menuDTO){
+    public Result queryMenu(
+            @RequestParam(value = "pageIndex",defaultValue = "1") Integer pageIndex,@RequestParam(value = "pageSize",defaultValue = "8")Integer pageSize,
+            @RequestBody MenuDTO menuDTO){
 
-        return menuService.queryMenu(menuDTO);
+        return menuService.queryMenu(pageIndex,pageSize,menuDTO);
     }
         @GetMapping("/getPre")
 //        @PreAuthorize("@ss.hasPermissions('btn:menu:insert')")

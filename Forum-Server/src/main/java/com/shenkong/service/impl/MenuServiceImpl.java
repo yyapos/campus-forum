@@ -108,7 +108,8 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         return menuVO;
     }
     @Override
-    public Result<List<Menu>> queryMenu(MenuDTO menuDTO) {
+    public Result<IPage<Menu>> queryMenu(Integer pageIndex,Integer pageSize,MenuDTO menuDTO) {
+        Page<Menu> menuPage = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<Menu> wrapper = new LambdaQueryWrapper<>();
         if(menuDTO.getMenuName()!=null && !menuDTO.getMenuName().isEmpty()){
             wrapper.like(Menu::getMenuName,menuDTO.getMenuName());
@@ -117,8 +118,8 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
             wrapper.eq(Menu::getStatus,menuDTO.getStatus());
         }
         wrapper.eq(Menu::getDelflag,"0");
-        List<Menu> list = list(wrapper);
-        return Result.success(list);
+        Page<Menu> page = page(menuPage, wrapper);
+        return Result.success(page);
 
     }
 
@@ -146,6 +147,12 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         // 4.2 菜单名称（非空则更新）
         if (StringUtils.hasText(menuUpdateDTO.getMenuName())) {
             newMenu.setMenuName(menuUpdateDTO.getMenuName());
+        }
+        if(menuUpdateDTO.getSort()!=null){
+            newMenu.setSort(menuUpdateDTO.getSort());
+        }
+        if(StringUtils.hasText(menuUpdateDTO.getPermissions())){
+            newMenu.setPermissions(menuUpdateDTO.getPermissions());
         }
         // 4.3 状态（非空则更新）
         if (menuUpdateDTO.getStatus() != null) {
