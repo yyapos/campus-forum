@@ -162,7 +162,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
 
         switch (targetMenuType) {
             case "目录":
-                break;
+                if(StringUtils.hasText(menuUpdateDTO.getRoutingAddress())){
+                    newMenu.setRoutingAddress((menuUpdateDTO.getRoutingAddress()));
+                }
             case "菜单":
                 // 菜单特有字段：组件路径、路由地址
                 if (StringUtils.hasText(menuUpdateDTO.getComponentPath())) {

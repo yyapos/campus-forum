@@ -21,7 +21,7 @@ public class MenuVO  {
      * 图标
      */
     private String icon;
-
+    private String menuType;
     /**
      * 排序
      */
