@@ -68,5 +68,5 @@ public class Outuser {
     /**
      * 是否被拉黑（0否1是）
      */
-    private String idBlack;
+    private String isBlack;
 }
