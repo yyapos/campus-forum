@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.zxing.WriterException;
 import com.shenkong.dao.PartnerDao;
 import com.shenkong.dto.PartnerDTO;
+import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
@@ -27,6 +28,25 @@ public class PartnerServiceImpl implements PartnerService {
 
     @Autowired
     private PartnerDao partnerDao;
+    /**
+     * 工具方法：将逗号分隔的校区名称字符串（如"北京海淀校区,北京朝阳校区"）解析为ID列表（校验有效性）
+     */
+    // 新增：通用校验校区ID有效性
+    private void validateSchoolIds(List<Integer> schoolIds) {
+        if (CollectionUtils.isEmpty(schoolIds)) {
+            return; // 空列表无需校验（代表清空/不关联校区）
+        }
+        for (Integer schoolId : schoolIds) {
+            if (schoolId == null || schoolId <= 0) {
+                throw new RuntimeException("校区ID：" + schoolId + " 不合法（必须为正整数）");
+            }
+            Integer schoolCount = partnerDao.checkSchoolIdExists(schoolId);
+            if (schoolCount == null || schoolCount == 0) {
+                throw new RuntimeException("校区ID：" + schoolId + " 不存在或已删除，请选择有效校区");
+            }
+        }
+    }
+
     // 本地存储路径（与虚拟路径配置一致）
     private static final String LOCAL_SAVE_PATH = "D:/images/campus";
     // 二维码文件名前缀（避免重复）
@@ -95,8 +115,8 @@ public class PartnerServiceImpl implements PartnerService {
 
     //查询所有未删除的校区
     @Override
-    public Result<List<School>> getAllSchools() {
-        List<School> schoolList = partnerDao.selectAllSchools();
+    public Result<List<SchoolSimpleDTO>> getAllSchools() {
+        List<SchoolSimpleDTO> schoolList = partnerDao.selectAllSchools();
         return Result.success(schoolList);
     }
     /**
@@ -143,14 +163,7 @@ public class PartnerServiceImpl implements PartnerService {
 
         // 3. 校验关联的校区ID（若传入schoolIds）
         List<Integer> schoolIds = partnerDTO.getSchoolIds();
-        if (!CollectionUtils.isEmpty(schoolIds)) {
-            for (Integer schoolId : schoolIds) {
-                Integer schoolCount = partnerDao.checkSchoolIdExists(schoolId);
-                if (schoolCount == null || schoolCount == 0) {
-                    return Result.error("校区ID：" + schoolId + " 不存在或已删除，请选择有效校区");
-                }
-            }
-        }
+        validateSchoolIds(schoolIds);
 
         // 4. 构建Partner实体，status默认为1（待审核）
         Partner partner = Partner.builder()
@@ -259,13 +272,8 @@ public class PartnerServiceImpl implements PartnerService {
 
         // 5. 校验关联的校区ID（若传入schoolIds）
         List<Integer> schoolIds = partnerDTO.getSchoolIds();
-        if (!CollectionUtils.isEmpty(schoolIds)) {
-            for (Integer schoolId : schoolIds) {
-                Integer schoolCount = partnerDao.checkSchoolIdExists(schoolId);
-                if (schoolCount == null || schoolCount == 0) {
-                    return Result.error("校区ID：" + schoolId + " 不存在或已删除，请选择有效校区");
-                }
-            }
+        if (schoolIds != null) { // 仅当传了schoolIds时才校验（null代表不修改校区关联）
+            validateSchoolIds(schoolIds);
         }
 
         // 6. 构建更新条件（原有无修改）

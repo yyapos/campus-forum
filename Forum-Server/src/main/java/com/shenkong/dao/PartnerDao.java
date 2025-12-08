@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 
 import com.shenkong.dto.PartnerDTO;
 import com.shenkong.dto.SchoolDTO;
+import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import org.apache.ibatis.annotations.Mapper;
@@ -27,8 +28,7 @@ public interface PartnerDao extends BaseMapper<Partner> {
     IPage<PartnerDTO> selectPassedPartners(IPage<PartnerDTO> page);
 
     // 查询所有未删除的校区
-    List<School> selectAllSchools();
-
+    List<SchoolSimpleDTO> selectAllSchools();
     // 批量插入合伙人-校区关联
     int insertPartnerSchoolBatch(@Param("list") List<Map<String, Integer>> partnerSchoolMapList);
 
