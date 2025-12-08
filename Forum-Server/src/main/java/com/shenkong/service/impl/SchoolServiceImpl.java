@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.SchoolDao;
+import com.shenkong.dto.PartnerSimpleDTO;
 import com.shenkong.dto.SchoolDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
@@ -16,15 +17,37 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class SchoolServiceImpl implements SchoolService {
     @Autowired
     private SchoolDao schoolDao;
+    /**
+     * 通用方法：处理partnerIds字符串转数组
+     */
+    private void formatPartnerIds(IPage<SchoolDTO> page) {
+        page.getRecords().forEach(dto -> {
+            List<Integer> ids = new ArrayList<>();
+            if (StringUtils.hasText(dto.getPartnerIdsStr())) {
+                // 拆分字符串 + 转数字 + 过滤无效值（避免NaN）
+                ids = Arrays.stream(dto.getPartnerIdsStr().split(","))
+                        .map(str -> {
+                            try {
+                                return Integer.parseInt(str.trim());
+                            } catch (NumberFormatException e) {
+                                return null; // 过滤非数字ID
+                            }
+                        })
+                        .filter(Objects::nonNull) // 移除null值
+                        .collect(Collectors.toList());
+            }
+            dto.setPartnerIds(ids); // 设置数组格式ID
+            dto.setPartnerIdsStr(null); // 清空临时字段，不返回给前端
+        });
+    }
+
     /**
      * 查询校区列表
      * @param没有参数
@@ -33,10 +56,13 @@ public class SchoolServiceImpl implements SchoolService {
     @Override
     @Transactional
     public Result<IPage<SchoolDTO>> getAllSchool(Integer pageNum, Integer pageSize) {
-        IPage<SchoolDTO> page = new Page<>(pageNum,pageSize);
+        IPage<SchoolDTO> page = new Page<>(pageNum, pageSize);
         IPage<SchoolDTO> resultPage = schoolDao.selectAllSchool(page);
+        formatPartnerIds(resultPage);
+
         return Result.success(resultPage);
     }
+
     /**
      * 根据合伙人姓名（校区名称）查询校区列表
      * @param没有参数
@@ -44,9 +70,10 @@ public class SchoolServiceImpl implements SchoolService {
      */
     @Override
     public Result<IPage<SchoolDTO>> getAllSchoolByCondition(Integer pageNum, Integer pageSize, String partnerName, String schoolName) {
-        IPage<SchoolDTO> page = new Page<>(pageNum,pageSize);
-        IPage<SchoolDTO> resultPage = schoolDao.selectAllSchoolByCondition(page,partnerName,schoolName);
-        // 只有当有查询条件但没有匹配数据时才返回错误
+        IPage<SchoolDTO> page = new Page<>(pageNum, pageSize);
+        IPage<SchoolDTO> resultPage = schoolDao.selectAllSchoolByCondition(page, partnerName, schoolName);
+        // 核心：将逗号字符串转为数组
+        formatPartnerIds(resultPage);
         boolean hasCondition = (partnerName != null && !partnerName.trim().isEmpty())
                 || (schoolName != null && !schoolName.trim().isEmpty());
         if (hasCondition && resultPage.getTotal() == 0) {
@@ -61,8 +88,8 @@ public class SchoolServiceImpl implements SchoolService {
      * @return返回成功或失败信息
      */
     @Override
-    public Result<List<Partner>> getAllPartners() {
-        List<Partner> partnerList = schoolDao.selectAllPartners();
+    public Result<List<PartnerSimpleDTO>> getAllPartners() {
+        List<PartnerSimpleDTO> partnerList = schoolDao.selectAllPartners();
         return Result.success(partnerList);
     }
     /**

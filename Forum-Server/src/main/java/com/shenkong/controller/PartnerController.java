@@ -2,6 +2,7 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.PartnerDTO;
+import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
@@ -51,7 +52,7 @@ public class PartnerController {
 
     //查询所有未删除的校区
     @RequestMapping("/getAllSchools")
-    public Result<List<School>> getAllSchools() {
+    public Result<List<SchoolSimpleDTO>> getAllSchools() {
         return partnerService.getAllSchools();
     }
     // 新增合伙人接口

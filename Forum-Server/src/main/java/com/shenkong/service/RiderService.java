@@ -1,0 +1,24 @@
+package com.shenkong.service;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Rider;
+import com.shenkong.util.Result;
+
+public interface RiderService {
+    //查询骑手列表
+    Result<IPage<Rider>> getRiderWithBalancePage(Integer pageNum, Integer pageSize);
+    //根据姓名/手机号查询骑手列表
+    Result<IPage<Rider>> getRiderWithBalanceByCondition(String riderName, String tel, Integer pageNum, Integer pageSize);
+    //新增骑手
+    Result<?> addRider(Rider rider);
+    //查询审核通过（status=2）的骑手
+    Result<IPage<Rider>> getAuditPassedRiderPage(Integer pageNum, Integer pageSize);
+    //根据姓名/手机号查询审核通过（status=2）的骑手
+    Result<IPage<Rider>> getAuditPassedRiderByCondition(String riderName, String tel, Integer pageNum, Integer pageSize);
+    //修改骑手审核状态
+    Result<?> updateRiderStatus(Integer riderId, String status);
+
+    Double getPre(Integer id);
+
+    Result<Integer> updateWithdraw(Double x);
+}
