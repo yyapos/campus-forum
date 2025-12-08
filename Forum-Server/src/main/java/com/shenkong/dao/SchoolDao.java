@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 
+import com.shenkong.dto.PartnerSimpleDTO;
 import com.shenkong.dto.SchoolDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
@@ -24,7 +25,7 @@ public interface SchoolDao extends BaseMapper<School> {
             @Param("schoolName") String schoolName
     );
     //查询合伙人
-    List<Partner> selectAllPartners();
+    List<PartnerSimpleDTO> selectAllPartners();
     // 校验 t_partner 中是否存在该 partnerId（且未删除）
     Integer checkPartnerIdExists(@Param("partnerId") Integer partnerId);
     // 校验 schoolId 是否存在（且未删除）

@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.PartnerDTO;
+import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.School;
 import com.shenkong.util.Result;
 
@@ -21,7 +22,7 @@ public interface PartnerService {
     //查询审核通过的合伙人（带校区名称）
     Result<IPage<PartnerDTO>> getPassedPartners(Integer pageNum, Integer pageSize);
     //查询所有未删除的校区
-    Result<List<School>> getAllSchools();
+    Result<List<SchoolSimpleDTO>> getAllSchools();
     //新增合伙人（含二维码生成）
     Result<?> addPartner(PartnerDTO partnerDTO);
     //修改合伙人信息

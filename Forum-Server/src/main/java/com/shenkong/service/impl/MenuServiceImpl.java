@@ -203,7 +203,11 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
                 && !"按钮".equals(menuType)) {
             throw new IllegalArgumentException("菜单类型不合法：" + menuType);
         }
-        boolean exists = this.lambdaQuery().eq(Menu::getMenuName, menuName.trim()).exists();
+        boolean exists = this.lambdaQuery().
+                eq(Menu::getMenuName, menuName.trim()).
+                eq(Menu::getMenuType,menuType).
+                eq(Menu::getPreId,menuUpdateDTO.getPreId())
+                .exists();
         if(exists){
             throw new IllegalArgumentException("菜单已存在"+menuName);
         }
