@@ -1,9 +1,11 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.PayDTO;
 import com.shenkong.entity.Pay;
 import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * @Author: shenkong_wang
@@ -21,5 +23,9 @@ public interface PayService {
 
     Result<Integer> updatePay(Pay pay);
 
-    Result<IPage<Pay>> getByCondition(Pay pay);
+//    Result<IPage<Pay>> getByCondition(Pay pay);
+
+    Result<IPage<Pay>> getByCondition(PayDTO payDTO
+
+    );
 }

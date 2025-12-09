@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.PayHistoryDao;
+import com.shenkong.dto.PayHistoryDTO;
 import com.shenkong.entity.Pay;
 import com.shenkong.entity.PayHistory;
 import com.shenkong.service.PayHistoryService;
@@ -27,6 +28,8 @@ import java.util.List;
  */
 @Service
 public class PayHistoryServiceImpl implements PayHistoryService {
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     @Autowired
     private PayHistoryDao payHistoryDao;
@@ -52,27 +55,22 @@ public class PayHistoryServiceImpl implements PayHistoryService {
     }
 
     @Override
-    public Result<IPage<PayHistory>> getpayhistoryByCondition(PayHistory payHistory) {
-        Page<PayHistory> page = new Page<>();
+    public Result<IPage<PayHistory>> getpayhistoryByCondition(PayHistoryDTO payHistoryDTO) {
+        Page<PayHistory> page = new Page<>(payHistoryDTO.getPageNum(),payHistoryDTO.getPageSize());
 
         LambdaQueryWrapper<PayHistory> lambdaQueryWrapper = new LambdaQueryWrapper<>();
 
-        // 修复：PayTime是LocalDateTime类型，不能和字符串"0"比较，需判断非空即可（模糊查询时间需转格式）
-        if (payHistory.getPayTime() != null) {
-            lambdaQueryWrapper.likeLeft(
-                    PayHistory::getPayTime,
-                    payHistory.getPayTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-            );
+
+        if (payHistoryDTO.getPayTime() != null) {
+            String time = payHistoryDTO.getPayTime().format(DATE_FORMATTER);
+            lambdaQueryWrapper.likeRight(PayHistory::getPayTime,time);
         }
 
-        if (StringUtils.isNotEmpty(payHistory.getReceivingAccount())) {
-            lambdaQueryWrapper.like(PayHistory::getReceivingAccount, payHistory.getReceivingAccount());
+        if (StringUtils.isNotEmpty(payHistoryDTO.getReceivingAccount())) {
+            lambdaQueryWrapper.like(PayHistory::getReceivingAccount, payHistoryDTO.getReceivingAccount());
         }
-        if (StringUtils.isNotEmpty(payHistory.getPayName())) {
-            lambdaQueryWrapper.like(PayHistory::getPayName, payHistory.getPayName());
-        }
-        if (StringUtils.isNotEmpty(payHistory.getTel())) {
-            lambdaQueryWrapper.like(PayHistory::getTel, payHistory.getTel());
+        if (StringUtils.isNotEmpty(payHistoryDTO.getPayName())) {
+            lambdaQueryWrapper.like(PayHistory::getPayName, payHistoryDTO.getPayName());
         }
 
         // 2. 分页查询基础数据

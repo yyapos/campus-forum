@@ -1,6 +1,7 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.PayHistoryDTO;
 import com.shenkong.entity.PayHistory;
 import com.shenkong.service.PayHistoryService;
 import com.shenkong.util.Result;
@@ -41,7 +42,11 @@ public class PayHistoryController {
     }
 
     @RequestMapping("/getpayhistoryByCondition")
-    public Result<IPage<PayHistory>> getpayhistoryByCondition(@RequestBody PayHistory payHistory){
-        return this.payHistoryService.getpayhistoryByCondition(payHistory);
+    public Result<IPage<PayHistory>> getpayhistoryByCondition(@RequestBody PayHistoryDTO payHistoryDTO){
+        return this.payHistoryService.getpayhistoryByCondition(payHistoryDTO);
     }
 }
+
+
+
+

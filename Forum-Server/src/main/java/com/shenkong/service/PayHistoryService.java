@@ -1,6 +1,7 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.PayHistoryDTO;
 import com.shenkong.entity.PayHistory;
 import com.shenkong.util.Result;
 import org.apache.coyote.Request;
@@ -22,5 +23,5 @@ public interface PayHistoryService {
 
        int addPayHistory(PayHistory payHistory);
 
-       Result<IPage<PayHistory>> getpayhistoryByCondition(PayHistory payHistory);
+       Result<IPage<PayHistory>> getpayhistoryByCondition(PayHistoryDTO payHistoryDTO);
 }
