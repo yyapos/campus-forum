@@ -1,6 +1,7 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dto.DictionaryDTO;
 import com.shenkong.entity.Dictionary;
 import com.shenkong.entity.DictionaryType;
@@ -20,17 +21,13 @@ import java.util.Objects;
 @Service
 public interface DictionaryService{
 
-    Result<Integer> insertDicitonary(DictionaryDTO dictionaryDTO);
+    Result<Integer> insertDicitonary(Dictionary dictionary);
 
-    Result<IPage<DictionaryType>> getAllDictionaryType(int PageNum,int pageSize);
-
-    Result<Integer> deleteDictionary(int id);
 
     Result<Integer> deleteDictionaryType(Integer[] ids);
 
-    Result<IPage<?>> getByCondition(DictionaryDTO dictionaryDTO,int pageNum, int pageSize);
+    Page<Dictionary> getByCondition(DictionaryDTO dictionaryDTO);
 
-    Result<Integer> updateDictionary(Dictionary dictionary);
+    Result<Integer> updateStatus(Dictionary dictionary);
 
-    Result<Integer> updateDictionaryType(DictionaryDTO dictionaryDTO);
 }

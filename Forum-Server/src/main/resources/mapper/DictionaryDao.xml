@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.DictionaryDao">
+    <update id="deleteDictionaryType" parameterType="collection">
+        update t_dictionary set delflag = 1 where dictionaryId in (
+        <foreach collection="ids" item="id" separator=",">
+            #{id}
+        </foreach>)
+
+    </update>
+    <select id="getAllDictionary" resultType="com.shenkong.entity.Dictionary">
+        select * from t_dictionary where preId = 0 limit #{pageNum},#{pageSize}
+    </select>
+    <select id="getByPreId" resultType="com.shenkong.entity.Dictionary">
+        select * from t_dictionary where preId = #{id}
+    </select>
+</mapper>

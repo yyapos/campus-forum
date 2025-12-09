@@ -72,19 +72,16 @@ public class PayHistoryServiceImpl implements PayHistoryService {
         if (StringUtils.isNotEmpty(payHistoryDTO.getPayName())) {
             lambdaQueryWrapper.like(PayHistory::getPayName, payHistoryDTO.getPayName());
         }
+        lambdaQueryWrapper.eq(PayHistory::getPayId,payHistoryDTO.getPayId());
 
-        // 2. 分页查询基础数据
         Page<PayHistory> payPage = this.payHistoryDao.selectPage(page, lambdaQueryWrapper);
 
-        // 3. 遍历结果，查询paymentAccount并赋值
         List<PayHistory> records = payPage.getRecords();
         if (CollectionUtils.isNotEmpty(records)) {
             records.forEach(payHistoryItem -> {
-                // 3.1 获取payId，调用dao查询paymentAccount
                 Integer payId = payHistoryItem.getPayId();
                 if (payId != null) {
                     String paymentAccount = this.payHistoryDao.selectNameById(payId);
-                    // 3.2 赋值到扩展字段
                     payHistoryItem.setPaymentAccount(paymentAccount);
                 }
             });

@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -57,10 +58,13 @@ public class Dictionary {
     /**
      * 上一级
      */
-    private Integer dictionaryTypeId;
+    private Integer preId;
 
     /**
      * 
      */
     private Integer dkey;
+
+    @TableField(exist = false)
+    private List<Dictionary> children;
 }
