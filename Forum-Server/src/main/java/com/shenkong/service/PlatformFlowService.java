@@ -11,6 +11,6 @@ public interface PlatformFlowService {
     // 当日提现金额
     BigDecimal getWithdrawalAmountDaily(String date);
 
-    // 当日平台总流水
-    BigDecimal getTotalFlowAmountDaily(String date);
+    // 当日成交金额
+    BigDecimal getDealAmountDaily(String date);
 }

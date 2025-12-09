@@ -27,7 +27,7 @@ public class PlatformFlowController {
         PlatformFlowVO vo = new PlatformFlowVO();
         vo.setTotalPaymentAmountDaily(platformFlowService.getTotalPaymentAmountDaily(date));
         vo.setWithdrawalAmountDaily(platformFlowService.getWithdrawalAmountDaily(date));
-        vo.setTotalFlowAmountDaily(vo.getTotalPaymentAmountDaily().add(vo.getWithdrawalAmountDaily()));
+        vo.setDealAmountDaily(platformFlowService.getDealAmountDaily(date));
         return Result.success(vo);
     }
 
