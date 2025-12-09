@@ -10,7 +10,7 @@
         serviceStaffId,
         DATE_FORMAT(orderTime, '%Y-%m') AS statMonth,
         SUM(paymentAmount) AS dealAmount,
-        COUNT(CASE WHEN orderStatus = 4 THEN 1 END) AS orderCount
+        COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
         FROM t_order
         WHERE serviceStaffId IN (SELECT outUserId FROM t_outuser WHERE outUserTypeId = 2)
         <!--筛选指定人员ID -->
@@ -89,7 +89,7 @@
                  SELECT
                      DATE_FORMAT(orderTime, '%Y-%m-%d') AS statDate,
                      SUM(paymentAmount) AS dealAmount,
-                     COUNT(CASE WHEN orderStatus = 4 THEN 1 END) AS orderCount
+                     COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
                  FROM t_order
                  WHERE serviceStaffId = #{dto.serviceStaffId}
                    AND DATE_FORMAT(orderTime, '%Y-%m') = #{dto.statMonth}
@@ -137,7 +137,7 @@
                  SELECT
                      DATE_FORMAT(orderTime, '%m') AS statMonth,
                      SUM(paymentAmount) AS dealAmount,
-                     COUNT(CASE WHEN orderStatus = 4 THEN 1 END) AS orderCount
+                     COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
                  FROM t_order
                  WHERE serviceStaffId = #{dto.serviceStaffId}
                    AND DATE_FORMAT(orderTime, '%Y') = #{dto.statYear}
@@ -206,7 +206,7 @@
         SELECT
         DATE_FORMAT(orderTime, '%Y') AS statYear,
         SUM(paymentAmount) AS annualDealAmount,
-        COUNT(CASE WHEN orderStatus = 4 THEN 1 END) AS annualOrderCount
+        COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS annualOrderCount
         FROM t_order
         WHERE serviceStaffId = #{dto.serviceStaffId}
         AND DATE_FORMAT(orderTime, '%Y') BETWEEN #{dto.startYear} AND #{dto.endYear}
