@@ -57,5 +57,90 @@
           AND delflag = '0'
     </select>
 
+    <select id="getServiceIncomeDaily" resultType="java.math.BigDecimal">
+        SELECT
+            COALESCE(SUM(platformProfit), 0) FROM
+            t_order
+        WHERE
+            orderStatus != '1'
+        AND DATE(orderTime) = #{date}
+          AND delflag = '0'
+    </select>
+
+    <select id="getPlatformOrderCountDaily" resultType="java.lang.Integer">
+        SELECT
+            COALESCE(COUNT(orderId), 0)
+        FROM
+            t_order
+        WHERE
+            orderStatus != '1'
+          AND DATE(orderTime) = #{date}
+          AND delflag = '0'
+    </select>
+
+    <select id="getRiderOrderCountDaily" resultType="java.lang.Integer">
+        SELECT
+            COALESCE(COUNT(riderOrderId), 0)
+        FROM
+            t_rider_order
+        WHERE
+            DATE(orderTime) = #{date}
+    </select>
+
+    <select id="getMonthlyTotalFlow" resultType="com.shenkong.vo.MonthlyFlowVO">
+        WITH month_series AS (
+            SELECT
+                LPAD(m.month_num, 2, '0') AS month_num
+            FROM (
+                     SELECT 1 AS month_num UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL
+                     SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL
+                     SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12
+                 ) m
+        ),
+             -- 步骤 2: 计算数据库中实际有流水的月份及金额 (你原有的逻辑，现作为子查询)
+             actual_flow AS (
+                 SELECT
+                     DATE_FORMAT(t.flow_date, '%Y-%m') AS month,
+            SUM(t.flow_amount) AS amount
+        FROM
+            (
+            -- 1. 成交金额 (t_order)
+            SELECT orderTime AS flow_date, paymentAmount AS flow_amount FROM t_order
+            WHERE orderStatus != '1' AND delflag = '0' AND YEAR(orderTime) = #{year}
+
+            UNION ALL
+
+            -- 2. 打款金额 (t_payhistory)
+            SELECT payTime AS flow_date, CAST(payMoney AS DECIMAL(10, 2)) AS flow_amount FROM t_payhistory
+            WHERE YEAR(payTime) = #{year}
+
+            UNION ALL
+
+            -- 3. 提现金额 (t_getmoney for service personnel)
+            SELECT withdrawalDate AS flow_date, applyMoney AS flow_amount FROM t_getmoney
+            WHERE status = '2' AND YEAR(withdrawalDate) = #{year}
+
+            UNION ALL
+
+            -- 4. 提现金额 (t_rider_apply for riders)
+            SELECT withdrawalDate AS flow_date, applyMoney AS flow_amount FROM t_rider_apply
+            WHERE applyStatus = '2' AND YEAR(withdrawalDate) = #{year}
+            ) t
+        GROUP BY
+            month
+            )
+
+        -- 步骤 3: 左连接，将实际流水连接到完整的月份序列
+        SELECT
+            CONCAT(#{year}, '-', ms.month_num) AS month,
+            COALESCE(af.amount, 0) AS amount
+        FROM
+            month_series ms
+            LEFT JOIN
+            actual_flow af ON CONCAT(#{year}, '-', ms.month_num) = af.month
+        ORDER BY
+            month
+    </select>
+
 
 </mapper>
