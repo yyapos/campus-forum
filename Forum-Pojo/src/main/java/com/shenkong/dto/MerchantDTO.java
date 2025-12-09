@@ -43,4 +43,6 @@ public class MerchantDTO {
 
     // 所属合伙人名称
     private String partnerName;
+    // 新增字段：审核状态的中文名称
+    private String statusName;
 }

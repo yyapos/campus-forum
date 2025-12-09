@@ -86,9 +86,23 @@ public class MerchantServiceImpl implements MerchantService {
             return Collections.emptyList();
         }
 
+        Integer typeId = merchantDao.getDictionaryTypeIdByName("审核组");
+
         List<MerchantDTO> merchantDTOS = merchants.stream().map( merchant -> {
             MerchantDTO merchantDTO = new MerchantDTO();
             BeanUtils.copyProperties(merchant, merchantDTO);
+
+            if (typeId != null && merchant.getStatus() != null) {
+                // 警告：在循环内部，每条记录都会执行一次数据库查询（getDictionaryName）
+                String statusName = merchantDao.getDictionaryName(typeId, merchant.getStatus());
+                if (statusName != null) {
+                    merchantDTO.setStatusName(statusName);
+                } else {
+                    merchantDTO.setStatusName("未知状态(" + merchant.getStatus() + ")");
+                }
+            } else {
+                merchantDTO.setStatusName("无状态信息");
+            }
 
             if(merchant.getPartnerId() != null){
                 String partnerName = merchantDao.getPartnerName(merchant.getPartnerId());
@@ -133,6 +147,19 @@ public class MerchantServiceImpl implements MerchantService {
     public MerchantDTO EntityToDTO(Merchant merchant){
         MerchantDTO merchantDTO = new MerchantDTO();
         BeanUtils.copyProperties(merchant, merchantDTO);
+
+        Integer typeId = merchantDao.getDictionaryTypeIdByName("审核组");
+
+        if (typeId != null && merchant.getStatus() != null) {
+            String statusName = merchantDao.getDictionaryName(typeId, merchant.getStatus());
+            if (statusName != null) {
+                merchantDTO.setStatusName(statusName);
+            } else {
+                merchantDTO.setStatusName("未知状态(" + merchant.getStatus() + ")");
+            }
+        } else {
+            merchantDTO.setStatusName("无状态信息");
+        }
 
         if(merchant.getPartnerId() != null){
             String partnerName = merchantDao.getPartnerName(merchant.getPartnerId());
