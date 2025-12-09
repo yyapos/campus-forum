@@ -1,6 +1,7 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.PayDTO;
 import com.shenkong.entity.Pay;
 import com.shenkong.service.PayService;
 import com.shenkong.util.Result;
@@ -46,8 +47,14 @@ public class PayController {
     }
 
     @RequestMapping("/getByCondition")
-    public Result<IPage<Pay>> getByCondition(@RequestBody Pay pay){
-        return this.payService.getByCondition(pay);
+    public Result<IPage<Pay>> getByCondition(@RequestBody PayDTO payDTO){
+        if (payDTO.getPageNum() == null) {
+            payDTO.setPageNum(1);
+        }
+        if (payDTO.getPageSize() == null) {
+            payDTO.setPageSize(10);
+        }
+        return this.payService.getByCondition(payDTO);
 
     }
 }

@@ -4,12 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dao.PayDao;
+import com.shenkong.dto.PayDTO;
 import com.shenkong.entity.Pay;
 import com.shenkong.service.PayService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
+import java.time.LocalDate;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * @Author: shenkong_wang
@@ -19,6 +25,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class PayServiceImpl implements PayService {
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     @Autowired
     private PayDao payDao;
     @Override
@@ -55,21 +62,22 @@ public class PayServiceImpl implements PayService {
         return Result.success(update);
     }
 
+
     @Override
-    public Result<IPage<Pay>> getByCondition(Pay pay) {
-        Page<Pay> page = new Page<>();
+    public Result<IPage<Pay>> getByCondition(PayDTO payDTO) {
+        Page<Pay> page = new Page<>(
+                payDTO.getPageNum(),payDTO.getPageSize()
+        );
         LambdaQueryWrapper<Pay> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        if(pay.getPayTime()!=null&&!pay.getPayTime().equals("0")){
-            lambdaQueryWrapper.likeLeft(Pay::getPayTime,pay.getPayTime());
+        if(payDTO.getPayTime()!=null){
+            String time = payDTO.getPayTime().format(DATE_FORMATTER);
+            lambdaQueryWrapper.likeRight(Pay::getPayTime,time);
         }
-        if (pay.getPaymentAccount()!=null&&!pay.getPaymentAccount().equals("")){
-            lambdaQueryWrapper.like(Pay::getPaymentAccount,pay.getPaymentAccount());
+        if (payDTO.getPaymentAccount()!=null&&!payDTO.getPaymentAccount().equals("")){
+            lambdaQueryWrapper.like(Pay::getPaymentAccount,payDTO.getPaymentAccount());
         }
-        if (pay.getPayName()!=null&&!pay.getPayName().equals("")){
-            lambdaQueryWrapper.like(Pay::getPayName,pay.getPayName());
-        }
-        if (pay.getTel()!=null&&!pay.getTel().equals("")){
-            lambdaQueryWrapper.like(Pay::getTel,pay.getTel());
+        if (payDTO.getPayName()!=null&&!payDTO.getPayName().equals("")){
+            lambdaQueryWrapper.like(Pay::getPayName,payDTO.getPayName());
         }
         lambdaQueryWrapper.eq(Pay::getDelflag,"0");
         Page<Pay> payPage = this.payDao.selectPage(page, lambdaQueryWrapper);
