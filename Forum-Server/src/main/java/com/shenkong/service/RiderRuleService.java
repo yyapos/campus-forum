@@ -7,6 +7,8 @@ import com.shenkong.util.Result;
 public interface RiderRuleService {
     //查询配送费设置
     Result<IPage<TRiderRule>> getRiderRuleByPage(Integer pageNum, Integer pageSize);
-    //设置配送费规则（支持新增/更新）
-    Result<?> setRiderRule(TRiderRule riderRule);
+    // 新增配送费规则（独立）
+    Result<?> addRiderRule(TRiderRule riderRule);
+    // 修改配送费规则（独立）
+    Result<?> updateRiderRule(TRiderRule riderRule);
 }

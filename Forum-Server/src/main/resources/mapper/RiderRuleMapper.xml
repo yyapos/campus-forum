@@ -13,4 +13,18 @@
         FROM t_rider_rule
         ORDER BY ruleId DESC
     </select>
+    <!-- 动态更新：只更新非空字段 -->
+    <update id="updateRiderRule">
+        UPDATE t_rider_rule
+        <set>
+            <if test="ruleType != null">ruleType = #{ruleType},</if>
+            <if test="perKmFee != null">perKmFee = #{perKmFee},</if>
+            <if test="dayFee != null">dayFee = #{dayFee},</if>
+            <if test="nightFee != null">nightFee = #{nightFee},</if>
+            <if test="dayStart != null">dayStart = #{dayStart},</if>
+            <if test="dayEnd != null">dayEnd = #{dayEnd},</if>
+            <if test="isDefault != null">isDefault = #{isDefault}</if>
+        </set>
+        WHERE ruleId = #{ruleId}
+    </update>
 </mapper>

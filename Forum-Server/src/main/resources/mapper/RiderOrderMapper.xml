@@ -6,6 +6,7 @@
     <select id="selectRiderOrderPage" resultType="com.shenkong.entity.RiderOrder">
         SELECT
             ro.riderOrderId,          -- 数据库字段 = 实体属性名
+            ro.riderId,
             ro.riderName,
             ro.serviceName,
             ro.riderOrderNum,
@@ -26,6 +27,7 @@
     <select id="selectRiderOrderByCondition" resultType="com.shenkong.entity.RiderOrder">
         SELECT
         ro.riderOrderId,
+        ro.riderId,
         ro.riderName,
         ro.serviceName,
         ro.riderOrderNum,

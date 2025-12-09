@@ -45,9 +45,9 @@ public class RiderController {
     }
     //查询审核通过（status=2）的骑手
     @RequestMapping("/getAllRiderPass")
-    public Result<IPage<Rider>> getAuditPassedRiderPage(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+    public Result<IPage<Rider>> getAuditPassedRiderPage(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return riderService.getAuditPassedRiderPage(pageNum, pageSize);
     }
     //根据姓名/手机号查询审核通过（status=2）的骑手

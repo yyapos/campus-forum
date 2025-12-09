@@ -22,11 +22,14 @@ public class RiderRuleController {
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return riderRuleService.getRiderRuleByPage(pageNum, pageSize);
     }
-    /**
-     * 设置配送费规则（支持新增/更新）
-     */
-    @RequestMapping("/setRule")
-    public Result<?> setRiderRule(@RequestBody TRiderRule riderRule) {
-        return riderRuleService.setRiderRule(riderRule);
+    //新增配送费规则
+    @RequestMapping("/addRule")
+    public Result<?> addRiderRule(@RequestBody TRiderRule riderRule) {
+        return riderRuleService.addRiderRule(riderRule);
+    }
+    // 修改配送费规则
+    @RequestMapping(value = "/updateRule")
+    public Result<?> updateRiderRule(@RequestBody TRiderRule riderRule) {
+        return riderRuleService.updateRiderRule(riderRule);
     }
 }

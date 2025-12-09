@@ -37,27 +37,32 @@ public class RiderRuleServiceImpl implements RiderRuleService {
         return Result.success(rulePage);
     }
     //配送费规则设置
+    // ========== 2. 新增配送费规则（独立） ==========
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Result<?> setRiderRule(TRiderRule riderRule) {
+    public Result<?> addRiderRule(TRiderRule riderRule) {
+        // 新增禁止传ruleId
+        if (riderRule.getRuleId() != null) {
+            return Result.error("新增规则禁止传入ruleId，请移除该字段");
+        }
+
+        // 基础校验（和原逻辑一致）
         String ruleType = riderRule.getRuleType();
         if (ruleType == null || !VALID_RULE_TYPES.contains(ruleType)) {
             return Result.error("规则类型非法，仅支持：distance（按距离）、time（按时间）");
         }
-
         String isDefault = riderRule.getIsDefault();
         if (isDefault == null || !VALID_IS_DEFAULT.contains(isDefault)) {
             return Result.error("是否生效标识非法，仅支持：0（否）、1（是）");
         }
 
+        // 按规则类型校验必传字段
         if ("distance".equals(ruleType)) {
-            // 按距离：每公里价格必须非空且大于0
             BigDecimal perKmFee = riderRule.getPerKmFee();
             if (perKmFee == null || perKmFee.compareTo(BigDecimal.ZERO) <= 0) {
                 return Result.error("按距离规则时，每公里价格（perKmFee）不能为空且必须大于0");
             }
         } else if ("time".equals(ruleType)) {
-            // 按时间：白天/夜间费用、时段必须非空且合法
             BigDecimal dayFee = riderRule.getDayFee();
             BigDecimal nightFee = riderRule.getNightFee();
             String dayStart = riderRule.getDayStart();
@@ -77,20 +82,81 @@ public class RiderRuleServiceImpl implements RiderRuleService {
             }
         }
 
-        Integer optResult;
-        if (riderRule.getRuleId() == null) {
-            // 无ruleId → 新增规则
-            optResult = riderRuleDao.addRiderRule(riderRule);
-        } else {
-            // 有ruleId → 更新现有规则
-            optResult = riderRuleDao.updateRiderRule(riderRule);
+        // 执行新增
+        Integer addResult = riderRuleDao.addRiderRule(riderRule);
+        if (addResult == null || addResult == 0) {
+            return Result.error("新增配送费规则失败");
+        }
+        return Result.success("新增配送费规则成功");
+    }
+
+    // ========== 3. 修改配送费规则（独立） ==========
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Result<?> updateRiderRule(TRiderRule riderRule) {
+        // 修改强制传ruleId
+        Integer ruleId = riderRule.getRuleId();
+        if (ruleId == null || ruleId < 1) {
+            return Result.error("修改规则必须传入合法的ruleId（正整数）");
         }
 
-        if (optResult == null || optResult == 0) {
-            return Result.error("配送费规则设置失败，请检查参数");
+        // 查询旧规则（不存在则报错）
+        TRiderRule oldRule = riderRuleDao.selectRiderRuleById(ruleId);
+        if (oldRule == null) {
+            return Result.error("修改失败：该ruleId不存在");
         }
 
-        String optDesc = riderRule.getRuleId() == null ? "新增" : "更新";
-        return Result.success(optDesc + "配送费规则成功");
+        // 合并字段：仅用传入的非空字段覆盖旧值，未传入的保留原值
+        String newRuleType = riderRule.getRuleType() == null ? oldRule.getRuleType() : riderRule.getRuleType();
+        String newIsDefault = riderRule.getIsDefault() == null ? oldRule.getIsDefault() : riderRule.getIsDefault();
+        BigDecimal newPerKmFee = riderRule.getPerKmFee() == null ? oldRule.getPerKmFee() : riderRule.getPerKmFee();
+        BigDecimal newDayFee = riderRule.getDayFee() == null ? oldRule.getDayFee() : riderRule.getDayFee();
+        BigDecimal newNightFee = riderRule.getNightFee() == null ? oldRule.getNightFee() : riderRule.getNightFee();
+        String newDayStart = riderRule.getDayStart() == null ? oldRule.getDayStart() : riderRule.getDayStart();
+        String newDayEnd = riderRule.getDayEnd() == null ? oldRule.getDayEnd() : riderRule.getDayEnd();
+
+        // 覆盖合并后的值到入参对象
+        riderRule.setRuleType(newRuleType);
+        riderRule.setIsDefault(newIsDefault);
+        riderRule.setPerKmFee(newPerKmFee);
+        riderRule.setDayFee(newDayFee);
+        riderRule.setNightFee(newNightFee);
+        riderRule.setDayStart(newDayStart);
+        riderRule.setDayEnd(newDayEnd);
+
+        // 基础校验（和原逻辑一致）
+        if (!VALID_RULE_TYPES.contains(newRuleType)) {
+            return Result.error("规则类型非法，仅支持：distance（按距离）、time（按时间）");
+        }
+        if (!VALID_IS_DEFAULT.contains(newIsDefault)) {
+            return Result.error("是否生效标识非法，仅支持：0（否）、1（是）");
+        }
+
+        // 按规则类型校验必传字段（合并后的值）
+        if ("distance".equals(newRuleType)) {
+            if (newPerKmFee == null || newPerKmFee.compareTo(BigDecimal.ZERO) <= 0) {
+                return Result.error("按距离规则时，每公里价格（perKmFee）不能为空且必须大于0");
+            }
+        } else if ("time".equals(newRuleType)) {
+            if (newDayFee == null || newDayFee.compareTo(BigDecimal.ZERO) <= 0) {
+                return Result.error("按时间规则时，白天配送费（dayFee）不能为空且必须大于0");
+            }
+            if (newNightFee == null || newNightFee.compareTo(BigDecimal.ZERO) <= 0) {
+                return Result.error("按时间规则时，夜间配送费（nightFee）不能为空且必须大于0");
+            }
+            if (newDayStart == null || !newDayStart.matches(TIME_PATTERN)) {
+                return Result.error("按时间规则时，白天开始时段（dayStart）格式非法，需为HH:mm（如08:00）");
+            }
+            if (newDayEnd == null || !newDayEnd.matches(TIME_PATTERN)) {
+                return Result.error("按时间规则时，白天结束时段（dayEnd）格式非法，需为HH:mm（如18:00）");
+            }
+        }
+
+        // 执行更新（动态SQL，仅更新非空字段）
+        Integer updateResult = riderRuleDao.updateRiderRule(riderRule);
+        if (updateResult == null || updateResult == 0) {
+            return Result.error("修改配送费规则失败");
+        }
+        return Result.success("修改配送费规则成功");
     }
 }
