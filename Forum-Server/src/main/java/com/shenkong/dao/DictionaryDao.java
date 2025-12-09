@@ -6,6 +6,7 @@ import com.shenkong.entity.Dictionary;
 import com.shenkong.util.Result;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -22,5 +23,8 @@ public interface DictionaryDao extends BaseMapper<Dictionary> {
     List<Dictionary> getByPreId(Integer id);
 
     int deleteDictionaryType(Integer[] ids);
+
+    @Select("select * from t_dictionary where preId = 0")
+    List<Dictionary> selectHigh();
 
 }
