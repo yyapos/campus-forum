@@ -25,12 +25,12 @@
     </select>
 
 
-    <select id="getDictionaryTypeIdByName" resultType="int">
+    <select id="getDictionaryIdByName" resultType="int">
         SELECT
-            dictionaryTypeId
-        FROM t_dictionary_type
+            dictionaryId
+        FROM t_dictionary
         WHERE
-            dictionaryTypeName = #{typeName}
+            dictionaryName = #{dictName}
           AND delflag = '0'
           AND status = '0'
             LIMIT 1
@@ -41,11 +41,22 @@
             dictionaryName
         FROM t_dictionary
         WHERE
-            dictionaryTypeId = #{typeId}
+            preId = #{preId}
           AND dkey = #{dKey}
           AND delflag = '0'
           AND status = '0'
             LIMIT 1
+    </select>
+
+    <select id="getAllStatusNamesByPreId" resultType="map">
+        SELECT
+            dkey,
+            dictionaryName
+        FROM t_dictionary
+        WHERE
+            preId = #{preId}
+          AND delflag = '0'
+          AND status = '0'
     </select>
 
 </mapper>

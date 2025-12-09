@@ -16,18 +16,34 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.swing.text.html.parser.Entity;
 import java.math.BigDecimal;
-import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class MerchantServiceImpl implements MerchantService {
 
     @Autowired
     private MerchantDao merchantDao;
+
+    // 【缓存】字典 ID 字段
+    private Integer auditDictionaryId = null;
+
+    /**
+     * 辅助方法：获取审核组的 dictionaryId 并缓存
+     */
+    private Integer getAuditDictionaryId() {
+        if (auditDictionaryId == null) {
+            // 首次调用时查询数据库
+            Integer dictId = merchantDao.getDictionaryIdByName("审核组");
+            // 设置缓存值
+            auditDictionaryId = (dictId != null) ? dictId : null;
+        }
+        return auditDictionaryId;
+    }
 
     /**
      * 添加商户审核
@@ -60,6 +76,7 @@ public class MerchantServiceImpl implements MerchantService {
      * @return 商户列表
      */
     @Override
+    @Transactional(readOnly = true)
     public IPage<MerchantDTO> getReviewMerchantList(Integer pageNum, Integer pageSize) {
         Page<Merchant> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
@@ -77,6 +94,7 @@ public class MerchantServiceImpl implements MerchantService {
 
     /**
      * 实体转DTO(列表)
+     * 【修正和优化】：一次性查询所有状态名，解决 Lambda 变量错误和N+1查询
      * @param merchants 实体列表
      * @return DTO列表
      */
@@ -86,22 +104,37 @@ public class MerchantServiceImpl implements MerchantService {
             return Collections.emptyList();
         }
 
-        Integer typeId = merchantDao.getDictionaryTypeIdByName("审核组");
+        // 1. 获取 preId (使用缓存)
+        Integer preId = getAuditDictionaryId();
+        Map<String, String> statusMap = Collections.emptyMap();
+
+        if (preId != null) {
+            // 2. 【查询 1 次】获取该 preId 下的所有状态键值和名称
+            List<Map<String, String>> statusList = merchantDao.getAllStatusNamesByPreId(preId);
+
+            // 3. 将 List 转换为 Map<StatusKey (String), StatusName (String)> 进行内存映射
+            statusMap = statusList.stream()
+                    .collect(Collectors.toMap(
+                            item -> String.valueOf(item.get("dkey")),
+                            item -> String.valueOf(item.get("dictionaryName"))
+                    ));
+        }
+
+        // 声明为 final 或有效 final，以在 Lambda 中使用
+        final Map<String, String> finalStatusMap = statusMap;
 
         List<MerchantDTO> merchantDTOS = merchants.stream().map( merchant -> {
             MerchantDTO merchantDTO = new MerchantDTO();
             BeanUtils.copyProperties(merchant, merchantDTO);
 
-            if (typeId != null && merchant.getStatus() != null) {
-                // 警告：在循环内部，每条记录都会执行一次数据库查询（getDictionaryName）
-                String statusName = merchantDao.getDictionaryName(typeId, merchant.getStatus());
-                if (statusName != null) {
-                    merchantDTO.setStatusName(statusName);
-                } else {
-                    merchantDTO.setStatusName("未知状态(" + merchant.getStatus() + ")");
-                }
+            // 【修正】：声明并赋值 statusKey (在 Lambda 内部使用局部变量)
+            String statusKey = merchant.getStatus();
+
+            // 【优化】：内存查找状态名
+            if (finalStatusMap.containsKey(statusKey)) {
+                merchantDTO.setStatusName(finalStatusMap.get(statusKey));
             } else {
-                merchantDTO.setStatusName("无状态信息");
+                merchantDTO.setStatusName("未知状态(" + statusKey + ")");
             }
 
             if(merchant.getPartnerId() != null){
@@ -139,6 +172,7 @@ public class MerchantServiceImpl implements MerchantService {
 
         return merchantDTOS;
     }
+
     /**
      * 实体转DTO(单个)
      * @param merchant
@@ -148,17 +182,28 @@ public class MerchantServiceImpl implements MerchantService {
         MerchantDTO merchantDTO = new MerchantDTO();
         BeanUtils.copyProperties(merchant, merchantDTO);
 
-        Integer typeId = merchantDao.getDictionaryTypeIdByName("审核组");
+        Integer preId = getAuditDictionaryId();
+        Map<String, String> statusMap = Collections.emptyMap();
 
-        if (typeId != null && merchant.getStatus() != null) {
-            String statusName = merchantDao.getDictionaryName(typeId, merchant.getStatus());
-            if (statusName != null) {
-                merchantDTO.setStatusName(statusName);
-            } else {
-                merchantDTO.setStatusName("未知状态(" + merchant.getStatus() + ")");
-            }
+        if (preId != null) {
+            // 2. 【查询 1 次】获取该 preId 下的所有状态键值和名称
+            List<Map<String, String>> statusList = merchantDao.getAllStatusNamesByPreId(preId);
+
+            // 3. 转换为 Map
+            statusMap = statusList.stream()
+                    .collect(Collectors.toMap(
+                            item -> String.valueOf(item.get("dkey")),
+                            item -> String.valueOf(item.get("dictionaryName"))
+                    ));
+        }
+
+        // 【修正】：声明并赋值 statusKey
+        String statusKey = merchant.getStatus();
+
+        if (statusMap.containsKey(statusKey)) {
+            merchantDTO.setStatusName(statusMap.get(statusKey));
         } else {
-            merchantDTO.setStatusName("无状态信息");
+            merchantDTO.setStatusName("未知状态(" + statusKey + ")");
         }
 
         if(merchant.getPartnerId() != null){
