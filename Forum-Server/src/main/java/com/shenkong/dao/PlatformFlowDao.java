@@ -28,4 +28,5 @@ public interface PlatformFlowDao {
      * @return 当日成交总金额
      */
     BigDecimal getDealAmountDaily(@Param("date") String date);
+
 }

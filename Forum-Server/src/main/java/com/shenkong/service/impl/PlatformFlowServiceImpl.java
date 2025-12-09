@@ -34,16 +34,14 @@ public class PlatformFlowServiceImpl implements PlatformFlowService {
     }
 
     /**
-     * 获取指定日期平台总流水
+     * 获取指定日期平台总成交金额
      * @param date 日期字符串 (YYYY-MM-DD)
-     * @return 当日总流水
+     * @return 当日总成交金额
      */
     @Override
-    public BigDecimal getTotalFlowAmountDaily(String date) {
+    public BigDecimal getDealAmountDaily(String date) {
         return platformFlowDao.getDealAmountDaily(date);
     }
-
-
 
 
 }
