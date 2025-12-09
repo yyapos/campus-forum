@@ -37,4 +37,8 @@ public class Activitydetails {
      * 加入时间
      */
     private LocalDateTime joinTime;
+
+    private String joinName;
+
+    private String tel;
 }

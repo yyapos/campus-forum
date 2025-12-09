@@ -12,6 +12,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 
@@ -38,6 +39,9 @@ public class Notice {
      * 图片
      */
     private String picture;
+
+    @TableField(exist = false)
+    private MultipartFile img;
 
     /**
      * 是否显示(0否1是)

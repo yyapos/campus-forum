@@ -51,6 +51,10 @@ public class UploadUtil {
         return accessPath+fileName;
     }
 
+    public String getDefaultAvatar() {
+        return this.defaultAvatar;
+    }
+
 
 }
 

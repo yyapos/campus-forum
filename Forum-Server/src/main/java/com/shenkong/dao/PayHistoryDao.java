@@ -23,4 +23,7 @@ public interface PayHistoryDao  extends BaseMapper<PayHistory> {
     List<PayHistory> payhistoryList(Integer pageNum, Integer pageSize);
 
     int addPayHistory(PayHistory payHistory);
+
+    @Select("select paymentAccount from t_pay where payId = #{id}")
+    String selectNameById(Integer id);
 }

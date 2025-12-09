@@ -1,0 +1,23 @@
+package com.shenkong.service;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Post;
+import com.shenkong.util.Result;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+/**
+ * @Author: shenkong_wang
+ * @Description: TODO
+ * @Date: 2025/12/8  16:49
+ * @Version: 1.0
+ */
+@Service
+public interface PostService {
+    Result<IPage<Post>> showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime);
+
+    Result<Integer> deletePost(Integer id);
+
+    Post getById(Integer id);
+}

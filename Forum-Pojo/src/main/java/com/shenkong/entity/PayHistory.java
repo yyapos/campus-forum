@@ -40,4 +40,7 @@ public class PayHistory {
 
     private String tel;
 
+    @TableField(exist = false)
+    private String paymentAccount;
+
 }

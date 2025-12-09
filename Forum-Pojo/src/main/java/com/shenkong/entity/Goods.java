@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 
@@ -37,10 +38,15 @@ public class Goods {
      */
     private String goodsPicture;
 
+    @TableField(exist = false)
+    private MultipartFile img;
+
     /**
      * 单价
      */
     private BigDecimal price;
+
+    private Integer getMoneyType;
 
     /**
      * 服务商家收益
@@ -67,6 +73,10 @@ public class Goods {
      */
     private String model;
 
+    private BigDecimal rate;
+
+    
+
     /**
      * 卖点
      */
@@ -86,8 +96,10 @@ public class Goods {
      * 是否删除(0否1是)
      */
     private String delflag;
-    /**
-     * 是否通过(0否1是)
-     */
-    private String isAccess;
+
+    private Integer sort;
+
+
+
+    private Integer modelTypeId;
 }
