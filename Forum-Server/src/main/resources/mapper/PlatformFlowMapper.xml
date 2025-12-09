@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.PlatformFlowDao">
+
+    <select id="getTotalPaymentAmountDaily" resultType="java.math.BigDecimal">
+        SELECT
+            -- 步骤1: 求和当日的打款金额
+            SUM(CAST(payMoney AS DECIMAL(10, 2)))
+        FROM
+            t_payhistory
+        WHERE
+                            -- 步骤2: 过滤指定的日期
+            DATE(payTime) = #{date}
+    </select>
+
+    <select id="getWithdrawalAmountDaily" resultType="java.math.BigDecimal">
+        SELECT
+            -- 对合并后的所有提现金额求和
+            COALESCE(SUM(t.apply_amount), 0)
+        FROM (
+                 -- 1. 查询服务人员提现 (t_getmoney)
+                 SELECT
+                     applyMoney AS apply_amount
+                 FROM
+                     t_getmoney
+                 WHERE
+                     DATE(withdrawalDate) = #{date}
+            AND status = '2'  -- 状态 2: 提现成功/审核通过
+
+        UNION ALL
+
+        -- 2. 查询骑手提现 (t_rider_apply)
+        SELECT
+            applyMoney AS apply_amount
+        FROM
+            t_rider_apply
+        WHERE
+        -- 使用新的 withdrawalDate 字段进行日期过滤
+            DATE(withdrawalDate) = #{date}
+          AND applyStatus = '2' -- 状态 2: 提现成功/审核通过
+
+            ) t
+    </select>
+
+    <select id="getDealAmountDaily" resultType="java.math.BigDecimal">
+        SELECT
+            COALESCE(SUM(paymentAmount), 0)
+        FROM
+            t_order
+        WHERE
+            -- 订单状态不为 '1' (待付款)
+            orderStatus != '1'
+        AND DATE(orderTime) = #{date}
+            -- 确保不是删除的记录
+          AND delflag = '0'
+    </select>
+
+</mapper>

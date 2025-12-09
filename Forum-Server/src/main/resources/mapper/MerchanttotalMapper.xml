@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.MerchanttotalDao">
+
+    <sql id="allMonthsFrom2025">
+        WITH RECURSIVE year_cte AS (
+            SELECT
+                2025 AS year_num,
+            YEAR(NOW()) AS current_year  UNION ALL
+        SELECT
+            year_num + 1,
+            current_year  FROM year_cte
+        WHERE year_num &lt; current_year  ),
+        month_cte AS (
+        SELECT 1 AS month_num
+        UNION ALL SELECT 2
+        UNION ALL SELECT 3
+        UNION ALL SELECT 4
+        UNION ALL SELECT 5
+        UNION ALL SELECT 6
+        UNION ALL SELECT 7
+        UNION ALL SELECT 8
+        UNION ALL SELECT 9
+        UNION ALL SELECT 10
+        UNION ALL SELECT 11
+        UNION ALL SELECT 12
+        )
+        SELECT
+            CONCAT(y.year_num, '-', LPAD(m.month_num, 2, '0')) AS month
+        FROM year_cte y
+            CROSS JOIN month_cte m
+        ORDER BY y.year_num, m.month_num
+    </sql>
+
+    <select id="selectDayDetailList" resultType="com.shenkong.dto.MerchantdailytotalDTO">
+        SELECT
+            order_day.stat_date AS statdate,
+            m.merchantid AS merchantid,
+            m.merchantname AS merchantname,
+            COALESCE(order_day.deal_amount, 0) AS dealamount,
+            COALESCE(order_day.order_count, 0) AS ordercount,
+            COALESCE(pay_day.pay_amount, 0) AS paymentamount,
+            COALESCE(order_day.deal_amount, 0) AS flowamount
+        FROM t_merchant m
+                 LEFT JOIN (
+            SELECT
+                DATE(ordertime) AS stat_date,
+             merchantid,
+             SUM(paymentamount) AS deal_amount,
+             COUNT(orderid) AS order_count
+            FROM t_order
+        WHERE DATE_FORMAT(ordertime, '%Y-%m') = #{param.month}
+          AND delflag = '0'
+          AND merchantid = #{param.merchantId}
+        GROUP BY DATE(ordertime), merchantid
+            ) order_day ON m.merchantid = order_day.merchantid
+            LEFT JOIN (
+            SELECT
+            DATE(paytime) AS pay_date,
+            receivingaccount,
+            SUM(CAST(paymoney AS DECIMAL(10,2))) AS pay_amount
+            FROM t_payhistory
+            WHERE DATE_FORMAT(paytime, '%Y-%m') = #{param.month}
+            GROUP BY DATE(paytime), receivingaccount
+            ) pay_day ON m.paymentaccount = pay_day.receivingaccount AND order_day.stat_date = pay_day.pay_date
+        WHERE m.merchantid = #{param.merchantId}
+          AND m.status = 2
+          AND m.delflag = 0
+          AND order_day.stat_date IS NOT NULL
+        ORDER BY order_day.stat_date ASC
+            LIMIT #{param.offset}, #{param.pageSize}
+    </select>
+
+    <select id="selectDayDetailCount" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT DATE(ordertime))
+        FROM t_order
+        WHERE DATE_FORMAT(ordertime, '%Y-%m') = #{param.month}
+          AND delflag = '0'
+          AND merchantid = #{param.merchantId}
+          AND EXISTS (SELECT 1 FROM t_merchant WHERE merchantid = #{param.merchantId} AND status=2 AND delflag=0)
+    </select>
+
+    <select id="selectMonthTotalList" resultType="com.shenkong.dto.MerchantMonthiltotalDTO">
+        SELECT
+        m.merchantid AS merchantid,
+        m.merchantname AS merchantname,
+        ml.month AS month,
+        COALESCE(om.deal_amount, 0) AS dealamount,
+        COALESCE(om.order_count, 0) AS ordercount,
+        COALESCE(pm.pay_amount, 0) AS paymentamount,
+        COALESCE(om.deal_amount, 0) AS flowamount
+        FROM t_merchant m
+        CROSS JOIN (
+        <include refid="allMonthsFrom2025"/>
+        ) ml
+        LEFT JOIN (
+        SELECT
+        merchantid,
+        DATE_FORMAT(ordertime, '%Y-%m') AS month,
+        SUM(paymentamount) AS deal_amount,
+        COUNT(orderid) AS order_count
+        FROM t_order
+        WHERE delflag = '0'
+        <if test="param.month != null and param.month != ''">
+            AND DATE_FORMAT(ordertime, '%Y-%m') = #{param.month}
+        </if>
+        <if test="param.year != null and param.year != ''">
+            AND DATE_FORMAT(ordertime, '%Y') = #{param.year}
+        </if>
+        GROUP BY merchantid, DATE_FORMAT(ordertime, '%Y-%m')
+        ) om ON m.merchantid = om.merchantid AND ml.month = om.month
+        LEFT JOIN (
+        SELECT
+        receivingaccount,
+        DATE_FORMAT(paytime, '%Y-%m') AS month,
+        SUM(CAST(paymoney AS DECIMAL(10,2))) AS pay_amount
+        FROM t_payhistory
+        <if test="param.month != null and param.month != ''">
+            WHERE DATE_FORMAT(paytime, '%Y-%m') = #{param.month}
+        </if>
+        <if test="param.year != null and param.year != ''">
+            AND DATE_FORMAT(paytime, '%Y') = #{param.year}
+        </if>
+        GROUP BY receivingaccount, DATE_FORMAT(paytime, '%Y-%m')
+        ) pm ON m.paymentaccount = pm.receivingaccount AND ml.month = pm.month
+        WHERE m.status = 2
+        AND m.delflag = 0
+        <if test="param.merchantId != null and param.merchantId != ''">
+            AND m.merchantid = #{param.merchantId}
+        </if>
+        <if test="param.merchantName != null and param.merchantName != ''">
+            AND m.merchantname LIKE CONCAT('%', #{param.merchantName}, '%')
+        </if>
+        <if test="param.month != null and param.month != ''">
+            AND ml.month = #{param.month}
+        </if>
+        <if test="param.year != null and param.year != ''">
+            AND LEFT(ml.month, 4) = #{param.year}
+        </if>
+        ORDER BY m.merchantid ASC, ml.month ASC
+        LIMIT #{param.offset}, #{param.pageSize}
+    </select>
+
+    <select id="selectMonthTotalCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_merchant m
+        CROSS JOIN (
+        <include refid="allMonthsFrom2025"/>
+        ) ml
+        WHERE m.status = 2
+        AND m.delflag = 0
+        <if test="param.merchantId != null and param.merchantId != ''">
+            AND m.merchantid = #{param.merchantId}
+        </if>
+        <if test="param.merchantName != null and param.merchantName != ''">
+            AND m.merchantname LIKE CONCAT('%', #{param.merchantName}, '%')
+        </if>
+        <if test="param.month != null and param.month != ''">
+            AND ml.month = #{param.month}
+        </if>
+        <if test="param.year != null and param.year != ''">
+            AND LEFT(ml.month, 4) = #{param.year}
+        </if>
+    </select>
+
+    <select id="selectYearTotalList" resultType="com.shenkong.dto.MerchantYeartotalDTO">
+        SELECT
+        m.merchantid AS merchantid,
+        m.merchantname AS merchantname,
+        #{param.year} AS year,
+        COALESCE(order_year.deal_amount, 0) AS dealamount,
+        COALESCE(order_year.order_count, 0) AS ordercount,
+        COALESCE(pay_year.pay_amount, 0) AS paymentamount,
+        COALESCE(order_year.deal_amount, 0) AS flowamount
+        FROM t_merchant m
+        LEFT JOIN (
+        SELECT
+        merchantid,
+        DATE_FORMAT(ordertime, '%Y') AS year,
+        SUM(paymentamount) AS deal_amount,
+        COUNT(orderid) AS order_count
+        FROM t_order
+        WHERE DATE_FORMAT(ordertime, '%Y') = #{param.year}
+        AND delflag = '0'
+        GROUP BY merchantid, DATE_FORMAT(ordertime, '%Y')
+        ) order_year ON m.merchantid = order_year.merchantid AND order_year.year = #{param.year}
+        LEFT JOIN (
+        SELECT
+        receivingaccount,
+        DATE_FORMAT(paytime, '%Y') AS year,
+        SUM(CAST(paymoney AS DECIMAL(10,2))) AS pay_amount
+        FROM t_payhistory
+        WHERE DATE_FORMAT(paytime, '%Y') = #{param.year}
+        GROUP BY receivingaccount, DATE_FORMAT(paytime, '%Y')
+        ) pay_year ON m.paymentaccount = pay_year.receivingaccount AND pay_year.year = #{param.year}
+        WHERE m.status = 2
+        AND m.delflag = 0
+        <if test="param.merchantId != null and param.merchantId != ''">
+            AND m.merchantid = #{param.merchantId}
+        </if>
+        <if test="param.merchantName != null and param.merchantName != ''">
+            AND m.merchantname LIKE CONCAT('%', #{param.merchantName}, '%')
+        </if>
+        ORDER BY m.merchantid ASC
+        LIMIT #{param.offset}, #{param.pageSize}
+    </select>
+
+    <select id="selectYearTotalCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_merchant m
+        WHERE m.status = 2
+        AND m.delflag = 0
+        <if test="param.merchantId != null and param.merchantId != ''">
+            AND m.merchantid = #{param.merchantId}
+        </if>
+        <if test="param.merchantName != null and param.merchantName != ''">
+            AND m.merchantname LIKE CONCAT('%', #{param.merchantName}, '%')
+        </if>
+    </select>
+
+    <select id="checkMerchantValid" resultType="java.lang.Boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM t_merchant
+            WHERE merchantid = #{merchantId}
+              AND status = 2
+              AND delflag = 0
+        )
+    </select>
+</mapper>
