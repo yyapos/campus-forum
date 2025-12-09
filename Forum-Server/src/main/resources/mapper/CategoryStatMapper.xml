@@ -62,4 +62,80 @@
         LEFT JOIN total_flow tf ON oc.categoryName = tf.categoryName
         GROUP BY oc.categoryName, tm.totalMerchantAmount, tf.totalMonthlyFlow, tf.statTime
     </select>
+    <!--条件查询（时间+品类，动态SQL） -->
+    <select id="selectCategoryStatByCondition" resultType="com.shenkong.dto.CategoryStatDTO">
+        WITH condition_orders AS (
+        SELECT
+        orderId,
+        paymentAmount,
+        merchantProfit,
+        orderTime
+        FROM t_order
+        <!-- 动态单个日期筛选（当天00:00~23:59） -->
+        <where>
+            <if test="condition.statDateStart != null and condition.statDateEnd != null">
+                AND orderTime BETWEEN #{condition.statDateStart} AND #{condition.statDateEnd}
+            </if>
+        </where>
+        ),
+        condition_category AS (
+        SELECT DISTINCT
+        co.orderId,
+        co.paymentAmount,
+        co.orderTime,
+        gt.goodsTypeName AS categoryName
+        FROM condition_orders co
+        INNER JOIN t_order_item oi ON co.orderId = oi.orderId
+        INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+        INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+        <!-- 动态品类筛选（模糊查询） -->
+        <where>
+            <if test="condition.categoryName != null and condition.categoryName != ''">
+                AND gt.goodsTypeName LIKE CONCAT('%', #{condition.categoryName}, '%')
+            </if>
+        </where>
+        ),
+        condition_merchant AS (
+        SELECT
+        gt.goodsTypeName AS categoryName,
+        SUM(COALESCE(co.merchantProfit, 0) * oi.goodsNum) AS totalMerchantAmount
+        FROM condition_orders co
+        INNER JOIN t_order_item oi ON co.orderId = oi.orderId
+        INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+        INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+        <where>
+            <if test="condition.categoryName != null and condition.categoryName != ''">
+                AND gt.goodsTypeName LIKE CONCAT('%', #{condition.categoryName}, '%')
+            </if>
+        </where>
+        GROUP BY gt.goodsTypeName
+        ),
+        condition_flow AS (
+        SELECT
+        gt.goodsTypeName AS categoryName,
+        SUM(DISTINCT co.paymentAmount) AS totalMonthlyFlow,
+        MAX(co.orderTime) AS statTime
+        FROM condition_orders co
+        INNER JOIN t_order_item oi ON co.orderId = oi.orderId
+        INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+        INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+        <where>
+            <if test="condition.categoryName != null and condition.categoryName != ''">
+                AND gt.goodsTypeName LIKE CONCAT('%', #{condition.categoryName}, '%')
+            </if>
+        </where>
+        GROUP BY gt.goodsTypeName
+        )
+        SELECT
+        cc.categoryName,
+        cf.statTime,
+        SUM(cc.paymentAmount) AS totalDealAmount,
+        COUNT(cc.orderId) AS totalOrderCount,
+        cm.totalMerchantAmount,
+        COALESCE(cf.totalMonthlyFlow, 0) AS totalMonthlyFlow
+        FROM condition_category cc
+        INNER JOIN condition_merchant cm ON cc.categoryName = cm.categoryName
+        LEFT JOIN condition_flow cf ON cc.categoryName = cf.categoryName
+        GROUP BY cc.categoryName, cm.totalMerchantAmount, cf.totalMonthlyFlow, cf.statTime
+    </select>
 </mapper>

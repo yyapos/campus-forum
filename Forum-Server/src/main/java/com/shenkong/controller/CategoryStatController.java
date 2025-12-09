@@ -27,4 +27,10 @@ public class CategoryStatController {
         // 仅这一行代码：调用Service，直接返回结果
         return categoryStatService.getDailyCategoryStat(paramMap);
     }
+    //时间+品类组合查询接口
+    @PostMapping("/queryByCondition")
+    public Result<IPage<CategoryStatDTO>> queryByCondition(@RequestBody Map<String, Object> paramMap) {
+        // 仅调用Service，参数解析/条件拼接全部在Service层
+        return categoryStatService.queryCategoryStatByCondition(paramMap);
+    }
 }
