@@ -3,7 +3,10 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.CategoryStatDao;
+import com.shenkong.dto.AnnualMultiYearFlowDTO;
 import com.shenkong.dto.CategoryStatDTO;
+import com.shenkong.dto.DailyFlowDTO;
+import com.shenkong.dto.MonthlyFlowDTO;
 import com.shenkong.service.CategoryStatService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +16,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Year;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
@@ -151,5 +155,241 @@ public class CategoryStatServiceImpl implements CategoryStatService {
         });
 
         return Result.success(statPage);
+    }
+    // 新增：查询品类某年每日流水（带分页）
+    @Override
+    public Result<IPage<DailyFlowDTO>> queryYearDailyFlow(Map<String, Object> paramMap) {
+        // 1. 解析分页参数（默认值：pageNum=1，pageSize=30）
+        Integer pageNum = 1;
+        if (paramMap.get("pageNum") != null) {
+            try {
+                pageNum = Integer.parseInt(paramMap.get("pageNum").toString().trim());
+                pageNum = pageNum < 1 ? 1 : pageNum;
+            } catch (NumberFormatException e) {
+                return Result.error("页码必须为正整数");
+            }
+        }
+
+        Integer pageSize = 30; // 每页默认30条（约1个月数据）
+        if (paramMap.get("pageSize") != null) {
+            try {
+                pageSize = Integer.parseInt(paramMap.get("pageSize").toString().trim());
+                pageSize = (pageSize < 1 || pageSize > 100) ? 30 : pageSize; // 限制1~100
+            } catch (NumberFormatException e) {
+                return Result.error("页大小必须为正整数（1~100）");
+            }
+        }
+
+        // 2. 解析核心参数（品类名称+年份，必选）
+        String categoryName = paramMap.get("categoryName") != null ? paramMap.get("categoryName").toString().trim() : null;
+        if (!StringUtils.hasText(categoryName)) {
+            return Result.error("品类名称不能为空");
+        }
+
+        Integer year = null;
+        if (paramMap.get("year") != null) {
+            try {
+                year = Integer.parseInt(paramMap.get("year").toString().trim());
+                if (year < 1900 || year > 2100) {
+                    return Result.error("年份格式错误！请输入1900~2100之间的年份");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("年份格式错误！请输入数字（如2025）");
+            }
+        } else {
+            return Result.error("年份不能为空");
+        }
+
+        // 3. 计算全年总天数（平年365，闰年366），用于分页总条数
+        int totalDays = Year.of(year).isLeap() ? 366 : 365;
+
+        // 4. 封装查询条件
+        Map<String, Object> queryCondition = new HashMap<>();
+        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("year", year);
+        queryCondition.put("offset", (pageNum - 1) * pageSize); // 分页偏移量
+        queryCondition.put("limit", pageSize); // 每页条数
+
+        // 5. 分页查询
+        IPage<DailyFlowDTO> page = new Page<>(pageNum, pageSize);
+        page.setTotal(totalDays); // 手动设置总条数（全年天数）
+        try {
+            page.setRecords(categoryStatDao.selectYearDailyFlow(queryCondition));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("年度每日流水查询失败：" + e.getMessage());
+        }
+
+        // 6. 补充操作时间
+        LocalDateTime operateTime = LocalDateTime.now();
+        page.getRecords().forEach(dto -> dto.setOperateTime(operateTime));
+
+        return Result.success(page);
+    }
+    // 查询品类某年12个月流水（带分页）
+    @Override
+    public Result<IPage<MonthlyFlowDTO>> queryYearMonthlyFlow(Map<String, Object> paramMap) {
+        // 1. 解析分页参数（默认：pageNum=1，pageSize=6）
+        Integer pageNum = 1;
+        if (paramMap.get("pageNum") != null) {
+            try {
+                pageNum = Integer.parseInt(paramMap.get("pageNum").toString().trim());
+                pageNum = pageNum < 1 ? 1 : pageNum;
+            } catch (NumberFormatException e) {
+                return Result.error("页码必须为正整数");
+            }
+        }
+
+        Integer pageSize = 6; // 每页默认6条（12个月分2页）
+        if (paramMap.get("pageSize") != null) {
+            try {
+                pageSize = Integer.parseInt(paramMap.get("pageSize").toString().trim());
+                pageSize = (pageSize < 1 || pageSize > 12) ? 6 : pageSize; // 最大12条（全量）
+            } catch (NumberFormatException e) {
+                return Result.error("页大小必须为正整数（1~12）");
+            }
+        }
+
+        // 2. 解析核心参数（品类名称+年份，必选）
+        String categoryName = paramMap.get("categoryName") != null ? paramMap.get("categoryName").toString().trim() : null;
+        if (!StringUtils.hasText(categoryName)) {
+            return Result.error("品类名称不能为空");
+        }
+
+        Integer year = null;
+        if (paramMap.get("year") != null) {
+            try {
+                year = Integer.parseInt(paramMap.get("year").toString().trim());
+                if (year < 1900 || year > 2100) {
+                    return Result.error("年份格式错误！请输入1900~2100之间的年份");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("年份格式错误！请输入数字（如2025）");
+            }
+        } else {
+            return Result.error("年份不能为空");
+        }
+
+        // 3. 固定总条数（12个月），计算分页偏移量
+        int totalMonths = 12;
+        int offset = (pageNum - 1) * pageSize;
+
+        // 4. 封装查询条件
+        Map<String, Object> queryCondition = new HashMap<>();
+        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("year", year);
+        queryCondition.put("offset", offset);
+        queryCondition.put("limit", pageSize);
+
+        // 5. 分页查询
+        IPage<MonthlyFlowDTO> page = new Page<>(pageNum, pageSize);
+        page.setTotal(totalMonths); // 固定总条数12
+        try {
+            List<MonthlyFlowDTO> records = categoryStatDao.selectYearMonthlyFlow(queryCondition);
+            page.setRecords(records);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("年度月度流水查询失败：" + e.getMessage());
+        }
+
+        // 6. 补充操作时间
+        LocalDateTime operateTime = LocalDateTime.now();
+        final LocalDateTime finalOperateTime = operateTime;
+        page.getRecords().forEach(dto -> dto.setOperateTime(finalOperateTime));
+
+        return Result.success(page);
+    }
+    // 查询品类某几年流水（带分页）
+    @Override
+    public Result<IPage<AnnualMultiYearFlowDTO>> queryMultiYearFlow(Map<String, Object> paramMap) {
+        // 1. 解析分页参数（默认：pageNum=1，pageSize=5）
+        Integer pageNum = 1;
+        if (paramMap.get("pageNum") != null) {
+            try {
+                pageNum = Integer.parseInt(paramMap.get("pageNum").toString().trim());
+                pageNum = pageNum < 1 ? 1 : pageNum;
+            } catch (NumberFormatException e) {
+                return Result.error("页码必须为正整数");
+            }
+        }
+
+        Integer pageSize = 5; // 每页默认5条
+        if (paramMap.get("pageSize") != null) {
+            try {
+                pageSize = Integer.parseInt(paramMap.get("pageSize").toString().trim());
+                pageSize = (pageSize < 1 || pageSize > 20) ? 5 : pageSize; // 最大20条
+            } catch (NumberFormatException e) {
+                return Result.error("页大小必须为正整数（1~20）");
+            }
+        }
+
+        // 2. 解析核心参数（品类名称+起始年份+结束年份，必选）
+        String categoryName = paramMap.get("categoryName") != null ? paramMap.get("categoryName").toString().trim() : null;
+        if (!StringUtils.hasText(categoryName)) {
+            return Result.error("品类名称不能为空");
+        }
+
+        Integer startYear = null;
+        if (paramMap.get("startYear") != null) {
+            try {
+                startYear = Integer.parseInt(paramMap.get("startYear").toString().trim());
+                if (startYear < 1900 || startYear > 2100) {
+                    return Result.error("起始年份格式错误！请输入1900~2100之间的年份");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("起始年份格式错误！请输入数字（如2023）");
+            }
+        } else {
+            return Result.error("起始年份不能为空");
+        }
+
+        Integer endYear = null;
+        if (paramMap.get("endYear") != null) {
+            try {
+                endYear = Integer.parseInt(paramMap.get("endYear").toString().trim());
+                if (endYear < 1900 || endYear > 2100) {
+                    return Result.error("结束年份格式错误！请输入1900~2100之间的年份");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("结束年份格式错误！请输入数字（如2025）");
+            }
+        } else {
+            return Result.error("结束年份不能为空");
+        }
+
+        // 校验年份范围
+        if (startYear > endYear) {
+            return Result.error("起始年份不能大于结束年份");
+        }
+
+        // 3. 计算总年份数，用于分页总条数
+        int totalYears = endYear - startYear + 1;
+        int offset = (pageNum - 1) * pageSize;
+
+        // 4. 封装查询条件
+        Map<String, Object> queryCondition = new HashMap<>();
+        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("startYear", startYear);
+        queryCondition.put("endYear", endYear);
+        queryCondition.put("offset", offset);
+        queryCondition.put("limit", pageSize);
+
+        // 5. 分页查询
+        IPage<AnnualMultiYearFlowDTO> page = new Page<>(pageNum, pageSize);
+        page.setTotal(totalYears); // 总条数=结束年份-起始年份+1
+        try {
+            List<AnnualMultiYearFlowDTO> records = categoryStatDao.selectMultiYearFlow(queryCondition);
+            page.setRecords(records);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("多年度流水查询失败：" + e.getMessage());
+        }
+
+        // 6. 补充操作时间（解决Lambda final问题）
+        LocalDateTime operateTime = LocalDateTime.now();
+        final LocalDateTime finalOperateTime = operateTime;
+        page.getRecords().forEach(dto -> dto.setOperateTime(finalOperateTime));
+
+        return Result.success(page);
     }
 }

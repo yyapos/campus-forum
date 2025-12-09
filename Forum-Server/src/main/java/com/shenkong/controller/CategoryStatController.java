@@ -1,7 +1,10 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.AnnualMultiYearFlowDTO;
 import com.shenkong.dto.CategoryStatDTO;
+import com.shenkong.dto.DailyFlowDTO;
+import com.shenkong.dto.MonthlyFlowDTO;
 import com.shenkong.service.CategoryStatService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,5 +35,20 @@ public class CategoryStatController {
     public Result<IPage<CategoryStatDTO>> queryByCondition(@RequestBody Map<String, Object> paramMap) {
         // 仅调用Service，参数解析/条件拼接全部在Service层
         return categoryStatService.queryCategoryStatByCondition(paramMap);
+    }
+    //查询某个品类某年每月每日的流水
+    @PostMapping("/queryYearDailyFlow")
+    public Result<IPage<DailyFlowDTO>> queryYearDailyFlow(@RequestBody Map<String, Object> paramMap) {
+        return categoryStatService.queryYearDailyFlow(paramMap);
+    }
+    //查询品类某年12个月流水（带分页，无数据补0）
+    @PostMapping("/queryYearMonthlyFlow")
+    public Result<IPage<MonthlyFlowDTO>> queryYearMonthlyFlow(@RequestBody Map<String, Object> paramMap) {
+        return categoryStatService.queryYearMonthlyFlow(paramMap);
+    }
+    //查询品类某几年流水（带分页，无数据补0）
+    @PostMapping("/queryMultiYearFlow")
+    public Result<IPage<AnnualMultiYearFlowDTO>> queryMultiYearFlow(@RequestBody Map<String, Object> paramMap) {
+        return categoryStatService.queryMultiYearFlow(paramMap);
     }
 }
