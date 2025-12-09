@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.CategoryStatDao">
+
+    <select id="selectAllCategoryStat" resultType="com.shenkong.dto.CategoryStatDTO">
+        <!-- 1. 全量订单（含orderTime） -->
+        WITH all_orders AS (
+        SELECT
+        orderId,
+        paymentAmount,
+        merchantProfit,
+        orderTime  <!-- 新增：订单时间 -->
+        FROM t_order
+        ),
+        <!-- 2. 关联订单-商品-品类（去重） -->
+        order_category AS (
+        SELECT DISTINCT
+        ao.orderId,
+        ao.paymentAmount,
+        ao.orderTime, <!-- 关联订单时间 -->
+        gt.goodsTypeName AS categoryName
+        FROM all_orders ao
+        INNER JOIN t_order_item oi ON ao.orderId = oi.orderId
+        INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+        INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+        ),
+        <!-- 3. 统计总打款金额 -->
+        total_merchant AS (
+        SELECT
+        gt.goodsTypeName AS categoryName,
+        SUM(COALESCE(ao.merchantProfit, 0) * oi.goodsNum) AS totalMerchantAmount
+        FROM all_orders ao
+        INNER JOIN t_order_item oi ON ao.orderId = oi.orderId
+        INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+        INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+        GROUP BY gt.goodsTypeName
+        ),
+        <!-- 4. 统计总流水 + 各品类订单的最晚时间（作为statTime） -->
+        total_flow AS (
+        SELECT
+        gt.goodsTypeName AS categoryName,
+        SUM(DISTINCT ao.paymentAmount) AS totalMonthlyFlow,
+        MAX(ao.orderTime) AS statTime <!-- 新增：该品类最晚订单时间 -->
+        FROM all_orders ao
+        INNER JOIN t_order_item oi ON ao.orderId = oi.orderId
+        INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+        INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+        GROUP BY gt.goodsTypeName
+        )
+        <!-- 5. 合并全量统计结果（statTime取自total_flow） -->
+        SELECT
+        oc.categoryName,
+        tf.statTime, <!-- 新增：返回各品类的最晚订单时间 -->
+        SUM(oc.paymentAmount) AS totalDealAmount,
+        COUNT(oc.orderId) AS totalOrderCount,
+        tm.totalMerchantAmount,
+        COALESCE(tf.totalMonthlyFlow, 0) AS totalMonthlyFlow
+        FROM order_category oc
+        INNER JOIN total_merchant tm ON oc.categoryName = tm.categoryName
+        LEFT JOIN total_flow tf ON oc.categoryName = tf.categoryName
+        GROUP BY oc.categoryName, tm.totalMerchantAmount, tf.totalMonthlyFlow, tf.statTime
+    </select>
+</mapper>

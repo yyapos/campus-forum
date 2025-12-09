@@ -1,0 +1,30 @@
+package com.shenkong.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.CategoryStatDTO;
+import com.shenkong.service.CategoryStatService;
+import com.shenkong.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/categoryStat")
+public class CategoryStatController {
+
+    @Autowired
+    private CategoryStatService categoryStatService;
+
+    /**
+     * 查询指定日期的品类统计数据
+     * @param
+     * @return 各品类的统计结果
+     */
+    @RequestMapping("/getDailyStat")
+    public Result<IPage<CategoryStatDTO>> getDailyStat(@RequestBody Map<String, Object> paramMap) {
+        // 仅这一行代码：调用Service，直接返回结果
+        return categoryStatService.getDailyCategoryStat(paramMap);
+    }
+}

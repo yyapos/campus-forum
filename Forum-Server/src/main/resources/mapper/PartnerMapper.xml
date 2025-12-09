@@ -10,7 +10,6 @@
             p.tel,
             p.email,
             p.isPre,
-            -- 核心修改：直接返回数据库中的完整路径，不再CONCAT拼接
             p.referralCode,
             p.paymentAccount,
             MAX(d.dictionaryName) AS auditStatus,
@@ -20,12 +19,13 @@
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
-                               AND d.dictionaryTypeId = (
-                                   SELECT tdt.dictionaryTypeId
-                                   FROM t_dictionary_type tdt
-                                   WHERE tdt.dictionaryTypeName = '审核组'
-                                     AND tdt.delflag = '0'
+                               AND d.perId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
                                )
+                               AND d.delflag = '0'
                  LEFT JOIN t_partner p2
                            ON p.preId = p2.partnerId
                                AND p2.delflag = '0'
@@ -45,7 +45,6 @@
         p.tel,
         p.email,
         p.isPre,
-        -- 核心修改：直接返回数据库中的完整路径
         p.referralCode,
         p.paymentAccount,
         MAX(d.dictionaryName) AS auditStatus,
@@ -55,12 +54,13 @@
         FROM t_partner p
         LEFT JOIN t_dictionary d
         ON p.status = d.dkey
-        AND d.dictionaryTypeId = (
-        SELECT tdt.dictionaryTypeId
-        FROM t_dictionary_type tdt
-        WHERE tdt.dictionaryTypeName = '审核组'
-        AND tdt.delflag = '0'
+        AND d.perId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
         )
+        AND d.delflag = '0'
         LEFT JOIN t_partner p2
         ON p.preId = p2.partnerId
         AND p2.delflag = '0'
@@ -81,7 +81,7 @@
         ORDER BY p.partnerId DESC
     </select>
 
-    <!--查询审核通过的合伙人 -->
+    <!-- 查询审核通过的合伙人 -->
     <select id="selectPassedPartners" resultType="com.shenkong.dto.PartnerDTO">
         SELECT
             p.partnerId,
@@ -90,7 +90,6 @@
             p.tel,
             p.email,
             p.isPre,
-            -- 核心修改：直接返回数据库中的完整路径
             p.referralCode,
             p.paymentAccount,
             MAX(d.dictionaryName) AS auditStatus,
@@ -100,12 +99,13 @@
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
-                               AND d.dictionaryTypeId = (
-                                   SELECT tdt.dictionaryTypeId
-                                   FROM t_dictionary_type tdt
-                                   WHERE tdt.dictionaryTypeName = '审核组'
-                                     AND tdt.delflag = '0'
+                               AND d.perId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
                                )
+                               AND d.delflag = '0'
                  LEFT JOIN t_partner p2
                            ON p.preId = p2.partnerId
                                AND p2.delflag = '0'
@@ -163,11 +163,11 @@
     <select id="selectValidAuditStatusKeys" resultType="java.lang.String">
         SELECT d.dkey
         FROM t_dictionary d
-        WHERE d.dictionaryTypeId = (
-            SELECT tdt.dictionaryTypeId
-            FROM t_dictionary_type tdt
-            WHERE tdt.dictionaryTypeName = '审核组'
-              AND tdt.delflag = '0'
+        WHERE d.perId = (
+            SELECT dictionaryId
+            FROM t_dictionary
+            WHERE dictionaryName = '审核组'
+              AND delflag = '0'
         )
           AND d.delflag = '0'
     </select>
