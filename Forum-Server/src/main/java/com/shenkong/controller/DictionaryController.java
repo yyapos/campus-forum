@@ -51,4 +51,10 @@ public class DictionaryController {
         Result<Integer> result = this.dictionaryService.updateStatus(dictionary);
         return result;
     }
+
+    @RequestMapping("/selectHigh")
+    public Result<List<Dictionary>> selectHigh(){
+        Result<List<Dictionary>> listResult = this.dictionaryService.selectHigh();
+        return listResult;
+    }
 }

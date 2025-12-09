@@ -59,6 +59,7 @@ public class DictionaryServiceImpl implements DictionaryService {
         if (dictionaryDTO.getStatus() != null&&!dictionaryDTO.getStatus().equals("")) {
             queryWrapper.eq(Dictionary::getStatus, dictionaryDTO.getStatus());
         }
+        queryWrapper.eq(Dictionary::getDelflag,"0");
 
         Page<Dictionary> parentPage = dictionaryDao.selectPage(page, queryWrapper);
         List<Dictionary> parentList = parentPage.getRecords();
@@ -94,6 +95,12 @@ public class DictionaryServiceImpl implements DictionaryService {
                 .eq(Dictionary::getDictionaryId,dictionary.getDictionaryId());
         int update = this.dictionaryDao.update(lambdaUpdateWrapper);
         return Result.success(update);
+    }
+
+    @Override
+    public Result<List<Dictionary>> selectHigh() {
+        List<Dictionary> dictionaries = this.dictionaryDao.selectHigh();
+        return Result.success(dictionaries);
     }
 
 }

@@ -30,4 +30,5 @@ public interface DictionaryService{
 
     Result<Integer> updateStatus(Dictionary dictionary);
 
+    Result<List<Dictionary>> selectHigh();
 }
