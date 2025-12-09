@@ -10,9 +10,11 @@ import java.time.LocalDateTime;
 public class RiderOrder {
     // 骑手订单Id
     private Integer riderOrderId;
+    // 骑手ID
+    private Integer riderId;
     // 骑手姓名
     private String riderName;
-    // 订单信息（对应截图的“订单信息”）
+    // 订单信息
     private String serviceName;
     // 订单编号
     private String riderOrderNum;

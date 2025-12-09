@@ -28,6 +28,12 @@ public class PartnerServiceImpl implements PartnerService {
 
     @Autowired
     private PartnerDao partnerDao;
+    // 前端访问二维码的虚拟路径前缀（对应yml的access-path: /images/partners）
+    private static final String QR_ACCESS_PREFIX = "/images/partners/";
+    // 二维码本地存储路径（对应yml的base-path: D:/images/campus/）
+    private static final String QR_LOCAL_PATH = "D:/images/campus";
+    // 二维码文件名前缀
+    private static final String QR_CODE_PREFIX = "partner_";
     /**
      * 工具方法：将逗号分隔的校区名称字符串（如"北京海淀校区,北京朝阳校区"）解析为ID列表（校验有效性）
      */
@@ -46,31 +52,31 @@ public class PartnerServiceImpl implements PartnerService {
             }
         }
     }
-
-    // 本地存储路径（与虚拟路径配置一致）
-    private static final String LOCAL_SAVE_PATH = "D:/images/campus";
     // 二维码文件名前缀（避免重复）
-    private static final String QR_CODE_PREFIX = "partner_";
     private void convertSchoolIdsStrToArr(List<PartnerDTO> partnerDTOList) {
-        // 空列表直接返回，避免空指针
         if (CollectionUtils.isEmpty(partnerDTOList)) {
             return;
         }
-        // 遍历每个DTO，将 "1,2,3" 转为 List<Integer>
         for (PartnerDTO dto : partnerDTOList) {
+            // 1. 原有逻辑：解析校区ID字符串为List<Integer>
             String schoolIdsStr = dto.getSchoolIdsStr();
             if (StringUtils.hasText(schoolIdsStr)) {
-                // 分割字符串 → 转Integer → 收集为List（兼容Java 8+）
                 List<Integer> schoolIds = Arrays.stream(schoolIdsStr.split(","))
                         .map(Integer::valueOf)
                         .collect(Collectors.toList());
                 dto.setSchoolIds(schoolIds);
             } else {
-                // 无关联校区时，返回空数组（避免null）
                 dto.setSchoolIds(new ArrayList<>());
             }
-            // 清空临时字段，不返回给前端
-            dto.setSchoolIdsStr(null);
+            dto.setSchoolIdsStr(null); // 清空临时字段
+
+            // 2. 调整逻辑：数据库已存完整路径，直接赋值给qrCodeUrl
+            String qrFullPath = dto.getReferralCode(); // 数据库存储的完整虚拟路径
+            if (StringUtils.hasText(qrFullPath)) {
+                dto.setQrCodeUrl(qrFullPath);
+            }
+            // 可选：隐藏原存储字段，仅返回qrCodeUrl给前端
+            // dto.setReferralCode(null);
         }
     }
     /**
@@ -161,47 +167,51 @@ public class PartnerServiceImpl implements PartnerService {
             preId = partnerDTO.getPreId();
         }
 
-        // 3. 校验关联的校区ID（若传入schoolIds）
+        // 3. 校验关联的校区ID
         List<Integer> schoolIds = partnerDTO.getSchoolIds();
         validateSchoolIds(schoolIds);
 
-        // 4. 构建Partner实体，status默认为1（待审核）
+        // 4. 构建Partner实体
         Partner partner = Partner.builder()
                 .partnerName(partnerDTO.getPartnerName())
                 .preId(preId)
                 .tel(partnerDTO.getTel())
                 .email(partnerDTO.getEmail())
                 .paymentAccount(partnerDTO.getPaymentAccount())
-                .status("1")
+                .status("1") // 默认为待审核
                 .delflag("0")
                 .isPre(partnerDTO.getIsPre())
                 .build();
 
-        // 5. 插入合伙人（获取自增ID）
+        // 5. 插入合伙人
         int insertCount = partnerDao.insert(partner);
         if (insertCount <= 0) {
             return Result.error("合伙人新增失败");
         }
         Integer partnerId = partner.getPartnerId();
 
-        // 6. 生成二维码（原有逻辑无修改）
-        String qrContent = String.format("partnerId=%d", partnerId);
+        // 6. 生成二维码文件名 + 完整虚拟路径（核心修改）
         String randomStr = UUID.randomUUID().toString().substring(0, 6);
         String qrFileName = QR_CODE_PREFIX + partnerId + "_" + randomStr + ".png";
+        // 拼接完整虚拟路径（存入数据库的内容）
+        String qrFullVirtualPath = QR_ACCESS_PREFIX + qrFileName;
+
+        // 生成二维码文件到本地路径
+        String qrContent = String.format("partnerId=%d", partnerId);
         try {
-            QrCodeUtil.generateQrCode(qrContent, LOCAL_SAVE_PATH, qrFileName);
+            QrCodeUtil.generateQrCode(qrContent, QR_LOCAL_PATH, qrFileName);
         } catch (WriterException | IOException e) {
             e.printStackTrace();
             throw new RuntimeException("二维码生成失败：" + e.getMessage());
         }
 
-        // 7. 更新二维码路径（原有逻辑无修改）
-        int updateCount = partnerDao.updateReferralCode(partnerId, qrFileName);
+        // 7. 核心修改：将完整虚拟路径存入数据库（而非仅文件名）
+        int updateCount = partnerDao.updateReferralCode(partnerId, qrFullVirtualPath);
         if (updateCount <= 0) {
             throw new RuntimeException("二维码路径更新失败");
         }
 
-        // 8. 批量关联校区（核心新增逻辑）
+        // 8. 批量关联校区
         if (!CollectionUtils.isEmpty(schoolIds)) {
             List<Map<String, Integer>> partnerSchoolMapList = new ArrayList<>();
             for (Integer schoolId : schoolIds) {
@@ -213,11 +223,10 @@ public class PartnerServiceImpl implements PartnerService {
             partnerDao.insertPartnerSchoolBatch(partnerSchoolMapList);
         }
 
-        String qrVirtualPath = "/images/partners/" + qrFileName;
-        return Result.success("合伙人新增成功，二维码路径：" + qrVirtualPath +
+        // 9. 返回完整虚拟路径给前端
+        return Result.success("合伙人新增成功，二维码路径：" + qrFullVirtualPath +
                 (CollectionUtils.isEmpty(schoolIds) ? "" : "，关联校区：" + schoolIds.size() + " 个"));
     }
-
     /**
      * 修改合伙人信息
      * partnerName合伙人姓名

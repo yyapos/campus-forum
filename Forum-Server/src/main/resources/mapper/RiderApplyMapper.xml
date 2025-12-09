@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.RiderApplyDao">
+    <!-- 通用查询字段-->
+    <sql id="applyColumns">
+        ra.riderApplyId,
+        r.riderName,
+        ra.withdrawal,
+        ra.applyMoney,
+        r.address,
+        p.platformName,
+        IFNULL(d.dictionaryName, '未知状态') AS auditStatus
+    </sql>
+
+    <!--查询骑手提现记录-->
+    <select id="selectRiderApplyList" resultType="com.shenkong.vo.RiderApplyVO">
+        SELECT <include refid="applyColumns"/>
+        FROM t_rider_apply ra
+        -- 关联骑手表（取姓名、住址）
+        LEFT JOIN t_rider r ON ra.riderId = r.riderId AND r.delflag = '0'
+        -- 关联平台表（取平台名称）
+        LEFT JOIN t_platform p ON ra.platformId = p.platformId
+        -- 关联字典表（取提现审核状态名称）
+        LEFT JOIN t_dictionary d
+        ON ra.applyStatus = d.dkey
+        AND d.delflag = '0'
+        -- 关联字典类型表
+        inner JOIN t_dictionary_type dt
+        ON d.dictionaryTypeId = dt.dictionaryTypeId
+        AND dt.dictionaryTypeName = '审核组'
+        WHERE
+        r.delflag = '0'
+        -- 倒序排序：最新的提现记录在最上面
+        ORDER BY ra.riderApplyId DESC
+    </select>
+</mapper>

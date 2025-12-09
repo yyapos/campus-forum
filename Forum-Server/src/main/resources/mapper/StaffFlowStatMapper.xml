@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.StaffFlowStatDao">
+    <!-- 分页查询所有服务人员的流水统计 -->
+    <select id="pageQueryStaffFlowStat" resultType="com.shenkong.vo.StaffFlowStatDetailVO">
+        WITH orderMonthStat AS (
+        SELECT
+        serviceStaffId,
+        DATE_FORMAT(orderTime, '%Y-%m') AS statMonth,
+        SUM(paymentAmount) AS dealAmount,
+        COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
+        FROM t_order
+        WHERE serviceStaffId IN (SELECT outUserId FROM t_outuser WHERE outUserTypeId = 2)
+        <!--筛选指定人员ID -->
+        <if test="dto.serviceStaffId != null and dto.serviceStaffId != ''">
+            AND serviceStaffId = #{dto.serviceStaffId}
+        </if>
+        <!--筛选指定月份（适配柱状图按月份筛选） -->
+        <if test="dto.statMonth != null and dto.statMonth != ''">
+            AND DATE_FORMAT(orderTime, '%Y-%m') = #{dto.statMonth}
+        </if>
+        GROUP BY serviceStaffId, DATE_FORMAT(orderTime, '%Y-%m')
+        ),
+        withdrawalMonthStat AS (
+        SELECT
+        outUserId AS serviceStaffId,
+        DATE_FORMAT(withdrawalDate, '%Y-%m') AS statMonth,
+        SUM(CASE WHEN status = 2 THEN applyMoney ELSE 0 END) AS withdrawalAmount
+        FROM t_getmoney
+        WHERE outUserId IN (SELECT outUserId FROM t_outuser WHERE outUserTypeId = 2)
+        <!--筛选指定人员ID -->
+        <if test="dto.serviceStaffId != null and dto.serviceStaffId != ''">
+            AND outUserId = #{dto.serviceStaffId}
+        </if>
+        <!--筛选指定月份 -->
+        <if test="dto.statMonth != null and dto.statMonth != ''">
+            AND DATE_FORMAT(withdrawalDate, '%Y-%m') = #{dto.statMonth}
+        </if>
+        GROUP BY outUserId, DATE_FORMAT(withdrawalDate, '%Y-%m')
+        )
+        SELECT
+        oms.statMonth,
+        ou.outUserName AS serviceStaffName,
+        IFNULL(oms.dealAmount, 0) AS dealAmount,
+        IFNULL(oms.orderCount, 0) AS orderCount,
+        IFNULL(wms.withdrawalAmount, 0) AS withdrawalAmount,
+        IFNULL(oms.dealAmount, 0) AS totalFlow,
+        NOW() AS operateTime
+        FROM orderMonthStat oms
+        LEFT JOIN withdrawalMonthStat wms
+        ON oms.serviceStaffId = wms.serviceStaffId
+        AND oms.statMonth = wms.statMonth
+        LEFT JOIN t_outuser ou
+        ON oms.serviceStaffId = ou.outUserId
+        WHERE ou.outUserTypeId = 2
+        <!--筛选指定人员名称（可选） -->
+        <if test="dto.serviceStaffName != null and dto.serviceStaffName != ''">
+            AND ou.outUserName LIKE CONCAT('%', #{dto.serviceStaffName}, '%')
+        </if>
+    </select>
+    <!--每日流水查询（核心） -->
+    <select id="pageQueryDailyFlow" resultType="com.shenkong.vo.StaffDailyFlowVO">
+        -- 步骤1：生成0-30的数字表（覆盖一个月最多31天）
+        WITH num_dim AS (
+            SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+            UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+            UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14
+            UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19
+            UNION ALL SELECT 20 UNION ALL SELECT 21 UNION ALL SELECT 22 UNION ALL SELECT 23 UNION ALL SELECT 24
+            UNION ALL SELECT 25 UNION ALL SELECT 26 UNION ALL SELECT 27 UNION ALL SELECT 28 UNION ALL SELECT 29
+            UNION ALL SELECT 30
+        ),
+             -- 步骤2：生成指定月份的所有有效日期（无LAST_DAY，无递归）
+             date_dim AS (
+                 SELECT
+                     -- 基于当月第一天 + 数字天数，生成日期
+                     DATE_ADD(STR_TO_DATE(CONCAT(#{dto.statMonth}, '-01'), '%Y-%m-%d'), INTERVAL num DAY) AS statDate
+                 FROM num_dim
+                 -- 过滤：仅保留当月的日期（避免生成下月日期）
+                 WHERE DATE_FORMAT(
+                               DATE_ADD(STR_TO_DATE(CONCAT(#{dto.statMonth}, '-01'), '%Y-%m-%d'), INTERVAL num DAY),
+                               '%Y-%m'
+                       ) = #{dto.statMonth}
+             ),
+             -- 步骤3：查询指定人员指定月份的每日订单统计
+             order_daily_stat AS (
+                 SELECT
+                     DATE_FORMAT(orderTime, '%Y-%m-%d') AS statDate,
+                     SUM(paymentAmount) AS dealAmount,
+                     COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
+                 FROM t_order
+                 WHERE serviceStaffId = #{dto.serviceStaffId}
+                   AND DATE_FORMAT(orderTime, '%Y-%m') = #{dto.statMonth}
+                 GROUP BY DATE_FORMAT(orderTime, '%Y-%m-%d')
+             ),
+             -- 步骤4：查询指定人员指定月份的每日提现统计
+             withdrawal_daily_stat AS (
+                 SELECT
+                     DATE_FORMAT(withdrawalDate, '%Y-%m-%d') AS statDate,
+                     SUM(CASE WHEN status = 2 THEN applyMoney ELSE 0 END) AS withdrawalAmount
+                 FROM t_getmoney
+                 WHERE outUserId = #{dto.serviceStaffId}
+                   AND DATE_FORMAT(withdrawalDate, '%Y-%m') = #{dto.statMonth}
+                 GROUP BY DATE_FORMAT(withdrawalDate, '%Y-%m-%d')
+             ),
+             -- 步骤5：获取服务人员名称
+             user_info AS (
+                 SELECT outUserName FROM t_outuser WHERE outUserId = #{dto.serviceStaffId} AND outUserTypeId = 2
+             )
+        -- 步骤6：关联所有维度，补零并返回结果
+        SELECT
+            DATE_FORMAT(dd.statDate, '%Y-%m-%d') AS statDate,
+            ui.outUserName AS serviceStaffName,
+            IFNULL(ods.dealAmount, 0) AS dealAmount,
+            IFNULL(ods.orderCount, 0) AS orderCount,
+            IFNULL(wds.withdrawalAmount, 0) AS withdrawalAmount,
+            IFNULL(ods.dealAmount, 0) AS totalFlow,
+            NOW() AS operateTime
+        FROM date_dim dd
+                 LEFT JOIN order_daily_stat ods ON DATE_FORMAT(dd.statDate, '%Y-%m-%d') = ods.statDate
+                 LEFT JOIN withdrawal_daily_stat wds ON DATE_FORMAT(dd.statDate, '%Y-%m-%d') = wds.statDate
+                 CROSS JOIN user_info ui
+        ORDER BY dd.statDate ASC
+    </select>
+    <!--年度汇总流水查询（核心） -->
+    <select id="pageQueryAnnualFlow" resultType="com.shenkong.vo.StaffAnnualFlowVO">
+        -- 步骤1：生成指定年份的12个月份（01-12）
+        WITH month_dim AS (
+            SELECT '01' AS statMonth UNION ALL SELECT '02' UNION ALL SELECT '03' UNION ALL SELECT '04'
+            UNION ALL SELECT '05' UNION ALL SELECT '06' UNION ALL SELECT '07' UNION ALL SELECT '08'
+            UNION ALL SELECT '09' UNION ALL SELECT '10' UNION ALL SELECT '11' UNION ALL SELECT '12'
+        ),
+             -- 步骤2：查询指定人员指定年份的月度订单统计
+             order_annual_stat AS (
+                 SELECT
+                     DATE_FORMAT(orderTime, '%m') AS statMonth,
+                     SUM(paymentAmount) AS dealAmount,
+                     COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
+                 FROM t_order
+                 WHERE serviceStaffId = #{dto.serviceStaffId}
+                   AND DATE_FORMAT(orderTime, '%Y') = #{dto.statYear}
+                 GROUP BY DATE_FORMAT(orderTime, '%m')
+             ),
+             -- 步骤3：查询指定人员指定年份的月度提现统计
+             withdrawal_annual_stat AS (
+                 SELECT
+                     DATE_FORMAT(withdrawalDate, '%m') AS statMonth,
+                     SUM(CASE WHEN status = 2 THEN applyMoney ELSE 0 END) AS withdrawalAmount
+                 FROM t_getmoney
+                 WHERE outUserId = #{dto.serviceStaffId}
+                   AND DATE_FORMAT(withdrawalDate, '%Y') = #{dto.statYear}
+                 GROUP BY DATE_FORMAT(withdrawalDate, '%m')
+             ),
+             -- 步骤4：获取服务人员名称
+             user_info AS (
+                 SELECT outUserName FROM t_outuser WHERE outUserId = #{dto.serviceStaffId} AND outUserTypeId = 2
+             )
+        -- 步骤5：关联所有维度，补零并返回年度汇总
+        SELECT
+            #{dto.statYear} AS statYear,
+            md.statMonth,
+            ui.outUserName AS serviceStaffName,
+            IFNULL(oas.dealAmount, 0) AS dealAmount,
+            IFNULL(oas.orderCount, 0) AS orderCount,
+            IFNULL(was.withdrawalAmount, 0) AS withdrawalAmount,
+            IFNULL(oas.dealAmount, 0) AS totalFlow,
+            NOW() AS operateTime
+        FROM month_dim md
+                 LEFT JOIN order_annual_stat oas ON md.statMonth = oas.statMonth
+                 LEFT JOIN withdrawal_annual_stat was ON md.statMonth = was.statMonth
+                 CROSS JOIN user_info ui
+        ORDER BY md.statMonth ASC
+    </select>
+    <!--多年流水查询（核心） -->
+    <select id="pageQueryMultiYearFlow" resultType="com.shenkong.vo.StaffMultiYearFlowVO">
+        -- 核心：用笛卡尔积生成0-99的数字表（无CTE、无变量）
+        SELECT
+        -- 生成年份：起始年份 + 数字（0-99）
+        (CAST(#{dto.startYear} AS UNSIGNED) + n.num) AS statYear,
+        ui.outUserName AS serviceStaffName,
+        IFNULL(oys.annualDealAmount, 0) AS annualDealAmount,
+        IFNULL(oys.annualOrderCount, 0) AS annualOrderCount,
+        IFNULL(wys.annualWithdrawalAmount, 0) AS annualWithdrawalAmount,
+        IFNULL(oys.annualDealAmount, 0) AS annualTotalFlow,
+        NOW() AS operateTime
+        FROM (
+        -- 笛卡尔积生成0-99的数字（无CTE，纯SELECT）
+        SELECT a.num + b.num * 10 AS num
+        FROM (
+        SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+        UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+        ) a,
+        (
+        SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+        UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+        ) b
+        ) n
+        -- 关联服务人员信息
+        CROSS JOIN (
+        SELECT outUserName FROM t_outuser WHERE outUserId = #{dto.serviceStaffId} AND outUserTypeId = 2
+        ) ui
+        -- 左连接订单年度统计（无数据补0）
+        LEFT JOIN (
+        SELECT
+        DATE_FORMAT(orderTime, '%Y') AS statYear,
+        SUM(paymentAmount) AS annualDealAmount,
+        COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS annualOrderCount
+        FROM t_order
+        WHERE serviceStaffId = #{dto.serviceStaffId}
+        AND DATE_FORMAT(orderTime, '%Y') BETWEEN #{dto.startYear} AND #{dto.endYear}
+        GROUP BY DATE_FORMAT(orderTime, '%Y')
+        ) oys ON (CAST(#{dto.startYear} AS UNSIGNED) + n.num) = CAST(oys.statYear AS UNSIGNED)
+        -- 左连接提现年度统计（无数据补0）
+        LEFT JOIN (
+        SELECT
+        DATE_FORMAT(withdrawalDate, '%Y') AS statYear,
+        SUM(CASE WHEN status = 2 THEN applyMoney ELSE 0 END) AS annualWithdrawalAmount
+        FROM t_getmoney
+        WHERE outUserId = #{dto.serviceStaffId}
+        AND DATE_FORMAT(withdrawalDate, '%Y') BETWEEN #{dto.startYear} AND #{dto.endYear}
+        GROUP BY DATE_FORMAT(withdrawalDate, '%Y')
+        ) wys ON (CAST(#{dto.startYear} AS UNSIGNED) + n.num) = CAST(wys.statYear AS UNSIGNED)
+        WHERE (CAST(#{dto.startYear} AS UNSIGNED) + n.num) BETWEEN CAST(#{dto.startYear} AS UNSIGNED) AND CAST(#{dto.endYear} AS UNSIGNED)
+        -- 按年份排序
+        ORDER BY statYear ASC
+    </select>
+</mapper>

@@ -5,7 +5,7 @@
 <mapper namespace="com.shenkong.dao.RiderDao">
     <!-- 通用返回字段映射 -->
     <sql id="riderColumns">
-        r.riderId, r.riderName, r.tel, r.sex, r.address, r.emergencyContact,
+        r.riderId, r.riderName, r.pwd,r.tel, r.sex, r.address, r.emergencyContact,
         ra.withdrawal, ra.applyMoney, r.status, r.delflag
     </sql>
 

@@ -2,8 +2,11 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Rider;
+import com.shenkong.service.RiderApplyService;
 import com.shenkong.service.RiderService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.RiderApplyVO;
+import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,6 +20,8 @@ import java.util.Map;
 public class RiderController {
     @Autowired
     private RiderService riderService;
+    @Autowired
+    private RiderApplyService riderApplyService;
     //查询骑手列表
     @RequestMapping("/getAllRider")
     public Result<IPage<Rider>> getRiderWithBalancePage(@RequestBody Map<String, Object> paramMap) {
@@ -40,9 +45,9 @@ public class RiderController {
     }
     //查询审核通过（status=2）的骑手
     @RequestMapping("/getAllRiderPass")
-    public Result<IPage<Rider>> getAuditPassedRiderPage(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+    public Result<IPage<Rider>> getAuditPassedRiderPage(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return riderService.getAuditPassedRiderPage(pageNum, pageSize);
     }
     //根据姓名/手机号查询审核通过（status=2）的骑手
@@ -62,12 +67,17 @@ public class RiderController {
         return riderService.updateRiderStatus(riderId, status);
     }
 
+    //查询骑手提现记录
+    @RequestMapping("/getRiderApplyList")
+    public Result<IPage<RiderApplyVO>> getRiderApplyList(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        return riderApplyService.getRiderApplyList(pageNum, pageSize);
+    }
 
-
-    @RequestMapping("/getpre")
-    public Result<?> getPre(@RequestParam Integer id){
-        Double pre = this.riderService.getPre(id);
-        Result<Integer> integerResult = this.riderService.updateWithdraw(pre);
-        return Result.success();
+    //审批提现记录
+    @RequestMapping("/auditApply")
+    public Result<?> auditApply(@RequestBody Map<String, Object> paramMap) {
+        return riderService.auditApply(paramMap);
     }
 }
