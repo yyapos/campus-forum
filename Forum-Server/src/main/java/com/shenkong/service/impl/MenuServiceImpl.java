@@ -59,7 +59,6 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
     }
     @Override
     public Result<IPage<MenuVO>> getListPage(Integer pageIndex, Integer pageSize) {
-        // 1. 分页查询一级菜单（preId=0，未删除）
         Page<Menu> page = new Page<>(pageIndex, pageSize);
         LambdaQueryWrapper<Menu> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Menu::getDelflag, "0")
@@ -67,12 +66,10 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
                 .orderByAsc(Menu::getSort);
         Page<Menu> menuPage = menuDao.selectPage(page, wrapper);
 
-        // 2. 一级菜单转VO，并递归查询所有子菜单
         List<MenuVO> parentVos = menuPage.getRecords().stream()
                 .map(this::convertToMenuVOWithChildren)
                 .collect(Collectors.toList());
 
-        // 3. 构建VO分页对象并返回
         Page<MenuVO> pageVo = new Page<>();
         BeanUtils.copyProperties(menuPage, pageVo);
         pageVo.setRecords(parentVos);

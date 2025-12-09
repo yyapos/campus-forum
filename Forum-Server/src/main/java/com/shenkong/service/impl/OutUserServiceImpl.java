@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.OutUserDao;
+import com.shenkong.dto.OutUserDTO;
 import com.shenkong.entity.Outuser;
 import com.shenkong.service.OutUserService;
 import com.shenkong.util.Result;
@@ -33,7 +34,10 @@ public class OutUserServiceImpl extends ServiceImpl<OutUserDao, Outuser> impleme
     }
 
     @Override
-    public Result<IPage<Outuser>> queryOutUser(Integer pageIndex, Integer pageSize, Outuser outuser) {
+    public Result<IPage<Outuser>> queryOutUser( OutUserDTO outuser) {
+        Integer pageIndex = outuser.getPageIndex();
+        System.out.println(pageIndex);
+        Integer pageSize = outuser.getPageSize();
     Page<Outuser> page = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<Outuser> wrapper = new LambdaQueryWrapper<>();
         if(outuser.getOutUserName()!=null && !outuser.getOutUserName().isEmpty()){
@@ -70,6 +74,7 @@ public class OutUserServiceImpl extends ServiceImpl<OutUserDao, Outuser> impleme
 
     @Override
     public Result getBlackUser(Integer pageIndex, Integer pageSize) {
+
         Page<Outuser> page =new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<Outuser> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Outuser::getIsBlack,"1");
@@ -99,7 +104,9 @@ public class OutUserServiceImpl extends ServiceImpl<OutUserDao, Outuser> impleme
     }
 
     @Override
-    public Result queryBlackUser(Integer pageIndex, Integer pageSize, Outuser outuser) {
+    public Result queryBlackUser(OutUserDTO outuser) {
+        Integer pageIndex = outuser.getPageIndex();
+        Integer pageSize = outuser.getPageSize();
         Page<Outuser> page = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<Outuser> wrapper = new LambdaQueryWrapper<>();
         if(outuser.getOutUserName()!=null && !outuser.getOutUserName().isEmpty()){

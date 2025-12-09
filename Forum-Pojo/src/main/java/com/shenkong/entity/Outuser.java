@@ -40,25 +40,13 @@ public class Outuser {
      */
     private BigDecimal totalMoney;
 
-    /**
-     * 申请提现金额
-     */
-    private BigDecimal applyMoney;
 
     /**
      * 所在校区id
      */
-    private Integer schoolId;
+    private String address;
 
-    /**
-     * 提现平台id
-     */
-    private Integer platformId;
 
-    /**
-     * 审核状态
-     */
-    private String status;
 
     /**
      * 性别

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shenkong.dao.WithdrawalDao">
+    <!-- SQL 语句和映射配置 -->
+    <select id="getList" resultType="com.shenkong.vo.WithdrawalVO">
+        select w.opId,u.outUserName,u.totalMoney,u.address,w.applyMoney,w.platform,w.status
+        from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
+    </select>
+    <select id="queryList" resultType="com.shenkong.vo.WithdrawalVO">
+        select w.opId,u.outUserName,u.totalMoney,u.address,w.applyMoney,w.platform,w.status
+        from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
+        where u.outUserName like CONCAT('%',#{name},'%')
+
+    </select>
+</mapper>

@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.shenkong.dto.OutUserDTO;
 import com.shenkong.entity.Outuser;
 import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Service;
 public interface OutUserService extends IService<Outuser> {
     Result<IPage<Outuser>> getList(Integer pageIndex,Integer pageSize);
 
-    Result<IPage<Outuser>> queryOutUser(Integer pageIndex, Integer pageSize, Outuser outuser);
+    Result<IPage<Outuser>> queryOutUser(OutUserDTO outuser);
 
     Result updateOutuser(Outuser outuser);
 
@@ -23,5 +24,5 @@ public interface OutUserService extends IService<Outuser> {
 
     Result updateBlack(Outuser outuser);
 
-    Result queryBlackUser(Integer pageIndex, Integer pageSize, Outuser outuser);
+    Result queryBlackUser(OutUserDTO outuser);
 }

@@ -4,10 +4,10 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Date;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 /**
  * 
@@ -15,27 +15,35 @@ import lombok.NoArgsConstructor;
  */
 @TableName(value ="t_withdrawal")
 @Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class Withdrawal {
     /**
-     * 提现Id
+     * 用户和提现记录Id
      */
-    @TableId(value="withdrawalId",type = IdType.AUTO)
-    private Integer withdrawalId;
+    @TableId
+    private Integer opId;
 
     /**
-     * 用户Id
+     * 用户id
      */
-    private Integer userId;
+    private Integer outuserId;
 
     /**
-     * 审核状态
+     * 申请体现金额
+     */
+    private BigDecimal applyMoney;
+
+    /**
+     * 体现平台
+     */
+    private String platform;
+
+    /**
+     * 审核状态1待审核2审核通过3审核失败
      */
     private String status;
+
     /**
-     * 是否通过(0否1是)
+     * 
      */
-    private String isAccess;
+    private LocalDate withdrawalDate;
 }
