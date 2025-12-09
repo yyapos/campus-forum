@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 public class PayHistoryDTO {
+
+    private Integer payId;
     private LocalDate payTime;
     private String receivingAccount;
 

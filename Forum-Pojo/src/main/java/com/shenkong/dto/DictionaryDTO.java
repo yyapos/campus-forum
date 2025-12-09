@@ -14,32 +14,17 @@ import java.time.LocalDateTime;
  */
 @Data
 public class DictionaryDTO {
-    /**
-     * 字典名称
-     */
+
     private String dictionaryName;
 
     private String dictionaryTypeName;
 
-    /**
-     * 备注
-     */
-    private String remarks;
-
-    /**
-     * 状态
-     */
     private String status;
 
-    /**
-     * 上一级
-     */
-    private Integer dictionaryTypeId;
+    private Integer preId;
 
-    private Integer dkey;
+    private Integer pageNum;
+    private Integer pageSize;
 
-    /**
-     *
-     */
 
 }
