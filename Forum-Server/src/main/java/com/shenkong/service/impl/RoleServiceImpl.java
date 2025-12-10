@@ -87,11 +87,15 @@ public class RoleServiceImpl implements RoleService {
     public Result<Integer> insertRole(RoleDTO roleDTO) {
 
         Role role = new Role();
+        System.out.println(roleDTO);
         BeanUtils.copyProperties(roleDTO,role);
 
         System.out.println(role);
         this.roleDao.insert(role);
+        System.out.println(11);
+        System.out.println(role);
         this.roleDao.insertRoleMenu(role);
+        System.out.println(2);
         return Result.success();
     }
 
@@ -117,7 +121,7 @@ public class RoleServiceImpl implements RoleService {
                 .set(roleDTO.getStatus() != null, Role::getStatus, role.getStatus())
                 .eq(Role::getRoleId,role.getRoleId());
         this.roleDao.update(lambdaUpdateWrapper);
-        if (roleDTO.getMenuId().length!=0){
+        if (roleDTO.getMenuIds().size()!=0){
             this.roleDao.deleteRoleMenu(roleId);
             this.roleDao.insertRoleMenu(role);
         }
