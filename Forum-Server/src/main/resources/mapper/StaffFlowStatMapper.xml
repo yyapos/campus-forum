@@ -5,23 +5,30 @@
 <mapper namespace="com.shenkong.dao.StaffFlowStatDao">
     <!-- 分页查询所有服务人员的流水统计 -->
     <select id="pageQueryStaffFlowStat" resultType="com.shenkong.vo.StaffFlowStatDetailVO">
-        WITH orderMonthStat AS (
+        WITH orderDailyStat AS (
         SELECT
         serviceStaffId,
+        DATE_FORMAT(orderTime, '%Y-%m-%d') AS statDate,
         DATE_FORMAT(orderTime, '%Y-%m') AS statMonth,
         SUM(paymentAmount) AS dealAmount,
         COUNT(CASE WHEN orderStatus != 1 THEN 1 END) AS orderCount
         FROM t_order
         WHERE serviceStaffId IN (SELECT outUserId FROM t_outuser WHERE outUserTypeId = 2)
-        <!--筛选指定人员ID -->
         <if test="dto.serviceStaffId != null and dto.serviceStaffId != ''">
             AND serviceStaffId = #{dto.serviceStaffId}
         </if>
-        <!--筛选指定月份（适配柱状图按月份筛选） -->
         <if test="dto.statMonth != null and dto.statMonth != ''">
             AND DATE_FORMAT(orderTime, '%Y-%m') = #{dto.statMonth}
         </if>
-        GROUP BY serviceStaffId, DATE_FORMAT(orderTime, '%Y-%m')
+        GROUP BY serviceStaffId, DATE_FORMAT(orderTime, '%Y-%m-%d'), DATE_FORMAT(orderTime, '%Y-%m')
+        ),
+        orderMonthTotal AS (
+        SELECT
+        serviceStaffId,
+        statMonth,
+        SUM(dealAmount) AS totalFlow
+        FROM orderDailyStat
+        GROUP BY serviceStaffId, statMonth
         ),
         withdrawalMonthStat AS (
         SELECT
@@ -30,35 +37,32 @@
         SUM(CASE WHEN status = 2 THEN applyMoney ELSE 0 END) AS withdrawalAmount
         FROM t_getmoney
         WHERE outUserId IN (SELECT outUserId FROM t_outuser WHERE outUserTypeId = 2)
-        <!--筛选指定人员ID -->
         <if test="dto.serviceStaffId != null and dto.serviceStaffId != ''">
             AND outUserId = #{dto.serviceStaffId}
         </if>
-        <!--筛选指定月份 -->
         <if test="dto.statMonth != null and dto.statMonth != ''">
             AND DATE_FORMAT(withdrawalDate, '%Y-%m') = #{dto.statMonth}
         </if>
         GROUP BY outUserId, DATE_FORMAT(withdrawalDate, '%Y-%m')
         )
         SELECT
-        oms.statMonth,
+        ods.serviceStaffId,
+        ods.statMonth,
         ou.outUserName AS serviceStaffName,
-        IFNULL(oms.dealAmount, 0) AS dealAmount,
-        IFNULL(oms.orderCount, 0) AS orderCount,
+        IFNULL(ods.dealAmount, 0) AS dealAmount,
+        IFNULL(ods.orderCount, 0) AS orderCount,
         IFNULL(wms.withdrawalAmount, 0) AS withdrawalAmount,
-        IFNULL(oms.dealAmount, 0) AS totalFlow,
+        IFNULL(omt.totalFlow, 0) AS totalFlow,
         NOW() AS operateTime
-        FROM orderMonthStat oms
-        LEFT JOIN withdrawalMonthStat wms
-        ON oms.serviceStaffId = wms.serviceStaffId
-        AND oms.statMonth = wms.statMonth
-        LEFT JOIN t_outuser ou
-        ON oms.serviceStaffId = ou.outUserId
+        FROM orderDailyStat ods
+        LEFT JOIN orderMonthTotal omt ON ods.serviceStaffId = omt.serviceStaffId AND ods.statMonth = omt.statMonth
+        LEFT JOIN withdrawalMonthStat wms ON ods.serviceStaffId = wms.serviceStaffId AND ods.statMonth = wms.statMonth
+        LEFT JOIN t_outuser ou ON ods.serviceStaffId = ou.outUserId
         WHERE ou.outUserTypeId = 2
-        <!--筛选指定人员名称（可选） -->
         <if test="dto.serviceStaffName != null and dto.serviceStaffName != ''">
             AND ou.outUserName LIKE CONCAT('%', #{dto.serviceStaffName}, '%')
         </if>
+        ORDER BY ods.statDate ASC
     </select>
     <!--每日流水查询（核心） -->
     <select id="pageQueryDailyFlow" resultType="com.shenkong.vo.StaffDailyFlowVO">
