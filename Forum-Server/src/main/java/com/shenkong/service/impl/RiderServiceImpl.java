@@ -222,4 +222,29 @@ public class RiderServiceImpl implements RiderService {
         String statusDesc = "1".equals(auditStatus) ? "待审批" : (APPLY_STATUS_PASSED.equals(auditStatus) ? "审核通过" : "审核失败");
         return Result.success("提现记录审批完成，状态：" + statusDesc + "，记录已留存");
     }
+    //删除骑手（逻辑删除）
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> deleteRider(Integer riderId) {
+        // 1. 参数非空校验
+        if (riderId == null || riderId < 1) {
+            return Result.error("骑手ID不能为空且必须为正整数");
+        }
+
+        // 2. 校验骑手是否存在（未删除）
+        Integer existCount = riderDao.checkRiderExists(riderId);
+        if (existCount == null || existCount == 0) {
+            return Result.error("删除失败：骑手ID不存在或已被删除");
+        }
+
+        // 3. 执行逻辑删除（修改delflag为1）
+        int deleteCount = riderDao.deleteRider(riderId);
+
+        // 4. 返回结果
+        if (deleteCount > 0) {
+            return Result.success("骑手删除成功");
+        } else {
+            return Result.error("骑手删除失败，请重试");
+        }
+    }
 }

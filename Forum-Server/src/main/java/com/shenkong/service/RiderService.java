@@ -20,7 +20,8 @@ public interface RiderService {
     Result<IPage<Rider>> getAuditPassedRiderByCondition(String riderName, String tel, Integer pageNum, Integer pageSize);
     //修改骑手审核状态
     Result<?> updateRiderStatus(Integer riderId, String status);
-
     //审批提现申请
     Result<?> auditApply(Map<String, Object> paramMap);
+    //删除骑手（逻辑删除）
+    Result<?> deleteRider(Integer riderId);
 }

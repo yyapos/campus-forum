@@ -80,4 +80,16 @@ public class RiderController {
     public Result<?> auditApply(@RequestBody Map<String, Object> paramMap) {
         return riderService.auditApply(paramMap);
     }
+    //删除骑手接口
+    @RequestMapping("/deleteRider")
+    public Result<?> deleteRider(@RequestBody Map<String, Object> paramMap) {
+        // 解析骑手ID参数
+        Integer riderId = null;
+        try {
+            riderId = Integer.parseInt(paramMap.get("riderId").toString());
+        } catch (Exception e) {
+            return Result.error("骑手ID格式错误，必须为整数");
+        }
+        return riderService.deleteRider(riderId);
+    }
 }
