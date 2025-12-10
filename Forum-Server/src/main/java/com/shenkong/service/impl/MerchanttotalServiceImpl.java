@@ -5,6 +5,7 @@ import com.shenkong.dto.MerchantMonthiltotalDTO;
 import com.shenkong.dto.MerchantYeartotalDTO;
 import com.shenkong.dto.MerchantdailytotalDTO;
 import com.shenkong.service.MerchanttotalService;
+import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class MerchanttotalServiceImpl implements MerchanttotalService {
@@ -27,8 +29,9 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
 
     // 分页参数处理工具方法
     private void handlePageParam(Map<String, Object> param) {
-        Integer pageNum = param.get("pageNum") == null ? 1 : (Integer) param.get("pageNum");
-        Integer pageSize = param.get("pageSize") == null ? 10 : (Integer) param.get("pageSize");
+        Integer pageNum = (Integer) Objects.requireNonNullElse(param.get("pageNum"), 1);
+        Integer pageSize = (Integer) Objects.requireNonNullElse(param.get("pageSize"), 10);
+
         pageNum = pageNum < 1 ? 1 : pageNum;
         pageSize = pageSize < 1 ? 10 : pageSize;
         param.put("pageNum", pageNum);
@@ -40,7 +43,7 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
      * 月统计：兼容不传month查所有月份，传则查指定月份
      */
     @Override
-    public Map<String, Object> getMonthTotalList(Map<String, Object> queryParam) {
+    public Result<Map<String, Object>> getMonthTotalList(Map<String, Object> queryParam) {
         handlePageParam(queryParam);
         Integer pageNum = (Integer) queryParam.get("pageNum");
         Integer pageSize = (Integer) queryParam.get("pageSize");
@@ -66,34 +69,33 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
             formattedList.add(itemMap);
         }
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("total", total);
-        result.put("pages", pages);
-        result.put("list", formattedList);
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-        return result;
+        Map<String, Object> resultData = new HashMap<>();
+        resultData.put("total", total);
+        resultData.put("pages", pages);
+        resultData.put("list", formattedList);
+        resultData.put("pageNum", pageNum);
+        resultData.put("pageSize", pageSize);
+
+        return Result.success(resultData);
     }
 
     /**
-     * 日详情：查指定商家+指定月份的每日数据
+     * 日详情：查指定商家+指定月份/日期的每日数据
      */
     @Override
-    public Map<String, Object> getDayDetailList(Map<String, Object> queryParam) {
+    public Result<Map<String, Object>> getDayDetailList(Map<String, Object> queryParam) {
         // 校验商家有效性
         Integer merchantId = (Integer) queryParam.get("merchantId");
         if (merchantId == null || merchantId <= 0 || !merchanttotalDao.checkMerchantValid(merchantId)) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("code", 400);
-            error.put("msg", "该商家不存在或未审核通过/已删除");
-            error.put("data", null);
-            return error;
+            // 使用 Result.error(String msg) 封装错误
+            return Result.error("该商家不存在或未审核通过/已删除");
         }
 
         handlePageParam(queryParam);
         Integer pageNum = (Integer) queryParam.get("pageNum");
         Integer pageSize = (Integer) queryParam.get("pageSize");
 
+        // DAO 层将根据 queryParam 中的 month 和新增的 statDate 进行过滤
         List<MerchantdailytotalDTO> list = merchanttotalDao.selectDayDetailList(queryParam);
         Long total = merchanttotalDao.selectDayDetailCount(queryParam);
         Integer pages = total == 0 ? 0 : (int) Math.ceil((double) total / pageSize);
@@ -114,20 +116,21 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
             formattedList.add(itemMap);
         }
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("total", total);
-        result.put("pages", pages);
-        result.put("list", formattedList);
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-        return result;
+        Map<String, Object> resultData = new HashMap<>();
+        resultData.put("total", total);
+        resultData.put("pages", pages);
+        resultData.put("list", formattedList);
+        resultData.put("pageNum", pageNum);
+        resultData.put("pageSize", pageSize);
+
+        return Result.success(resultData);
     }
 
     /**
      * 年统计：查指定年份的所有商家（或指定商家）的年数据
      */
     @Override
-    public Map<String, Object> getYearTotalList(Map<String, Object> queryParam) {
+    public Result<Map<String, Object>> getYearTotalList(Map<String, Object> queryParam) {
         handlePageParam(queryParam);
         Integer pageNum = (Integer) queryParam.get("pageNum");
         Integer pageSize = (Integer) queryParam.get("pageSize");
@@ -152,12 +155,13 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
             formattedList.add(itemMap);
         }
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("total", total);
-        result.put("pages", pages);
-        result.put("list", formattedList);
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-        return result;
+        Map<String, Object> resultData = new HashMap<>();
+        resultData.put("total", total);
+        resultData.put("pages", pages);
+        resultData.put("list", formattedList);
+        resultData.put("pageNum", pageNum);
+        resultData.put("pageSize", pageSize);
+
+        return Result.success(resultData);
     }
 }

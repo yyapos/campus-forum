@@ -6,12 +6,11 @@
 
     <select id="getTotalPaymentAmountDaily" resultType="java.math.BigDecimal">
         SELECT
-            -- 步骤1: 求和当日的打款金额
-            SUM(CAST(payMoney AS DECIMAL(10, 2)))
+            -- 【修正】：添加 COALESCE，确保在无打款记录时返回 0 而不是 NULL
+            COALESCE(SUM(CAST(payMoney AS DECIMAL(10, 2))), 0)
         FROM
             t_payhistory
         WHERE
-                            -- 步骤2: 过滤指定的日期
             DATE(payTime) = #{date}
     </select>
 

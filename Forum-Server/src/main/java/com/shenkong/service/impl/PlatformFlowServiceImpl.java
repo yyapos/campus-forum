@@ -58,10 +58,16 @@ public class PlatformFlowServiceImpl implements PlatformFlowService {
         BigDecimal paymentAmount = platformFlowDao.getTotalPaymentAmountDaily(date);
         // 3. 获取当日提现金额
         BigDecimal withdrawalAmount = platformFlowDao.getWithdrawalAmountDaily(date);
-        // 4. 计算总流水： Deal + Payment + Withdrawal
-        BigDecimal totalFlow = dealAmount
-                .add(paymentAmount)
-                .add(withdrawalAmount);
+
+        // 确保所有参与运算的值都不是 null，如果 DAO 返回 null，则视为 0
+        BigDecimal safeDeal = dealAmount != null ? dealAmount : BigDecimal.ZERO;
+        BigDecimal safePayment = paymentAmount != null ? paymentAmount : BigDecimal.ZERO;
+        BigDecimal safeWithdrawal = withdrawalAmount != null ? withdrawalAmount : BigDecimal.ZERO;
+
+        // 4. 安全计算总流水： Deal + Payment + Withdrawal
+        BigDecimal totalFlow = safeDeal
+                .add(safePayment)
+                .add(safeWithdrawal);
 
         return totalFlow;
     }
