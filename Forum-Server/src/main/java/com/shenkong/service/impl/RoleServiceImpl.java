@@ -10,6 +10,7 @@ import com.shenkong.dao.RoleMenuDao;
 import com.shenkong.dto.RoleDTO;
 import com.shenkong.dto.RoleGetDTO;
 import com.shenkong.entity.Role;
+import com.shenkong.entity.RoleMenu;
 import com.shenkong.service.RoleService;
 import com.shenkong.util.Result;
 import org.springframework.beans.BeanUtils;
