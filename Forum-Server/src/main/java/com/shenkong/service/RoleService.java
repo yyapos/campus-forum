@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.RoleDTO;
+import com.shenkong.dto.RoleGetDTO;
 import com.shenkong.entity.Role;
 import com.shenkong.util.Result;
 import com.shenkong.vo.RoleVO;
@@ -18,7 +19,7 @@ import java.util.List;
  */
 @Service
 public interface RoleService {
-    Result<IPage<Role>> roleList(Integer pageNum, Integer pageSize);
+    Result<IPage<Role>> roleList(RoleGetDTO roleGetDTO);
 
     Result<Integer> insertRole(RoleDTO roleDTO);
 
@@ -26,7 +27,5 @@ public interface RoleService {
 
     Result<Integer> updateRole(RoleDTO roleDTO,int roleId);
 
-//    Result<List<RoleVO>> roleList();
-    Result<IPage<Role>> roleGetType(Integer pageNum,Integer pageSize,RoleDTO roleDTO);
 
 }

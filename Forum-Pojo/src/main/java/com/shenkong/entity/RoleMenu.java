@@ -1,25 +1,25 @@
 package com.shenkong.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
- * 
- * @TableName t_role_menu
+ * @Author: shenkong_wang
+ * @Description: TODO
+ * @Date: 2025/12/10  9:52
+ * @Version: 1.0
  */
-@TableName(value ="t_role_menu")
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+@TableName("t_role_menu")
 public class RoleMenu {
-    /**
-     * 角色Id
-     */
+
     private Integer roleId;
 
-    /**
-     * 菜单Id
-     */
     private Integer menuId;
 }

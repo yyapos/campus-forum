@@ -3,20 +3,22 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.RoleDao;
+import com.shenkong.dao.RoleMenuDao;
 import com.shenkong.dto.RoleDTO;
+import com.shenkong.dto.RoleGetDTO;
 import com.shenkong.entity.Role;
 import com.shenkong.service.RoleService;
 import com.shenkong.util.Result;
-import com.shenkong.vo.RoleVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -30,39 +32,53 @@ public class RoleServiceImpl implements RoleService {
     @Autowired
     private RoleDao roleDao;
 
+    @Autowired
+    private RoleMenuDao roleMenuDao;
 
     @Override
-    public Result<IPage<Role>> roleList(Integer pageNum, Integer pageSize) {
-        Page<Role> page = new Page<>(pageNum, pageSize);
-        LambdaQueryWrapper<Role> lambdaQueryWrapper  = new LambdaQueryWrapper();
+    public Result<IPage<Role>> roleList(RoleGetDTO roleGetDTO) {
+        Page<Role> page = new Page<>(roleGetDTO.getPageNum(),roleGetDTO.getPageSize());
+        LambdaQueryWrapper<Role> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(roleGetDTO.getRoleName())){
+            lambdaQueryWrapper.like(Role::getRoleName,roleGetDTO.getRoleName());
+        }
+        if(StringUtils.hasText(roleGetDTO.getStatus())){
+            lambdaQueryWrapper.eq(Role::getStatus,roleGetDTO.getStatus());
+        }
+
         lambdaQueryWrapper.eq(Role::getDelflag, "0")
                 .orderByAsc(Role::getSort);
         Page<Role> rolePage = roleDao.selectPage(page, lambdaQueryWrapper);
+        List<Role> roleList = rolePage.getRecords();
 
+        if (CollectionUtils.isEmpty(roleList)) {
+            return Result.success(rolePage);
+        }
+
+        List<Integer> roleIds = roleList.stream()
+                .map(Role::getRoleId)
+                .collect(Collectors.toList());
+
+        LambdaQueryWrapper<RoleMenu> rmWrapper = new LambdaQueryWrapper<>();
+        rmWrapper.in(RoleMenu::getRoleId, roleIds)
+                .select(RoleMenu::getRoleId, RoleMenu::getMenuId);
+        List<RoleMenu> roleMenuList = roleMenuDao.selectList(rmWrapper);
+
+        Map<Integer, List<Integer>> roleMenuMap = roleMenuList.stream()
+                .collect(Collectors.groupingBy(
+                        RoleMenu::getRoleId,
+                        Collectors.mapping(RoleMenu::getMenuId, Collectors.toList())
+                ));
+
+        for (Role role : roleList) {
+            List<Integer> menuIds = roleMenuMap.getOrDefault(role.getRoleId(), List.of());
+            role.setMenuIds(menuIds);
+        }
+
+        rolePage.setRecords(roleList);
 
         return Result.success(rolePage);
     }
-
-//    @Override
-//    public Result<List<RoleVO>> roleList() {
-//        LambdaQueryWrapper<Role> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-//        lambdaQueryWrapper.eq(Role::getDelflag, "0")
-//                .orderByAsc(Role::getSort);
-//
-//        List<Role> roleList = roleDao.selectList(lambdaQueryWrapper);
-//
-//
-//
-//        List<RoleVO> roleVOList = roleList.stream()
-//                .map(role -> {
-//                    RoleVO roleVO = new RoleVO();
-//                    BeanUtils.copyProperties(role, roleVO);
-//                    return roleVO;
-//                })
-//                .collect(Collectors.toList());
-//
-//        return Result.success(roleVOList);
-//    }
 
 
 
@@ -107,42 +123,4 @@ public class RoleServiceImpl implements RoleService {
         return Result.success();
     }
 
-    @Override
-    public Result<IPage<Role>> roleGetType(Integer pageNum, Integer pageSize, RoleDTO roleDTO) {
-        // 1. 初始化分页对象
-        Page<Role> page = new Page<>(pageNum, pageSize);
-
-        // 2. 提取查询条件（空值判断优化）
-        String roleName = roleDTO.getRoleName();
-        String status = roleDTO.getStatus();
-
-        // 3. 构建组合查询条件（仅非空条件才加入）
-        LambdaQueryWrapper<Role> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        // 基础条件：未删除
-        lambdaQueryWrapper.eq(Role::getDelflag, "0");
-
-        // 条件1：角色名称模糊匹配（非空才加）
-        if (StringUtils.hasText(roleName)) {
-            lambdaQueryWrapper.like(Role::getRoleName, roleName);
-        }
-
-        // 条件2：状态精确匹配（非空才加）
-        if (StringUtils.hasText(status)) {
-            lambdaQueryWrapper.eq(Role::getStatus, status);
-        }
-
-        // 排序规则
-        lambdaQueryWrapper.orderByAsc(Role::getSort);
-
-        // 4. 执行查询
-        Page<Role> page1 = this.roleDao.selectPage(page, lambdaQueryWrapper);
-
-        // 5. 无匹配数据则返回空分页（total=0，records=空列表）
-        if (page1.getRecords() == null || page1.getRecords().isEmpty()) {
-            page1.setRecords(Collections.emptyList());
-            page1.setTotal(0);
-        }
-
-        return Result.success(page1);
-    }
 }
