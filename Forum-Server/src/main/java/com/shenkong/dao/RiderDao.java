@@ -66,4 +66,11 @@ public interface RiderDao {
     //查询提现记录当前的审批状态（用于校验是否已通过）
     @Select("SELECT applyStatus FROM t_rider_apply WHERE riderApplyId = #{riderApplyId}")
     String getCurrentApplyStatus(@Param("riderApplyId") Integer riderApplyId);
+    //逻辑删除骑手（修改delflag为1）
+    @Update("UPDATE t_rider SET delflag = '1' WHERE riderId = #{riderId} AND delflag = '0'")
+    int deleteRider(@Param("riderId") Integer riderId);
+
+    //校验骑手是否存在（未删除）
+    @Select("SELECT COUNT(1) FROM t_rider WHERE riderId = #{riderId} AND delflag = '0'")
+    Integer checkRiderExists(@Param("riderId") Integer riderId);
 }
