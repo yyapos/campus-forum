@@ -18,11 +18,17 @@
             ro.status,
             d.dictionaryName AS statusName -- statusName由字典表关联得到
         FROM t_rider_order ro
-                 -- 关联字典表：翻译status为状态名称
+                 -- 关联字典表：翻译status为状态名称 - 修改为新的字典表结构
                  LEFT JOIN t_dictionary d ON ro.status = d.dkey
-                 LEFT JOIN t_dictionary_type dt ON d.dictionaryTypeId = dt.dictionaryTypeId
-        WHERE dt.dictionaryTypeName = '订单组'
+            AND d.perId = (
+                SELECT dictionaryId
+                FROM t_dictionary
+                WHERE dictionaryName = '订单组'
+                  AND delflag = '0'
+            )
+            AND d.delflag = '0'
     </select>
+
     <!-- 多条件分页查询 -->
     <select id="selectRiderOrderByCondition" resultType="com.shenkong.entity.RiderOrder">
         SELECT
@@ -40,10 +46,15 @@
         d.dictionaryName AS statusName
         FROM t_rider_order ro
         LEFT JOIN t_dictionary d ON ro.status = d.dkey
-        LEFT JOIN t_dictionary_type dt ON d.dictionaryTypeId = dt.dictionaryTypeId
+        AND d.perId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '订单组'
+        AND delflag = '0'
+        )
+        AND d.delflag = '0'
         <where>
-            <!-- 固定条件：只查询“订单组”的字典 -->
-            dt.dictionaryTypeName = '订单组'
+            1=1
             <!-- 动态条件：订单信息（模糊查询） -->
             <if test="serviceName != null and serviceName != ''">
                 AND ro.serviceName LIKE CONCAT('%', #{serviceName}, '%')

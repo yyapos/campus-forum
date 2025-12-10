@@ -11,7 +11,7 @@
             o.paymentAmount,
             o.address,
             o.orderStatus, -- 存储dkey
-            o.delFlag,
+            o.delflag,
             o.serviceProfit,
             o.partnerProfit,
             o.platformProfit,
@@ -22,15 +22,22 @@
             o.merchantName,
             d.dictionaryName -- 订单状态名称（来自字典表）
         FROM t_order o
-                 -- 关联字典表（仅匹配“订单组”类型的字典）
+                 -- 关联字典表（仅匹配"订单组"类型的字典）
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
-        WHERE o.delFlag = '0'
+            AND d.perId = (
+                SELECT dictionaryId
+                FROM t_dictionary
+                WHERE dictionaryName = '订单组'
+                  AND delflag = '0'
+            )
+            AND d.delflag = '0'
+        WHERE o.delflag = '0'
           AND o.merchantName IS NULL
-          AND (o.serviceStaffName != '' OR o.serviceStaffName IS not NULL)
+          AND (o.serviceStaffName != '' OR o.serviceStaffName IS NOT NULL)
         ORDER BY o.orderTime DESC
     </select>
-    <!--多条件组合查询 -->
+
+    <!-- 多条件组合查询 -->
     <select id="selectOrdersByFlexibleCondition" resultType="com.shenkong.entity.Order">
         SELECT
         o.orderId,
@@ -39,7 +46,7 @@
         o.paymentAmount,
         o.address,
         o.orderStatus,
-        o.delFlag,
+        o.delflag,
         o.serviceProfit,
         o.partnerProfit,
         o.platformProfit,
@@ -51,10 +58,16 @@
         d.dictionaryName -- 状态名称
         FROM t_order o
         LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-        AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
-        WHERE o.delFlag = '0'
+        AND d.perId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '订单组'
+        AND delflag = '0'
+        )
+        AND d.delflag = '0'
+        WHERE o.delflag = '0'
         AND o.merchantName IS NULL
-        AND (o.serviceStaffName != '' OR o.serviceStaffName IS not NULL)
+        AND (o.serviceStaffName != '' OR o.serviceStaffName IS NOT NULL)
         <!-- 动态条件 -->
         <if test="orderInfo != null and orderInfo.trim() != ''">
             AND o.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
@@ -75,15 +88,15 @@
         SELECT
             td.dkey AS dkey,
             td.dictionaryName AS dictionaryName
-        FROM t_dictionary_type tdt
-                 INNER JOIN t_dictionary td
-                            ON tdt.dictionaryTypeId = td.dictionaryTypeId
-                                AND td.delflag = '0'
-                                AND td.status = '0'
-        WHERE
-            tdt.dictionaryTypeName = '订单组'
-          AND tdt.delflag = '0'
-          AND tdt.status = '0'
+        FROM t_dictionary td
+        WHERE td.perId = (
+            SELECT dictionaryId
+            FROM t_dictionary
+            WHERE dictionaryName = '订单组'
+              AND delflag = '0'
+        )
+          AND td.delflag = '0'
+          AND td.status = '0'
         ORDER BY td.dkey ASC
     </select>
     <!--根据orderId查询订单全部信息 -->
@@ -95,7 +108,7 @@
             o.paymentAmount,
             o.address,
             o.orderStatus,
-            o.delFlag,
+            o.delflag,
             o.serviceProfit,
             o.partnerProfit,
             o.platformProfit,
@@ -107,9 +120,15 @@
             d.dictionaryName -- 状态名称
         FROM t_order o
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+            AND d.perId = (
+                SELECT dictionaryId
+                FROM t_dictionary
+                WHERE dictionaryName = '订单组'
+                  AND delflag = '0'
+            )
+            AND d.delflag = '0'
         WHERE o.orderId = #{orderId}
-          AND o.delFlag = '0'
+          AND o.delflag = '0'
           AND o.merchantName IS NULL
     </select>
     <!--查询全部商家订单-->
@@ -121,7 +140,7 @@
             o.paymentAmount,
             o.address,
             o.orderStatus,
-            o.delFlag,
+            o.delflag,
             o.serviceProfit,
             o.partnerProfit,
             o.platformProfit,
@@ -133,10 +152,16 @@
             d.dictionaryName -- 状态名称
         FROM t_order o
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
-        WHERE o.delFlag = '0'
+            AND d.perId = (
+                SELECT dictionaryId
+                FROM t_dictionary
+                WHERE dictionaryName = '订单组'
+                  AND delflag = '0'
+            )
+            AND d.delflag = '0'
+        WHERE o.delflag = '0'
           AND o.serviceStaffName IS NULL
-          AND (o.merchantName != '' OR o.merchantName IS not NULL)
+          AND (o.merchantName != '' OR o.merchantName IS NOT NULL)
         ORDER BY o.orderTime DESC
     </select>
     <!--商家订单多条件灵活查询-->
@@ -148,7 +173,7 @@
         o.paymentAmount,
         o.address,
         o.orderStatus,
-        o.delFlag,
+        o.delflag,
         o.serviceProfit,
         o.partnerProfit,
         o.platformProfit,
@@ -160,10 +185,16 @@
         d.dictionaryName -- 状态名称
         FROM t_order o
         LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-        AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
-        WHERE o.delFlag = '0'
+        AND d.perId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '订单组'
+        AND delflag = '0'
+        )
+        AND d.delflag = '0'
+        WHERE o.delflag = '0'
         AND o.serviceStaffName IS NULL
-        AND (o.merchantName != '' OR o.merchantName IS not NULL)
+        AND (o.merchantName != '' OR o.merchantName IS NOT NULL)
         <!-- 动态条件 -->
         <if test="orderInfo != null and orderInfo.trim() != ''">
             AND o.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
@@ -188,7 +219,7 @@
             o.paymentAmount,
             o.address,
             o.orderStatus,
-            o.delFlag,
+            o.delflag,
             o.serviceProfit,
             o.partnerProfit,
             o.platformProfit,
@@ -200,9 +231,15 @@
             d.dictionaryName -- 状态名称
         FROM t_order o
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.dictionaryTypeId = (SELECT dictionaryTypeId FROM t_dictionary_type WHERE dictionaryTypeName = '订单组')
+            AND d.perId = (
+                SELECT dictionaryId
+                FROM t_dictionary
+                WHERE dictionaryName = '订单组'
+                  AND delflag = '0'
+            )
+            AND d.delflag = '0'
         WHERE o.orderId = #{orderId}
-          AND o.delFlag = '0'
+          AND o.delflag = '0'
           AND o.serviceStaffName IS NULL
     </select>
 </mapper>

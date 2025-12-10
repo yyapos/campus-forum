@@ -22,16 +22,17 @@
         LEFT JOIN t_rider r ON ra.riderId = r.riderId AND r.delflag = '0'
         -- 关联平台表（取平台名称）
         LEFT JOIN t_platform p ON ra.platformId = p.platformId
-        -- 关联字典表（取提现审核状态名称）
+        -- 关联字典表（取提现审核状态名称）- 修改为新的字典表结构
         LEFT JOIN t_dictionary d
         ON ra.applyStatus = d.dkey
+        AND d.perId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
+        )
         AND d.delflag = '0'
-        -- 关联字典类型表
-        inner JOIN t_dictionary_type dt
-        ON d.dictionaryTypeId = dt.dictionaryTypeId
-        AND dt.dictionaryTypeName = '审核组'
-        WHERE
-        r.delflag = '0'
+        WHERE r.delflag = '0'
         -- 倒序排序：最新的提现记录在最上面
         ORDER BY ra.riderApplyId DESC
     </select>

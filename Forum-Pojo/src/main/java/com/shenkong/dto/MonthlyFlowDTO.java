@@ -1,0 +1,24 @@
+package com.shenkong.dto;
+
+import lombok.Data;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * 品类月度流水DTO
+ */
+@Data
+public class MonthlyFlowDTO {
+    /** 统计月份（YYYY-MM） */
+    private String statMonth;
+    /** 品类名称 */
+    private String categoryName;
+    /** 每月成交金额（无数据则0） */
+    private BigDecimal monthlyDealAmount = BigDecimal.ZERO;
+    /** 每月销售订单数（无数据则0） */
+    private Integer monthlyOrderCount = 0;
+    /** 每月打款金额（无数据则0） */
+    private BigDecimal monthlyMerchantAmount = BigDecimal.ZERO;
+    /** 操作时间（查询时间） */
+    private LocalDateTime operateTime;
+}
