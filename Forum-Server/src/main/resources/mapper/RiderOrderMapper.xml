@@ -20,7 +20,7 @@
         FROM t_rider_order ro
                  -- 关联字典表：翻译status为状态名称 - 修改为新的字典表结构
                  LEFT JOIN t_dictionary d ON ro.status = d.dkey
-            AND d.perId = (
+            AND d.preId = (
                 SELECT dictionaryId
                 FROM t_dictionary
                 WHERE dictionaryName = '订单组'
@@ -46,7 +46,7 @@
         d.dictionaryName AS statusName
         FROM t_rider_order ro
         LEFT JOIN t_dictionary d ON ro.status = d.dkey
-        AND d.perId = (
+        AND d.preId = (
         SELECT dictionaryId
         FROM t_dictionary
         WHERE dictionaryName = '订单组'

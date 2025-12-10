@@ -19,7 +19,7 @@
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
-                               AND d.perId = (
+                               AND d.preId = (
                                    SELECT dictionaryId
                                    FROM t_dictionary
                                    WHERE dictionaryName = '审核组'
@@ -54,7 +54,7 @@
         FROM t_partner p
         LEFT JOIN t_dictionary d
         ON p.status = d.dkey
-        AND d.perId = (
+        AND d.preId = (
         SELECT dictionaryId
         FROM t_dictionary
         WHERE dictionaryName = '审核组'
@@ -99,7 +99,7 @@
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
-                               AND d.perId = (
+                               AND d.preId = (
                                    SELECT dictionaryId
                                    FROM t_dictionary
                                    WHERE dictionaryName = '审核组'
@@ -163,7 +163,7 @@
     <select id="selectValidAuditStatusKeys" resultType="java.lang.String">
         SELECT d.dkey
         FROM t_dictionary d
-        WHERE d.perId = (
+        WHERE d.preId = (
             SELECT dictionaryId
             FROM t_dictionary
             WHERE dictionaryName = '审核组'

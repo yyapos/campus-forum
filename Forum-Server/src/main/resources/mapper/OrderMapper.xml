@@ -24,7 +24,7 @@
         FROM t_order o
                  -- 关联字典表（仅匹配"订单组"类型的字典）
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.perId = (
+            AND d.preId = (
                 SELECT dictionaryId
                 FROM t_dictionary
                 WHERE dictionaryName = '订单组'
@@ -58,7 +58,7 @@
         d.dictionaryName -- 状态名称
         FROM t_order o
         LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-        AND d.perId = (
+        AND d.preId = (
         SELECT dictionaryId
         FROM t_dictionary
         WHERE dictionaryName = '订单组'
@@ -89,7 +89,7 @@
             td.dkey AS dkey,
             td.dictionaryName AS dictionaryName
         FROM t_dictionary td
-        WHERE td.perId = (
+        WHERE td.preId = (
             SELECT dictionaryId
             FROM t_dictionary
             WHERE dictionaryName = '订单组'
@@ -120,7 +120,7 @@
             d.dictionaryName -- 状态名称
         FROM t_order o
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.perId = (
+            AND d.preId = (
                 SELECT dictionaryId
                 FROM t_dictionary
                 WHERE dictionaryName = '订单组'
@@ -152,7 +152,7 @@
             d.dictionaryName -- 状态名称
         FROM t_order o
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.perId = (
+            AND d.preId = (
                 SELECT dictionaryId
                 FROM t_dictionary
                 WHERE dictionaryName = '订单组'
@@ -185,7 +185,7 @@
         d.dictionaryName -- 状态名称
         FROM t_order o
         LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-        AND d.perId = (
+        AND d.preId = (
         SELECT dictionaryId
         FROM t_dictionary
         WHERE dictionaryName = '订单组'
@@ -231,7 +231,7 @@
             d.dictionaryName -- 状态名称
         FROM t_order o
                  LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
-            AND d.perId = (
+            AND d.preId = (
                 SELECT dictionaryId
                 FROM t_dictionary
                 WHERE dictionaryName = '订单组'
