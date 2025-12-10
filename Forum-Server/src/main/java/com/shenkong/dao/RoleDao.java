@@ -1,13 +1,12 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.shenkong.dto.RoleDTO;
 import com.shenkong.entity.Role;
-import com.shenkong.vo.RoleVO;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
-import java.text.DecimalFormat;
 import java.util.List;
 
 /**
@@ -23,6 +22,7 @@ public interface RoleDao extends BaseMapper<Role> {
 
     @Delete("delete from t_role_menu where roleId=#{roleId}")
     int deleteRoleMenu(int roleId);
+
 
 
 
