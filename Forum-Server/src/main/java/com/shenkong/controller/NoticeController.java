@@ -42,7 +42,7 @@ public class NoticeController {
     }
 
     @PostMapping("/updateNotice")
-    public Result<Integer> updateNotice(@RequestBody Notice notice) throws IOException {
+    public Result<Integer> updateNotice(@ModelAttribute Notice notice) throws IOException {
         Result<Integer> result = this.noticeService.updateNotice(notice);
         return result;
     }
