@@ -13,6 +13,7 @@ import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
 import com.shenkong.util.QrCodeUtil;
 import com.shenkong.util.Result;
+import com.shenkong.vo.PartnerListVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,10 +86,10 @@ public class PartnerServiceImpl implements PartnerService {
      * @return返回成功或失败信息
      */
     @Override
-    public Result<IPage<PartnerDTO>> getAllPartners(Integer pageNum, Integer pageSize) {
-        IPage<PartnerDTO> page = new Page<>(pageNum, pageSize);
-        IPage<PartnerDTO> resultPage = partnerDao.selectAllPartners(page);
-        convertSchoolIdsStrToArr(resultPage.getRecords());
+    public Result<IPage<PartnerListVO>> getAllPartners(Integer pageNum, Integer pageSize) {
+        IPage<PartnerListVO> page = new Page<>(pageNum, pageSize);
+        IPage<PartnerListVO> resultPage = partnerDao.selectAllPartners(page);
+        // 新VO无多余字段，无需额外处理
         return Result.success(resultPage);
     }
 

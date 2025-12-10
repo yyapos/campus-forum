@@ -2,20 +2,17 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.shenkong.dao.PartnerDao">
     <!-- 分页查询合伙人列表 -->
-    <select id="selectAllPartners" resultType="com.shenkong.dto.PartnerDTO">
+    <select id="selectAllPartners" resultType="com.shenkong.vo.PartnerListVO">
         SELECT
-            p.partnerId,
-            p.partnerName,
-            p.preId,
-            p.tel,
-            p.email,
-            p.isPre,
-            p.referralCode,
-            p.paymentAccount,
-            MAX(d.dictionaryName) AS auditStatus,
-            MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
-            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
-            IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
+            p.partnerId,                -- 合伙人ID
+            p.partnerName,              -- 合伙人姓名
+            p.tel,                      -- 联系方式
+            -- 校区名称（多个用逗号分隔，无则为空）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolName,
+            p.applyTime,                -- 申请时间（数据库新增字段）
+            p.paymentAccount,           -- 打款账户
+            -- 审核状态名称（从字典表关联）
+            MAX(d.dictionaryName) AS auditStatus
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
@@ -26,16 +23,12 @@
                                      AND delflag = '0'
                                )
                                AND d.delflag = '0'
-                 LEFT JOIN t_partner p2
-                           ON p.preId = p2.partnerId
-                               AND p2.delflag = '0'
                  LEFT JOIN t_partner_school ps ON p.partnerId = ps.partnerId
                  LEFT JOIN t_school s ON ps.schoolId = s.schoolId AND s.delflag = '0'
         WHERE p.delflag = '0'
         GROUP BY p.partnerId
         ORDER BY p.partnerId DESC
     </select>
-
     <!-- 按条件查询合伙人 -->
     <select id="selectPartnerByCondition" resultType="com.shenkong.dto.PartnerDTO">
         SELECT
