@@ -25,7 +25,7 @@
         -- 关联字典表（取提现审核状态名称）- 修改为新的字典表结构
         LEFT JOIN t_dictionary d
         ON ra.applyStatus = d.dkey
-        AND d.perId = (
+        AND d.preId = (
         SELECT dictionaryId
         FROM t_dictionary
         WHERE dictionaryName = '审核组'
