@@ -370,7 +370,7 @@ public class MerchantServiceImpl implements MerchantService {
             return Result.error("相同商户已存在，请更换商户申请");
         }
         merchant.setDel("1");
-        merchant.setStatus("1");
+        merchant.setStatus("2");
         int row = merchantDao.insert(merchant);
         if(row > 0){
             MerchantRate merchantRate = new MerchantRate();
