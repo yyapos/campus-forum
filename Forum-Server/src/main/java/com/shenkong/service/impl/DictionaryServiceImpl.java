@@ -14,8 +14,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -45,21 +47,24 @@ public class DictionaryServiceImpl implements DictionaryService {
 
     @Override
     public Page<Dictionary> getByCondition(DictionaryDTO dictionaryDTO) {
-        Integer pageNum = dictionaryDTO.getPageNum() == null ? 1 : dictionaryDTO.getPageNum();
-        Integer pageSize = dictionaryDTO.getPageSize() == null ? 10 : dictionaryDTO.getPageSize();
+
+        Integer pageNum = Optional.ofNullable(dictionaryDTO.getPageNum()).orElse(1);
+        Integer pageSize = Optional.ofNullable(dictionaryDTO.getPageSize()).orElse(10);
         Page<Dictionary> page = new Page<>(pageNum, pageSize);
+
         LambdaQueryWrapper<Dictionary> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Dictionary::getPreId, 0);
+
         if (StringUtils.hasText(dictionaryDTO.getDictionaryName())) {
             queryWrapper.like(Dictionary::getDictionaryName, dictionaryDTO.getDictionaryName());
         }
         if (StringUtils.hasText(dictionaryDTO.getDictionaryTypeName())) {
-           queryWrapper.like(Dictionary::getDictionaryName, dictionaryDTO.getDictionaryTypeName())
-                   .eq(Dictionary::getPreId,0);
+            queryWrapper.like(Dictionary::getDictionaryName, dictionaryDTO.getDictionaryTypeName());
         }
-        if (dictionaryDTO.getStatus() != null&&!dictionaryDTO.getStatus().equals("")) {
+        if (dictionaryDTO.getStatus() != null && !dictionaryDTO.getStatus().isEmpty()) {
             queryWrapper.eq(Dictionary::getStatus, dictionaryDTO.getStatus());
         }
-        queryWrapper.eq(Dictionary::getDelflag,"0");
+        queryWrapper.eq(Dictionary::getDelflag, "0");
 
         Page<Dictionary> parentPage = dictionaryDao.selectPage(page, queryWrapper);
         List<Dictionary> parentList = parentPage.getRecords();
@@ -70,18 +75,18 @@ public class DictionaryServiceImpl implements DictionaryService {
                 .map(Dictionary::getDictionaryId)
                 .collect(Collectors.toList());
         LambdaQueryWrapper<Dictionary> childQueryWrapper = new LambdaQueryWrapper<>();
-        childQueryWrapper.in(Dictionary::getPreId, parentIds);
+        childQueryWrapper.in(Dictionary::getPreId, parentIds)
+                .eq(Dictionary::getDelflag, "0");
         List<Dictionary> childList = dictionaryDao.selectList(childQueryWrapper);
-
         if (!CollectionUtils.isEmpty(childList)) {
             Map<Integer, List<Dictionary>> childMap = childList.stream()
                     .collect(Collectors.groupingBy(Dictionary::getPreId));
             for (Dictionary parent : parentList) {
-                parent.setChildren(childMap.getOrDefault(parent.getDictionaryId(), null));
+                parent.setChildren(childMap.getOrDefault(parent.getDictionaryId(), Collections.emptyList()));
             }
         }
-        return parentPage;
 
+        return parentPage;
     }
 
     @Override
