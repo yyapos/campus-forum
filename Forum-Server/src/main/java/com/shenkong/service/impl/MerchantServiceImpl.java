@@ -362,7 +362,6 @@ public class MerchantServiceImpl implements MerchantService {
         // 验证列表中是否有相同的商户
         queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName())
                 .eq(Merchant::getTel, merchant.getTel())
-                .eq(Merchant::getArea, merchant.getArea())
                 .eq(Merchant::getPaymentAccount, merchant.getPaymentAccount())
                 .eq(Merchant::getAddress, merchant.getAddress())
                 .eq(Merchant::getDelflag, "0")
