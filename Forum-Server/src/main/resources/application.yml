@@ -25,6 +25,6 @@ mybatis-plus:
 
 file:
   upload:
-    base-path: C:/images/campus/    # 本地存储路径
+    base-path: D:/images/campus/    # 本地存储路径
     access-path: /images/partners   # 前端访问的URL前缀
     default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
