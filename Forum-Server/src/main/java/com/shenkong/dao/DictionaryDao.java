@@ -24,7 +24,7 @@ public interface DictionaryDao extends BaseMapper<Dictionary> {
 
     int deleteDictionaryType(Integer[] ids);
 
-    @Select("select * from t_dictionary where preId = 0")
+    @Select("select * from t_dictionary where preId = 0 and delflag=0")
     List<Dictionary> selectHigh();
 
 }
