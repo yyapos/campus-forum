@@ -8,6 +8,7 @@ import com.shenkong.dto.SchoolDTO;
 import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
+import com.shenkong.vo.PartnerListVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -17,7 +18,7 @@ import java.util.Map;
 @Mapper
 public interface PartnerDao extends BaseMapper<Partner> {
     //查询合伙人列表
-    IPage<PartnerDTO> selectAllPartners(IPage<PartnerDTO> page);
+    IPage<PartnerListVO> selectAllPartners(IPage<PartnerListVO> page);
     //分页查询合伙人列表（支持按partnerName/address条件查询）
     IPage<PartnerDTO> selectPartnerByCondition(
             IPage<PartnerDTO> page,

@@ -5,13 +5,14 @@ import com.shenkong.dto.PartnerDTO;
 import com.shenkong.dto.SchoolSimpleDTO;
 import com.shenkong.entity.School;
 import com.shenkong.util.Result;
+import com.shenkong.vo.PartnerListVO;
 
 import java.util.List;
 import java.util.Map;
 
 public interface PartnerService {
     //查询合伙人
-    Result<IPage<PartnerDTO>> getAllPartners(Integer pageNum, Integer pageSize);
+    Result<IPage<PartnerListVO>> getAllPartners(Integer pageNum, Integer pageSize);
     //根据合伙人姓名或者合伙人管理区域查询合伙人列表
     Result<IPage<PartnerDTO>> getPartnerByCondition(
             Integer pageNum,
