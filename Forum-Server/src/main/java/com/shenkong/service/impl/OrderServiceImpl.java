@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.OrderDao;
+import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
@@ -58,8 +59,8 @@ public class OrderServiceImpl implements OrderService {
      * @return返回成功或失败信息
      */
     @Override
-    public Result<List<Order>> getOrderGroupStatusList() {
-        List<Order> statusList = orderDao.selectOrderGroupStatusList();
+    public Result<List<OrderStatusDTO>> getOrderGroupStatusList() {
+        List<OrderStatusDTO> statusList = orderDao.selectOrderGroupStatusList();
         return Result.success(statusList);
     }
 
