@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 
 @Data
 public class StaffFlowStatDetailVO {
+    private Integer serviceStaffId;
     /** 统计月份（yyyy-MM） */
     private String statMonth;
     /** 服务人员名称 */
