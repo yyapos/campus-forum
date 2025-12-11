@@ -24,7 +24,7 @@ public class ActivityController {
     private ActivityService activityService;
 
     @RequestMapping("/addActivity")
-    public Result<Integer> addActiivity(Activity activity){
+    public Result<Integer> addActiivity(@RequestBody Activity activity){
         return this.activityService.addActivity(activity);
     }
 

@@ -2,12 +2,15 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Goods;
+import com.shenkong.entity.Model;
+import com.shenkong.entity.ModelType;
 import com.shenkong.service.GoodsService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * @Author: shenkong_wang
@@ -60,6 +63,35 @@ public class GoodsController {
     public Result<Integer> changeGoodsShelfStatus(@RequestParam Integer goodsId,@RequestParam String shelfStatus){
         return this.goodsService.changeGoodsShelfStatus(goodsId,shelfStatus);
     }
+
+    @RequestMapping("/insertModel")
+    public Result<Integer> insertModel(@RequestBody Model model){
+        return this.goodsService.insertModel(model);
+    }
+
+    @RequestMapping("/getAlltModel")
+    public Result<List<Model>> getAlltModel(){
+        return this.goodsService.getAlltModel();
+    }
+
+    @RequestMapping("/updateModel")
+    public Result<Integer> updateModel(@RequestBody Model model){
+        return this.goodsService.updateModel(model);
+    }
+
+    @RequestMapping("/insertModelType")
+    public Result<Integer> insertModelType(@RequestBody ModelType modeltype){
+        return this.goodsService.insertModelType(modeltype);
+    }
+
+
+    @RequestMapping("/showGoods")
+    public Result<Goods> showGoods(Integer id){
+        Goods goods = this.goodsService.showGoods(id);
+
+        return Result.success(goods);
+    }
+
 
 
 
