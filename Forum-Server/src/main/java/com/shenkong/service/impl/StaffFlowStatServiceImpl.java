@@ -8,6 +8,11 @@ import com.shenkong.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+
 
 /**
  * 服务人员流水统计Service实现类
@@ -57,8 +62,28 @@ public class StaffFlowStatServiceImpl implements StaffFlowStatService {
         );
         return staffFlowStatDao.pageQueryMultiYearFlow(page, dto);
     }
+    //查询个人某月流水
     @Override
     public StaffDaySingleFlowVO selectStaffDaySingleFlow(StaffDaySingleFlowQueryDTO dto) {
+        // 校验：statDate必须属于statMonth对应的月份
+        try {
+            // 解析statMonth为“年月”对象
+            YearMonth targetMonth = YearMonth.parse(
+                    dto.getStatMonth(),
+                    DateTimeFormatter.ofPattern("yyyy-MM")
+            );
+            // 解析statDate为“日期”对象
+            LocalDate targetDate = LocalDate.parse(dto.getStatDate());
+            // 判断日期的年月是否与目标月份一致
+            YearMonth dateMonth = YearMonth.from(targetDate);
+            if (!dateMonth.equals(targetMonth)) {
+                throw new IllegalArgumentException("统计日期不属于当前查询月份");
+            }
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("日期/月份格式错误");
+        }
+
+        // 校验通过后查询
         return staffFlowStatDao.selectStaffDaySingleFlow(dto);
     }
 }
