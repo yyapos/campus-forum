@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.ModelTypeDao">
+    <insert id="insertModelType" parameterType="collection">
+        insert into  t_modeltypeandmodel(modelTypeId, modelId) VALUES
+        <foreach collection="ids" item="id" separator=",">
+        (#{modelTypeId},#{id})
+    </foreach>
+
+    </insert>
+
+</mapper>

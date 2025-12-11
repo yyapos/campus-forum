@@ -5,17 +5,25 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.GoodsDao;
+import com.shenkong.dao.ModelDao;
+import com.shenkong.dao.ModelTypeDao;
 import com.shenkong.entity.Goods;
+import com.shenkong.entity.Model;
+import com.shenkong.entity.ModelType;
 import com.shenkong.service.GoodsService;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
 import com.shenkong.util.UploadUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * @Author: shenkong_wang
@@ -31,6 +39,13 @@ public class GoodsServiceImpl implements GoodsService {
 
     @Autowired
     private GoodsDao goodsDao;
+
+    @Autowired
+    private ModelDao modelDao;
+
+    @Autowired
+    private ModelTypeDao modelTypeDao;
+
     @Override
     public Result<Integer> addGoods(Goods goods) throws IOException {
         if (!StringUtils.hasText(goods.getGoodsName())) {
@@ -100,6 +115,55 @@ public class GoodsServiceImpl implements GoodsService {
                 .eq(Goods::getGoodsId,goodsId);
         return Result.success(this.goodsDao.update(lambdaUpdateWrapper));
     }
+
+    @Override
+    public Result<Integer> insertModel(Model model) {
+        int insert = this.modelDao.insert(model);
+        return Result.success(insert);
+    }
+
+    @Override
+    public Result<List<Model>> getAlltModel() {
+        LambdaQueryWrapper<Model> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(Model::getDelflag,"0");
+        List<Model> models = this.modelDao.selectList(lambdaQueryWrapper);
+        return Result.success(models);
+    }
+
+    @Override
+    public Result<Integer> updateModel(Model model) {
+        LambdaUpdateWrapper<Model> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(StringUtils.hasText(model.getModelName()),Model::getModelName,model.getModelName())
+                .set(model.getModelPrice()!=null&&!model.equals(""),Model::getModelPrice,model.getModelPrice())
+                .set(StringUtils.hasText(model.getStatus()),Model::getStatus,model.getStatus())
+                .eq(Model::getModelId,model.getModelId());
+        int update = this.modelDao.update(lambdaUpdateWrapper);
+        return Result.success(update);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Result<Integer> insertModelType(@RequestBody ModelType modeltype) {
+        System.out.println(modeltype);
+        int insert = this.modelTypeDao.insert(modeltype);
+        List<Integer> ids = modeltype.getModelIds();
+        System.out.println(modeltype);
+        int i = this.modelTypeDao.insertModelType(modeltype.getModelTypeId(),ids);
+        return Result.success(insert);
+    }
+
+    @Override
+    public Goods showGoods(Integer id) {
+        Goods goods = this.goodsDao.showGoods(id);
+//        String type = this.goodsDao.getType(id);
+        List<Integer> model = this.goodsDao.getModel(goods.getModelId());
+        System.out.println(model);
+        goods.setModelTypeList(model);
+        System.out.println(goods);
+        return goods;
+    }
+
+
 }
 
 

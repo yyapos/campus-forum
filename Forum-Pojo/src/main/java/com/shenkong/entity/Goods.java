@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 
@@ -101,5 +102,10 @@ public class Goods {
 
 
 
-    private Integer modelTypeId;
+    private Integer modelId;
+
+
+    @TableField(exist = false)
+    private List<Integer> modelTypeList;
+
 }

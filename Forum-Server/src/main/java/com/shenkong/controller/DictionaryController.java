@@ -57,4 +57,6 @@ public class DictionaryController {
         Result<List<Dictionary>> listResult = this.dictionaryService.selectHigh();
         return listResult;
     }
+
+
 }

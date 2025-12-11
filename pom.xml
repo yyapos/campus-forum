@@ -34,6 +34,7 @@
         <jjwt>0.12.4</jjwt>
         <fastjson>1.2.83</fastjson>
     </properties>
+    <dependencyManagement></dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
