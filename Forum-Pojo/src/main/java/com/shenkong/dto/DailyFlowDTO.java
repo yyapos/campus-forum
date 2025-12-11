@@ -21,6 +21,7 @@ public class DailyFlowDTO {
     private Integer dailyOrderCount = 0;
     /** 当日打款金额（无数据则0） */
     private BigDecimal dailyMerchantAmount = BigDecimal.ZERO;
+    private BigDecimal totalFlow;
     /** 操作时间（查询时间） */
     @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime operateTime;

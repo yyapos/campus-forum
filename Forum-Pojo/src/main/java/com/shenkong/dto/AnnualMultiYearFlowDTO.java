@@ -20,6 +20,7 @@ public class AnnualMultiYearFlowDTO {
     private Integer annualOrderCount = 0;
     /** 每年打款金额*/
     private BigDecimal annualMerchantAmount = BigDecimal.ZERO;
+    private BigDecimal totalFlow;
     /** 操作时间 */
     @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime operateTime;

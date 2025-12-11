@@ -20,6 +20,7 @@ public class MonthlyFlowDTO {
     private Integer monthlyOrderCount = 0;
     /** 每月打款金额（无数据则0） */
     private BigDecimal monthlyMerchantAmount = BigDecimal.ZERO;
+    private BigDecimal totalFlow;
     /** 操作时间（查询时间） */
     @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime operateTime;

@@ -154,9 +154,9 @@
         AND cc.goodsTypeId = cf.goodsTypeId
         GROUP BY cc.goodsTypeId, cc.goodsTypeName, cm.totalMerchantAmount, cf.totalMonthlyFlow, cf.statTime
     </select>
-    <!--品类某年每日流水查询 -->
+    <!--品类某年每日流水查询（新增totalFlow=当月dealAmount总和） -->
     <select id="selectYearDailyFlow" resultType="com.shenkong.dto.DailyFlowDTO">
-        -- 步骤1：生成0-365的数字表（覆盖全年366天，无递归）
+        -- 步骤1：生成0-365的数字表（覆盖全年366天）
         WITH num_dim AS (
             SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
             UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
@@ -233,56 +233,71 @@
             UNION ALL SELECT 360 UNION ALL SELECT 361 UNION ALL SELECT 362 UNION ALL SELECT 363 UNION ALL SELECT 364
             UNION ALL SELECT 365
         ),
-             -- 步骤2：生成指定年份的所有有效日期（无递归，无比较符）
+             -- 步骤2：生成指定年份的所有有效日期
              date_dim AS (
                  SELECT
-                     -- 基于当年第一天 + 数字天数生成日期
-                     DATE_ADD(STR_TO_DATE(CONCAT(#{condition.year}, '-01-01'), '%Y-%m-%d'), INTERVAL num DAY) AS statDate
+                     DATE_ADD(STR_TO_DATE(CONCAT(#{condition.year}, '-01-01'), '%Y-%m-%d'), INTERVAL num DAY) AS statDate,
+                     DATE_FORMAT(DATE_ADD(STR_TO_DATE(CONCAT(#{condition.year}, '-01-01'), '%Y-%m-%d'), INTERVAL num DAY), '%Y-%m') AS statMonth
                  FROM num_dim
-                 -- 过滤：仅保留当年的日期（通过DATE_FORMAT匹配年份）
                  WHERE DATE_FORMAT(
                                DATE_ADD(STR_TO_DATE(CONCAT(#{condition.year}, '-01-01'), '%Y-%m-%d'), INTERVAL num DAY),
                                '%Y'
                        ) = #{condition.year}
              ),
-             -- 步骤3：查询指定品类ID指定年份的每日订单统计（按goodsTypeId匹配）
+             -- 步骤3：查询指定品类ID指定年份的每日订单统计
              order_daily_stat AS (
                  SELECT
                      DATE_FORMAT(o.orderTime, '%Y-%m-%d') AS statDate,
+                     DATE_FORMAT(o.orderTime, '%Y-%m') AS statMonth,
                      SUM(o.paymentAmount) AS dailyDealAmount,
                      COUNT(DISTINCT o.orderId) AS dailyOrderCount,
                      SUM(o.merchantProfit * oi.goodsNum) AS dailyMerchantAmount,
-                     gt.goodsTypeName -- 关联获取品类名称
+                     gt.goodsTypeName
                  FROM t_order o
                           INNER JOIN t_order_item oi ON o.orderId = oi.orderId
                           INNER JOIN t_goods g ON oi.goodsId = g.goodsId
                           INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
                  WHERE
                      DATE_FORMAT(o.orderTime, '%Y') = #{condition.year}
-                   -- 按品类ID精确匹配
                    AND gt.goodsTypeId = #{condition.goodsTypeId}
-                 GROUP BY DATE_FORMAT(o.orderTime, '%Y-%m-%d'), gt.goodsTypeName
+                 GROUP BY DATE_FORMAT(o.orderTime, '%Y-%m-%d'), DATE_FORMAT(o.orderTime, '%Y-%m'), gt.goodsTypeName
              ),
-             -- 步骤4：获取品类名称（通过goodsTypeId查t_goodstype）
+             -- 步骤4：计算指定品类ID指定年份的月度成交总和（totalFlow）
+             order_monthly_total AS (
+                 SELECT
+                     DATE_FORMAT(o.orderTime, '%Y-%m') AS statMonth,
+                     SUM(o.paymentAmount) AS totalFlow
+                 FROM t_order o
+                          INNER JOIN t_order_item oi ON o.orderId = oi.orderId
+                          INNER JOIN t_goods g ON oi.goodsId = g.goodsId
+                          INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+                 WHERE
+                     DATE_FORMAT(o.orderTime, '%Y') = #{condition.year}
+                   AND gt.goodsTypeId = #{condition.goodsTypeId}
+                 GROUP BY DATE_FORMAT(o.orderTime, '%Y-%m')
+             ),
+             -- 步骤5：获取品类名称
              category_info AS (
                  SELECT goodsTypeName FROM t_goodstype WHERE goodsTypeId = #{condition.goodsTypeId}
              )
-        -- 步骤5：关联所有维度，补零并分页返回
+        -- 步骤6：关联所有维度，新增totalFlow=当月dealAmount总和
         SELECT
             DATE_FORMAT(dd.statDate, '%Y-%m-%d') AS date,
-    ci.goodsTypeName,
-    IFNULL(ods.dailyDealAmount, 0) AS dailyDealAmount,
-    IFNULL(ods.dailyOrderCount, 0) AS dailyOrderCount,
-    IFNULL(ods.dailyMerchantAmount, 0) AS dailyMerchantAmount,
-    NOW() AS operateTime
+            ci.goodsTypeName,
+            IFNULL(ods.dailyDealAmount, 0) AS dailyDealAmount,
+            IFNULL(ods.dailyOrderCount, 0) AS dailyOrderCount,
+            IFNULL(ods.dailyMerchantAmount, 0) AS dailyMerchantAmount,
+            IFNULL(omt.totalFlow, 0) AS totalFlow, -- 每日totalFlow=所属月份的品类成交总和
+            NOW() AS operateTime
         FROM date_dim dd
             LEFT JOIN order_daily_stat ods ON DATE_FORMAT(dd.statDate, '%Y-%m-%d') = ods.statDate
+            LEFT JOIN order_monthly_total omt ON dd.statMonth = omt.statMonth
             CROSS JOIN category_info ci
         ORDER BY dd.statDate ASC
-            -- 分页：偏移量+条数
             LIMIT #{condition.offset}, #{condition.limit}
     </select>
-    <!--查询品类某年12个月流水 -->
+
+    <!--查询品类某年12个月流水（新增totalFlow=当月dealAmount） -->
     <select id="selectYearMonthlyFlow" resultType="com.shenkong.dto.MonthlyFlowDTO">
         -- 步骤1：生成12个月的维度表（01~12）
         WITH month_dim AS (
@@ -290,36 +305,36 @@
             UNION ALL SELECT '05' UNION ALL SELECT '06' UNION ALL SELECT '07' UNION ALL SELECT '08'
             UNION ALL SELECT '09' UNION ALL SELECT '10' UNION ALL SELECT '11' UNION ALL SELECT '12'
         ),
-             -- 步骤2：查询指定品类ID指定年份的月度订单统计（按goodsTypeId匹配）
+             -- 步骤2：查询指定品类ID指定年份的月度订单统计
              order_monthly_stat AS (
                  SELECT
                      DATE_FORMAT(o.orderTime, '%m') AS statMonth,
                      SUM(o.paymentAmount) AS monthlyDealAmount,
                      COUNT(DISTINCT o.orderId) AS monthlyOrderCount,
                      SUM(o.merchantProfit * oi.goodsNum) AS monthlyMerchantAmount,
-                     gt.goodsTypeName -- 关联获取品类名称
+                     gt.goodsTypeName
                  FROM t_order o
                           INNER JOIN t_order_item oi ON o.orderId = oi.orderId
                           INNER JOIN t_goods g ON oi.goodsId = g.goodsId
                           INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
                  WHERE
                      DATE_FORMAT(o.orderTime, '%Y') = #{condition.year}
-                   -- 按品类ID精确匹配
                    AND gt.goodsTypeId = #{condition.goodsTypeId}
                  GROUP BY DATE_FORMAT(o.orderTime, '%m'), gt.goodsTypeName
              ),
-             -- 步骤3：获取品类名称（通过goodsTypeId查t_goodstype）
+             -- 步骤3：获取品类名称
              category_info AS (
                  SELECT goodsTypeName FROM t_goodstype WHERE goodsTypeId = #{condition.goodsTypeId}
              ),
-             -- 步骤4：关联维度表+统计数据，补零后排序
+             -- 步骤4：关联维度表+统计数据，新增totalFlow
              all_month_data AS (
                  SELECT
                      md.statMonth,
                      ci.goodsTypeName,
                      IFNULL(oms.monthlyDealAmount, 0) AS monthlyDealAmount,
                      IFNULL(oms.monthlyOrderCount, 0) AS monthlyOrderCount,
-                     IFNULL(oms.monthlyMerchantAmount, 0) AS monthlyMerchantAmount
+                     IFNULL(oms.monthlyMerchantAmount, 0) AS monthlyMerchantAmount,
+                     IFNULL(oms.monthlyDealAmount, 0) AS totalFlow -- totalFlow=当月dealAmount（当年各月的dealAmount）
                  FROM month_dim md
                           CROSS JOIN category_info ci
                           LEFT JOIN order_monthly_stat oms ON md.statMonth = oms.statMonth
@@ -329,7 +344,8 @@
         SELECT * FROM all_month_data
                           LIMIT #{condition.offset}, #{condition.limit}
     </select>
-    <!--查询品类某几年流水-->
+
+    <!--查询品类某几年流水（新增totalFlow=当年dealAmount总和） -->
     <select id="selectMultiYearFlow" resultType="com.shenkong.dto.AnnualMultiYearFlowDTO">
         -- 步骤1：笛卡尔积生成0-99的数字表
         WITH num_dim AS (
@@ -351,39 +367,37 @@
                  WHERE (CAST(#{condition.startYear} AS UNSIGNED) + n.num)
                            BETWEEN CAST(#{condition.startYear} AS UNSIGNED) AND CAST(#{condition.endYear} AS UNSIGNED)
              ),
-             -- 步骤3：查询指定品类ID指定年份范围的年度订单统计（按goodsTypeId匹配）
+             -- 步骤3：查询指定品类ID指定年份范围的年度订单统计
              order_annual_stat AS (
                  SELECT
-                     -- 先定义年份字符串，再转换为数字，避免GROUP BY和SELECT类型不一致
                      DATE_FORMAT(o.orderTime, '%Y') AS yearStr,
                      CAST(DATE_FORMAT(o.orderTime, '%Y') AS UNSIGNED) AS statYear,
                      SUM(o.paymentAmount) AS annualDealAmount,
                      COUNT(DISTINCT o.orderId) AS annualOrderCount,
                      SUM(o.merchantProfit * oi.goodsNum) AS annualMerchantAmount,
-                     gt.goodsTypeName -- 关联获取品类名称
+                     gt.goodsTypeName
                  FROM t_order o
                           INNER JOIN t_order_item oi ON o.orderId = oi.orderId
                           INNER JOIN t_goods g ON oi.goodsId = g.goodsId
                           INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
                  WHERE
                      DATE_FORMAT(o.orderTime, '%Y') BETWEEN #{condition.startYear} AND #{condition.endYear}
-                   -- 按品类ID精确匹配
                    AND gt.goodsTypeId = #{condition.goodsTypeId}
-                 -- GROUP BY包含SELECT中的所有非聚合字段
                  GROUP BY yearStr, statYear, gt.goodsTypeName
              ),
-             -- 步骤4：获取品类名称（通过goodsTypeId查t_goodstype）
+             -- 步骤4：获取品类名称
              category_info AS (
                  SELECT goodsTypeName FROM t_goodstype WHERE goodsTypeId = #{condition.goodsTypeId}
              ),
-             -- 步骤5：关联维度表+统计数据，补零后排序
+             -- 步骤5：关联维度表+统计数据，新增totalFlow
              all_year_data AS (
                  SELECT
                      yd.statYear,
                      ci.goodsTypeName,
                      IFNULL(oas.annualDealAmount, 0) AS annualDealAmount,
                      IFNULL(oas.annualOrderCount, 0) AS annualOrderCount,
-                     IFNULL(oas.annualMerchantAmount, 0) AS annualMerchantAmount
+                     IFNULL(oas.annualMerchantAmount, 0) AS annualMerchantAmount,
+                     IFNULL(oas.annualDealAmount, 0) AS totalFlow -- totalFlow=当年dealAmount总和
                  FROM year_dim yd
                           CROSS JOIN category_info ci
                           LEFT JOIN order_annual_stat oas ON yd.statYear = oas.statYear
