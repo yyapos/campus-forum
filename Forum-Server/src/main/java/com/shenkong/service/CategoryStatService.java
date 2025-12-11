@@ -15,9 +15,11 @@ public interface CategoryStatService {
     //时间+品类组合查询
     Result<IPage<CategoryStatDTO>> queryCategoryStatByCondition(Map<String, Object> paramMap);
     //查询品类某年每日流水（带分页）
-    Result<IPage<DailyFlowDTO>> queryYearDailyFlow(Map<String, Object> paramMap);
+    Result<IPage<DailyFlowDTO>> queryMonthDailyFlow(Map<String, Object> paramMap);
     //查询品类某年12个月流水（带分页）
     Result<IPage<MonthlyFlowDTO>> queryYearMonthlyFlow(Map<String, Object> paramMap);
     //查询品类某几年流水（带分页）
     Result<IPage<AnnualMultiYearFlowDTO>> queryMultiYearFlow(Map<String, Object> paramMap);
+    //查询品类某天流水（单条汇总）
+    Result<DailyFlowDTO> queryCategoryDaySingleFlow(Map<String, Object> paramMap);
 }

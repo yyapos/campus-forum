@@ -13,10 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.Year;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
@@ -30,7 +27,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
     @Autowired
     private CategoryStatDao categoryStatDao;
-
+    private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
     @Override
     public Result<IPage<CategoryStatDTO>> getDailyCategoryStat(Map<String, Object> paramMap) {
         // 1. 仅解析分页参数（无日期）
@@ -156,8 +153,8 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
         return Result.success(statPage);
     }
-    //查询品类某年每日流水（带分页）
-    public Result<IPage<DailyFlowDTO>> queryYearDailyFlow(Map<String, Object> paramMap) {
+    @Override
+    public Result<IPage<DailyFlowDTO>> queryMonthDailyFlow(Map<String, Object> paramMap) {
         // 1. 解析分页参数（默认值：pageNum=1，pageSize=30）
         Integer pageNum = 1;
         if (paramMap.get("pageNum") != null) {
@@ -169,7 +166,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             }
         }
 
-        Integer pageSize = 30; // 每页默认30条（约1个月数据）
+        Integer pageSize = 30; // 每页默认30条（适配单月最多31天）
         if (paramMap.get("pageSize") != null) {
             try {
                 pageSize = Integer.parseInt(paramMap.get("pageSize").toString().trim());
@@ -180,6 +177,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
         }
 
         // 2. 解析核心参数
+        // 2.1 品类ID（不变）
         Integer goodsTypeId = null;
         if (paramMap.get("goodsTypeId") != null) {
             try {
@@ -194,38 +192,40 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             return Result.error("品类ID不能为空");
         }
 
-        Integer year = null;
-        if (paramMap.get("year") != null) {
+        // 2.2 【核心修改】解析月份（yyyy-MM），替换原年份解析
+        String statMonth = null;
+        if (paramMap.get("statMonth") != null) {
             try {
-                year = Integer.parseInt(paramMap.get("year").toString().trim());
-                if (year < 1900 || year > 2100) {
-                    return Result.error("年份格式错误！请输入1900~2100之间的年份");
-                }
-            } catch (NumberFormatException e) {
-                return Result.error("年份格式错误！请输入数字（如2025）");
+                statMonth = paramMap.get("statMonth").toString().trim();
+                // 校验月份格式（yyyy-MM）
+                YearMonth.parse(statMonth, MONTH_FORMATTER);
+            } catch (DateTimeParseException e) {
+                return Result.error("月份格式错误！正确格式：yyyy-MM（如2025-12）");
             }
         } else {
-            return Result.error("年份不能为空");
+            return Result.error("月份不能为空");
         }
 
-        // 3. 计算全年总天数（平年365，闰年366），用于分页总条数
-        int totalDays = Year.of(year).isLeap() ? 366 : 365;
+        // 3. 计算当月总天数（用于分页总条数）
+        YearMonth yearMonth = YearMonth.parse(statMonth, MONTH_FORMATTER);
+        int totalDays = yearMonth.lengthOfMonth(); // 当月天数（28/29/30/31）
 
         // 4. 封装查询条件
         Map<String, Object> queryCondition = new HashMap<>();
-        queryCondition.put("goodsTypeId", goodsTypeId); // 传品类ID
-        queryCondition.put("year", year);
-        queryCondition.put("offset", (pageNum - 1) * pageSize); // 分页偏移量
-        queryCondition.put("limit", pageSize); // 每页条数
+        queryCondition.put("goodsTypeId", goodsTypeId);
+        queryCondition.put("statMonth", statMonth); // 【修改】year → statMonth
+        queryCondition.put("offset", (pageNum - 1) * pageSize);
+        queryCondition.put("limit", pageSize);
 
         // 5. 分页查询
         IPage<DailyFlowDTO> page = new Page<>(pageNum, pageSize);
-        page.setTotal(totalDays); // 手动设置总条数（全年天数）
+        page.setTotal(totalDays); // 【修改】总条数=当月天数
         try {
-            page.setRecords(categoryStatDao.selectYearDailyFlow(queryCondition));
+            // 【修改】dao方法名：selectYearDailyFlow → selectMonthDailyFlow
+            page.setRecords(categoryStatDao.selectMonthDailyFlow(queryCondition));
         } catch (Exception e) {
             e.printStackTrace();
-            return Result.error("年度每日流水查询失败：" + e.getMessage());
+            return Result.error("月度每日流水查询失败：" + e.getMessage());
         }
 
         // 6. 补充操作时间
@@ -415,5 +415,59 @@ public class CategoryStatServiceImpl implements CategoryStatService {
         page.getRecords().forEach(dto -> dto.setOperateTime(finalOperateTime));
 
         return Result.success(page);
+    }
+    /**
+     * 查询品类某天流水（单条汇总）
+     */
+    @Override
+    public Result<DailyFlowDTO> queryCategoryDaySingleFlow(Map<String, Object> paramMap) {
+        // 1. 解析品类ID
+        Integer goodsTypeId = null;
+        if (paramMap.get("goodsTypeId") != null) {
+            try {
+                goodsTypeId = Integer.parseInt(paramMap.get("goodsTypeId").toString().trim());
+                if (goodsTypeId < 1) {
+                    return Result.error("品类ID必须为正整数");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("品类ID格式错误！请输入数字（如1、2）");
+            }
+        } else {
+            return Result.error("品类ID不能为空");
+        }
+
+        // 2. 解析统计日期（yyyy-MM-dd）
+        String statDate = null;
+        if (paramMap.get("statDate") != null && StringUtils.hasText(paramMap.get("statDate").toString())) {
+            try {
+                statDate = paramMap.get("statDate").toString().trim();
+                // 校验日期格式
+                LocalDate.parse(statDate, DATE_FORMATTER);
+            } catch (DateTimeParseException e) {
+                return Result.error("统计日期格式错误！正确格式：yyyy-MM-dd");
+            }
+        } else {
+            return Result.error("统计日期不能为空");
+        }
+
+        // 3. 封装查询条件
+        Map<String, Object> queryCondition = new HashMap<>();
+        queryCondition.put("goodsTypeId", goodsTypeId);
+        queryCondition.put("statDate", statDate);
+
+        // 4. 查询某天流水
+        DailyFlowDTO flowDTO;
+        try {
+            flowDTO = categoryStatDao.selectCategoryDaySingleFlow(queryCondition);
+            // 补充操作时间（若SQL未返回）
+            if (flowDTO != null && flowDTO.getOperateTime() == null) {
+                flowDTO.setOperateTime(LocalDateTime.now());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("查询品类某天流水失败：" + e.getMessage());
+        }
+
+        return Result.success(flowDTO);
     }
 }

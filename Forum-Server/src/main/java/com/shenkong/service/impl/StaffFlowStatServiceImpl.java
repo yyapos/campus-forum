@@ -2,15 +2,9 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.StaffFlowStatDao;
-import com.shenkong.dto.StaffAnnualFlowQueryDTO;
-import com.shenkong.dto.StaffDailyFlowQueryDTO;
-import com.shenkong.dto.StaffFlowStatPageQueryDTO;
-import com.shenkong.dto.StaffMultiYearFlowQueryDTO;
+import com.shenkong.dto.*;
 import com.shenkong.service.StaffFlowStatService;
-import com.shenkong.vo.StaffAnnualFlowVO;
-import com.shenkong.vo.StaffDailyFlowVO;
-import com.shenkong.vo.StaffFlowStatDetailVO;
-import com.shenkong.vo.StaffMultiYearFlowVO;
+import com.shenkong.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -62,5 +56,9 @@ public class StaffFlowStatServiceImpl implements StaffFlowStatService {
                 pageSize
         );
         return staffFlowStatDao.pageQueryMultiYearFlow(page, dto);
+    }
+    @Override
+    public StaffDaySingleFlowVO selectStaffDaySingleFlow(StaffDaySingleFlowQueryDTO dto) {
+        return staffFlowStatDao.selectStaffDaySingleFlow(dto);
     }
 }
