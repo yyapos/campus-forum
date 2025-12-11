@@ -243,7 +243,7 @@
     </select>
     <!--查询个人某天流水-->
     <select id="selectStaffDaySingleFlow" resultType="com.shenkong.vo.StaffDaySingleFlowVO">
-        -- 步骤1：查询指定人员-某天的成交汇总
+        -- 步骤1：查询指定人员-某天的成交汇总（限制当前月份）
         WITH day_deal_stat AS (
             SELECT
                 DATE_FORMAT(o.orderTime, '%Y-%m-%d') AS statDate,
@@ -253,10 +253,11 @@
             FROM t_order o
             WHERE o.serviceStaffId = #{dto.serviceStaffId}
               AND DATE_FORMAT(o.orderTime, '%Y-%m-%d') = #{dto.statDate}
+              AND DATE_FORMAT(o.orderTime, '%Y-%m') = #{dto.statMonth} -- 限制当前月份
               AND o.orderStatus != 1 -- 仅统计成交订单
         GROUP BY DATE_FORMAT(o.orderTime, '%Y-%m-%d'), DATE_FORMAT(o.orderTime, '%Y-%m')
             ),
-            -- 步骤2：查询指定人员-某天的提现汇总
+            -- 步骤2：查询指定人员-某天的提现汇总（限制当前月份）
             day_withdrawal_stat AS (
         SELECT
             DATE_FORMAT(g.withdrawalDate, '%Y-%m-%d') AS statDate,
@@ -264,15 +265,16 @@
         FROM t_getmoney g
         WHERE g.outUserId = #{dto.serviceStaffId}
           AND DATE_FORMAT(g.withdrawalDate, '%Y-%m-%d') = #{dto.statDate}
+          AND DATE_FORMAT(g.withdrawalDate, '%Y-%m') = #{dto.statMonth} -- 限制当前月份
         GROUP BY DATE_FORMAT(g.withdrawalDate, '%Y-%m-%d')
             ),
-            -- 步骤3：查询指定人员-当月总流水（totalFlow）
+            -- 步骤3：查询指定人员-当月总流水（限制当前月份）
             month_total_flow AS (
         SELECT
             SUM(o.paymentAmount) AS totalFlow
         FROM t_order o
         WHERE o.serviceStaffId = #{dto.serviceStaffId}
-          AND DATE_FORMAT(o.orderTime, '%Y-%m') = DATE_FORMAT(#{dto.statDate}, '%Y-%m')
+          AND DATE_FORMAT(o.orderTime, '%Y-%m') = #{dto.statMonth} -- 限制当前月份
           AND o.orderStatus != 1
             ),
         -- 步骤4：获取服务人员名称
