@@ -70,5 +70,6 @@ public interface MerchantDao extends BaseMapper<Merchant> {
      * @param preId 上级ID
      * @return List<Map<String, String>> 包含 dkey 和 dictionaryName
      */
+    @MapKey("dkey")
     List<Map<String, String>> getAllStatusNamesByPreId(@Param("preId") Integer preId);
 }

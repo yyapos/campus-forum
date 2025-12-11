@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 
 /**
  * 
@@ -67,6 +68,14 @@ public class Merchant {
      * 最小订单金额
      */
     private BigDecimal minorderamount;
+    /**
+     * 营业开始时间
+     */
+    private LocalTime opentime;
+    /**
+     * 营业结束时间
+     */
+    private LocalTime closetime;
 
 
     /**

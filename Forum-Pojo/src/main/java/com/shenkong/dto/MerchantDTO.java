@@ -3,6 +3,7 @@ package com.shenkong.dto;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 
 @Data
 public class MerchantDTO {
@@ -26,6 +27,10 @@ public class MerchantDTO {
     private String pwd;
     // 最小订单金额
     private BigDecimal minorderamount;
+    // 营业开始时间
+    private LocalTime opentime;
+    // 营业结束时间
+    private LocalTime closetime;
 
     // 审核状态(1未审核，2审核通过，3审核不通过)
     private String status;

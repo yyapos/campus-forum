@@ -515,6 +515,14 @@ public class MerchantServiceImpl implements MerchantService {
         if (merchant.getMinorderamount() != null){
             updateWrapper.set(Merchant::getMinorderamount, merchant.getMinorderamount());
         }
+        if (merchant.getOpentime() != null) {
+            updateWrapper.set(Merchant::getOpentime, merchant.getOpentime());
+        }
+        if (merchant.getClosetime() != null) {
+            updateWrapper.set(Merchant::getClosetime, merchant.getClosetime());
+        }
+
+
         int row = merchantDao.update(null, updateWrapper);
 
         return row > 0 ? Result.success(row) : Result.error("修改商户失败");
