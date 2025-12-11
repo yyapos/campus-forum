@@ -58,13 +58,13 @@ public class CategoryStatServiceImpl implements CategoryStatService {
         IPage<CategoryStatDTO> page = new Page<>(pageNum, pageSize);
         IPage<CategoryStatDTO> statPage;
         try {
-            statPage = categoryStatDao.selectAllCategoryStat(page); // 调用新的DAO方法
+            statPage = categoryStatDao.selectAllCategoryStat(page);
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("统计数据查询失败：" + e.getMessage());
         }
 
-        // 3. 补充操作时间（statTime设为null，无日期筛选）
+        // 3. 补充操作时间
         LocalDateTime operateTime = LocalDateTime.now();
         statPage.getRecords().forEach(dto -> {
             dto.setOperateTime(operateTime);
@@ -72,7 +72,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
         return Result.success(statPage);
     }
-    // 新增：时间+品类组合查询核心逻辑
+    //时间+品类组合查询核心逻辑
     @Override
     public Result<IPage<CategoryStatDTO>> queryCategoryStatByCondition(Map<String, Object> paramMap) {
         // 1. 解析分页参数（默认值）
@@ -96,7 +96,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             }
         }
 
-        // 2. 解析单个统计日期（替换原时间段）
+        // 2. 解析单个统计日期
         LocalDateTime statDateStart = null; // 统计日期当天00:00:00
         LocalDateTime statDateEnd = null;   // 统计日期当天23:59:59
         String statDateStr = null;          // 前端传入的统计日期（yyyy-MM-dd）
@@ -111,17 +111,17 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             }
         }
 
-        // 3. 解析品类名称（支持模糊查询）
-        String categoryName = null;
-        if (paramMap.get("categoryName") != null && StringUtils.hasText(paramMap.get("categoryName").toString())) {
-            categoryName = paramMap.get("categoryName").toString().trim();
+        // 3. 解析品类名称
+        String goodsTypeName = null;
+        if (paramMap.get("goodsTypeName") != null && StringUtils.hasText(paramMap.get("goodsTypeName").toString())) {
+            goodsTypeName = paramMap.get("goodsTypeName").toString().trim();
         }
 
-        // 4. 封装查询条件（传给DAO）
+        // 4. 封装查询条件
         Map<String, Object> queryCondition = new HashMap<>();
         queryCondition.put("statDateStart", statDateStart);
         queryCondition.put("statDateEnd", statDateEnd);
-        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("goodsTypeName", goodsTypeName);
         queryCondition.put("statDateStr", statDateStr); // 前端传入的原始日期字符串
 
         // 5. 分页+条件查询
@@ -156,8 +156,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
         return Result.success(statPage);
     }
-    // 新增：查询品类某年每日流水（带分页）
-    @Override
+    //查询品类某年每日流水（带分页）
     public Result<IPage<DailyFlowDTO>> queryYearDailyFlow(Map<String, Object> paramMap) {
         // 1. 解析分页参数（默认值：pageNum=1，pageSize=30）
         Integer pageNum = 1;
@@ -180,10 +179,19 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             }
         }
 
-        // 2. 解析核心参数（品类名称+年份，必选）
-        String categoryName = paramMap.get("categoryName") != null ? paramMap.get("categoryName").toString().trim() : null;
-        if (!StringUtils.hasText(categoryName)) {
-            return Result.error("品类名称不能为空");
+        // 2. 解析核心参数
+        Integer goodsTypeId = null;
+        if (paramMap.get("goodsTypeId") != null) {
+            try {
+                goodsTypeId = Integer.parseInt(paramMap.get("goodsTypeId").toString().trim());
+                if (goodsTypeId < 1) {
+                    return Result.error("品类ID必须为正整数");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("品类ID格式错误！请输入数字（如1、2）");
+            }
+        } else {
+            return Result.error("品类ID不能为空");
         }
 
         Integer year = null;
@@ -205,7 +213,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
         // 4. 封装查询条件
         Map<String, Object> queryCondition = new HashMap<>();
-        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("goodsTypeId", goodsTypeId); // 传品类ID
         queryCondition.put("year", year);
         queryCondition.put("offset", (pageNum - 1) * pageSize); // 分页偏移量
         queryCondition.put("limit", pageSize); // 每页条数
@@ -250,10 +258,19 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             }
         }
 
-        // 2. 解析核心参数（品类名称+年份，必选）
-        String categoryName = paramMap.get("categoryName") != null ? paramMap.get("categoryName").toString().trim() : null;
-        if (!StringUtils.hasText(categoryName)) {
-            return Result.error("品类名称不能为空");
+        // 2. 解析核心参数
+        Integer goodsTypeId = null;
+        if (paramMap.get("goodsTypeId") != null) {
+            try {
+                goodsTypeId = Integer.parseInt(paramMap.get("goodsTypeId").toString().trim());
+                if (goodsTypeId < 1) {
+                    return Result.error("品类ID必须为正整数");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("品类ID格式错误！请输入数字（如1、2）");
+            }
+        } else {
+            return Result.error("品类ID不能为空");
         }
 
         Integer year = null;
@@ -276,7 +293,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
         // 4. 封装查询条件
         Map<String, Object> queryCondition = new HashMap<>();
-        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("goodsTypeId", goodsTypeId); // 传品类ID
         queryCondition.put("year", year);
         queryCondition.put("offset", offset);
         queryCondition.put("limit", pageSize);
@@ -323,10 +340,19 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             }
         }
 
-        // 2. 解析核心参数（品类名称+起始年份+结束年份，必选）
-        String categoryName = paramMap.get("categoryName") != null ? paramMap.get("categoryName").toString().trim() : null;
-        if (!StringUtils.hasText(categoryName)) {
-            return Result.error("品类名称不能为空");
+        // 2. 解析核心参数
+        Integer goodsTypeId = null;
+        if (paramMap.get("goodsTypeId") != null) {
+            try {
+                goodsTypeId = Integer.parseInt(paramMap.get("goodsTypeId").toString().trim());
+                if (goodsTypeId < 1) {
+                    return Result.error("品类ID必须为正整数");
+                }
+            } catch (NumberFormatException e) {
+                return Result.error("品类ID格式错误！请输入数字（如1、2）");
+            }
+        } else {
+            return Result.error("品类ID不能为空");
         }
 
         Integer startYear = null;
@@ -368,7 +394,7 @@ public class CategoryStatServiceImpl implements CategoryStatService {
 
         // 4. 封装查询条件
         Map<String, Object> queryCondition = new HashMap<>();
-        queryCondition.put("categoryName", categoryName);
+        queryCondition.put("goodsTypeId", goodsTypeId); // 传品类ID
         queryCondition.put("startYear", startYear);
         queryCondition.put("endYear", endYear);
         queryCondition.put("offset", offset);
@@ -384,8 +410,6 @@ public class CategoryStatServiceImpl implements CategoryStatService {
             e.printStackTrace();
             return Result.error("多年度流水查询失败：" + e.getMessage());
         }
-
-        // 6. 补充操作时间（解决Lambda final问题）
         LocalDateTime operateTime = LocalDateTime.now();
         final LocalDateTime finalOperateTime = operateTime;
         page.getRecords().forEach(dto -> dto.setOperateTime(finalOperateTime));
