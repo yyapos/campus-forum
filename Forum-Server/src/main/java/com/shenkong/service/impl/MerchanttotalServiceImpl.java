@@ -127,19 +127,20 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
     }
 
     /**
-     * 年统计：查指定年份的所有商家（或指定商家）的年数据
+     * 年统计：查询指定商家历年的数据汇总
      */
     @Override
-    public Result<Map<String, Object>> getYearTotalList(Map<String, Object> queryParam) {
-        handlePageParam(queryParam);
-        Integer pageNum = (Integer) queryParam.get("pageNum");
-        Integer pageSize = (Integer) queryParam.get("pageSize");
+    public Result<List<Map<String, Object>>> getYearTotalList(Map<String, Object> queryParam) {
+        // 校验商家 ID
+        Integer merchantId = (Integer) queryParam.get("merchantId");
+        if (merchantId == null || !merchanttotalDao.checkMerchantValid(merchantId)) {
+            return Result.error("请指定有效的商家ID以查询历年汇总数据");
+        }
 
+        // 直接获取完整列表
         List<MerchantYeartotalDTO> list = merchanttotalDao.selectYearTotalList(queryParam);
-        Long total = merchanttotalDao.selectYearTotalCount(queryParam);
-        Integer pages = total == 0 ? 0 : (int) Math.ceil((double) total / pageSize);
 
-        // 格式化操作时间
+        // 格式化数据和操作时间
         String formattedOperationTime = LocalDateTime.now().format(DATE_TIME_FORMATTER);
         List<Map<String, Object>> formattedList = new ArrayList<>();
         for (MerchantYeartotalDTO dto : list) {
@@ -155,13 +156,38 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
             formattedList.add(itemMap);
         }
 
-        Map<String, Object> resultData = new HashMap<>();
-        resultData.put("total", total);
-        resultData.put("pages", pages);
-        resultData.put("list", formattedList);
-        resultData.put("pageNum", pageNum);
-        resultData.put("pageSize", pageSize);
+        // 直接返回列表数据
+        return Result.success(formattedList);
+    }
 
-        return Result.success(resultData);
+    /**
+     * 商家月度趋势统计（用于统计图）
+     */
+    @Override
+    public Result<List<Map<String, Object>>> getMerchantMonthlyTrend(Map<String, Object> queryParam) {
+        Integer merchantId = (Integer) queryParam.get("merchantId");
+        if (merchantId == null || merchantId <= 0 || !merchanttotalDao.checkMerchantValid(merchantId)) {
+            return Result.error("商家信息无效或不存在");
+        }
+
+        List<MerchantMonthiltotalDTO> list = merchanttotalDao.selectMerchantMonthlyTrend(queryParam);
+
+        // 格式化数据和操作时间
+        String formattedOperationTime = LocalDateTime.now().format(DATE_TIME_FORMATTER);
+        List<Map<String, Object>> formattedList = new ArrayList<>();
+        for (MerchantMonthiltotalDTO dto : list) {
+            Map<String, Object> itemMap = new HashMap<>();
+            itemMap.put("merchantId", dto.getMerchantId());
+            itemMap.put("merchantName", dto.getMerchantName());
+            itemMap.put("month", dto.getMonth());
+            itemMap.put("dealAmount", dto.getDealAmount());
+            itemMap.put("orderCount", dto.getOrderCount());
+            itemMap.put("paymentAmount", dto.getPaymentAmount());
+            itemMap.put("flowAmount", dto.getFlowAmount());
+            itemMap.put("operationTime", formattedOperationTime);
+            formattedList.add(itemMap);
+        }
+
+        return Result.success(formattedList);
     }
 }

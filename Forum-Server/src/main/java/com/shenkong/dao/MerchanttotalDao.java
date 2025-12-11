@@ -24,6 +24,9 @@ public interface MerchanttotalDao{
     List<MerchantYeartotalDTO> selectYearTotalList(@Param("param") Map<String, Object> queryParam);
     Long selectYearTotalCount(@Param("param") Map<String, Object> queryParam);
 
+    // ========== 商家月度趋势统计（统计图专用，不分页） ==========
+    List<MerchantMonthiltotalDTO> selectMerchantMonthlyTrend(@Param("param") Map<String, Object> queryParam);
+
     // 校验商家有效性
     Boolean checkMerchantValid(@Param("merchantId") Integer merchantId);
 }
