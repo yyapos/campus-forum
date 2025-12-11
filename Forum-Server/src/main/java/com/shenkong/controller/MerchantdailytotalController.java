@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -69,21 +70,29 @@ public class MerchantdailytotalController {
     }
 
     /**
-     * 年统计：传year（必填），可选传merchantId/merchantName（过滤商家）
-     * 示例：/merchanttotal/year?year=2025 → 查2025年所有商家
+     * 年统计：根据商家 ID 查询该商家历年的数据汇总（不分页，用于柱状图）
+     * 示例：/merchanttotal/year?merchantId=3
      */
     @GetMapping("/year")
-    public Result<Map<String, Object>> getYearTotalList(
+    public Result<List<Map<String, Object>>> getYearTotalList(
+            @RequestParam Integer merchantId) {
+        Map<String, Object> param = new HashMap<>();
+        param.put("merchantId", merchantId);
+
+        return merchanttotalService.getYearTotalList(param);
+    }
+
+    /**
+     * 商家流水统计图：查询当年该商家所有月份的流水趋势（1-12月完整数据）
+     * 示例：/merchanttotal/trend?year=2025&merchantId=3
+     */
+    @GetMapping("/trend")
+    public Result<List<Map<String, Object>>> getMerchantMonthlyTrend(
             @RequestParam String year,
-            @RequestParam(required = false) Integer merchantId,
-            @RequestParam(required = false,defaultValue = "1") Integer pageNum,
-            @RequestParam(required = false,defaultValue = "10") Integer pageSize) {
+            @RequestParam Integer merchantId) {
         Map<String, Object> param = new HashMap<>();
         param.put("year", year);
         param.put("merchantId", merchantId);
-        param.put("pageNum", pageNum);
-        param.put("pageSize", pageSize);
-
-        return merchanttotalService.getYearTotalList(param);
+        return merchanttotalService.getMerchantMonthlyTrend(param);
     }
 }
