@@ -1,14 +1,8 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dto.StaffAnnualFlowQueryDTO;
-import com.shenkong.dto.StaffDailyFlowQueryDTO;
-import com.shenkong.dto.StaffFlowStatPageQueryDTO;
-import com.shenkong.dto.StaffMultiYearFlowQueryDTO;
-import com.shenkong.vo.StaffAnnualFlowVO;
-import com.shenkong.vo.StaffDailyFlowVO;
-import com.shenkong.vo.StaffFlowStatDetailVO;
-import com.shenkong.vo.StaffMultiYearFlowVO;
+import com.shenkong.dto.*;
+import com.shenkong.vo.*;
 import org.springframework.stereotype.Service;
 
 
@@ -21,4 +15,6 @@ public interface StaffFlowStatService {
     IPage<StaffAnnualFlowVO> pageQueryAnnualFlow(StaffAnnualFlowQueryDTO dto);
     //多年流水查询
     IPage<StaffMultiYearFlowVO> pageQueryMultiYearFlow(StaffMultiYearFlowQueryDTO dto);
+    //查询个人某天流水
+    StaffDaySingleFlowVO selectStaffDaySingleFlow(StaffDaySingleFlowQueryDTO dto);
 }

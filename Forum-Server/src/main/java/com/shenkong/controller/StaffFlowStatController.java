@@ -1,16 +1,10 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dto.StaffAnnualFlowQueryDTO;
-import com.shenkong.dto.StaffDailyFlowQueryDTO;
-import com.shenkong.dto.StaffFlowStatPageQueryDTO;
-import com.shenkong.dto.StaffMultiYearFlowQueryDTO;
+import com.shenkong.dto.*;
 import com.shenkong.service.StaffFlowStatService;
 import com.shenkong.util.Result;
-import com.shenkong.vo.StaffAnnualFlowVO;
-import com.shenkong.vo.StaffDailyFlowVO;
-import com.shenkong.vo.StaffFlowStatDetailVO;
-import com.shenkong.vo.StaffMultiYearFlowVO;
+import com.shenkong.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -90,6 +84,27 @@ public class StaffFlowStatController {
             return Result.success(data);
         } catch (Exception e) {
             return Result.error("查询多年流水失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 分页查询个人某天流水
+     */
+    @RequestMapping("/getDaySingleFlow")
+    public Result<Map<String, Object>> selectStaffDaySingleFlow(@Validated @RequestBody StaffDaySingleFlowQueryDTO dto) {
+        try {
+            StaffDaySingleFlowVO flowVO = staffFlowStatService.selectStaffDaySingleFlow(dto);
+
+            // 构造返回结构（兼容前端习惯，保留records数组，去掉冗余分页字段）
+            Map<String, Object> data = new HashMap<>();
+            data.put("records", flowVO == null ? null : new Object[]{flowVO}); // 数组形式保持一致
+            data.put("total", 1); // 固定1条
+            data.put("size", 1);
+            data.put("current", 1);
+            data.put("pages", 1);
+
+            return Result.success(data);
+        } catch (Exception e) {
+            return Result.error("查询个人某天流水失败：" + e.getMessage());
         }
     }
 }

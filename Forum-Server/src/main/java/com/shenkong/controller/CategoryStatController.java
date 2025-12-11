@@ -10,6 +10,7 @@ import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,8 +39,8 @@ public class CategoryStatController {
     }
     //查询某个品类某年每月每日的流水
     @PostMapping("/queryYearDailyFlow")
-    public Result<IPage<DailyFlowDTO>> queryYearDailyFlow(@RequestBody Map<String, Object> paramMap) {
-        return categoryStatService.queryYearDailyFlow(paramMap);
+    public Result<IPage<DailyFlowDTO>> queryMonthDailyFlow(@RequestBody Map<String, Object> paramMap) {
+        return categoryStatService.queryMonthDailyFlow(paramMap);
     }
     //查询品类某年12个月流水（带分页，无数据补0）
     @PostMapping("/queryYearMonthlyFlow")
@@ -50,5 +51,20 @@ public class CategoryStatController {
     @PostMapping("/queryMultiYearFlow")
     public Result<IPage<AnnualMultiYearFlowDTO>> queryMultiYearFlow(@RequestBody Map<String, Object> paramMap) {
         return categoryStatService.queryMultiYearFlow(paramMap);
+    }
+    @PostMapping("/queryDaySingleFlow")
+    public Result<Map<String, Object>> queryCategoryDaySingleFlow(@RequestBody Map<String, Object> paramMap) {
+        Result<DailyFlowDTO> result = categoryStatService.queryCategoryDaySingleFlow(paramMap);
+        if (result.getCode() != 200) {
+            return Result.error(result.getMsg());
+        }
+        // 构造分页风格返回结构
+        Map<String, Object> data = new HashMap<>();
+        data.put("total", 1);
+        data.put("current", 1);
+        data.put("pages", 1);
+        data.put("size", 1);
+        data.put("records", new Object[]{result.getData()});
+        return Result.success(data);
     }
 }

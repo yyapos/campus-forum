@@ -241,4 +241,58 @@
         WHERE (CAST(#{dto.startYear} AS UNSIGNED) + n.num) BETWEEN CAST(#{dto.startYear} AS UNSIGNED) AND CAST(#{dto.endYear} AS UNSIGNED)
         ORDER BY statYear ASC
     </select>
+    <!--查询个人某天流水-->
+    <select id="selectStaffDaySingleFlow" resultType="com.shenkong.vo.StaffDaySingleFlowVO">
+        -- 步骤1：查询指定人员-某天的成交汇总
+        WITH day_deal_stat AS (
+            SELECT
+                DATE_FORMAT(o.orderTime, '%Y-%m-%d') AS statDate,
+                DATE_FORMAT(o.orderTime, '%Y-%m') AS statMonth,
+                SUM(o.paymentAmount) AS dealAmount,
+                COUNT(CASE WHEN o.orderStatus != 1 THEN 1 END) AS orderCount
+            FROM t_order o
+            WHERE o.serviceStaffId = #{dto.serviceStaffId}
+              AND DATE_FORMAT(o.orderTime, '%Y-%m-%d') = #{dto.statDate}
+              AND o.orderStatus != 1 -- 仅统计成交订单
+        GROUP BY DATE_FORMAT(o.orderTime, '%Y-%m-%d'), DATE_FORMAT(o.orderTime, '%Y-%m')
+            ),
+            -- 步骤2：查询指定人员-某天的提现汇总
+            day_withdrawal_stat AS (
+        SELECT
+            DATE_FORMAT(g.withdrawalDate, '%Y-%m-%d') AS statDate,
+            SUM(CASE WHEN g.status = 2 THEN g.applyMoney ELSE 0 END) AS withdrawalAmount
+        FROM t_getmoney g
+        WHERE g.outUserId = #{dto.serviceStaffId}
+          AND DATE_FORMAT(g.withdrawalDate, '%Y-%m-%d') = #{dto.statDate}
+        GROUP BY DATE_FORMAT(g.withdrawalDate, '%Y-%m-%d')
+            ),
+            -- 步骤3：查询指定人员-当月总流水（totalFlow）
+            month_total_flow AS (
+        SELECT
+            SUM(o.paymentAmount) AS totalFlow
+        FROM t_order o
+        WHERE o.serviceStaffId = #{dto.serviceStaffId}
+          AND DATE_FORMAT(o.orderTime, '%Y-%m') = DATE_FORMAT(#{dto.statDate}, '%Y-%m')
+          AND o.orderStatus != 1
+            ),
+        -- 步骤4：获取服务人员名称
+            user_info AS (
+        SELECT ou.outUserName AS serviceStaffName
+        FROM t_outuser ou
+        WHERE ou.outUserId = #{dto.serviceStaffId} AND ou.outUserTypeId = 2
+            )
+        -- 汇总最终结果（无数据则补0）
+        SELECT
+            #{dto.statDate} AS statDate,
+            IFNULL(ui.serviceStaffName, '未知人员') AS serviceStaffName,
+            IFNULL(dds.dealAmount, 0) AS dealAmount,
+            IFNULL(dds.orderCount, 0) AS orderCount,
+            IFNULL(dws.withdrawalAmount, 0) AS withdrawalAmount,
+            IFNULL(mtf.totalFlow, 0) AS totalFlow,
+            NOW() AS operateTime
+        FROM user_info ui
+                 CROSS JOIN month_total_flow mtf
+                 LEFT JOIN day_deal_stat dds ON dds.statDate = #{dto.statDate}
+                 LEFT JOIN day_withdrawal_stat dws ON dws.statDate = #{dto.statDate}
+    </select>
 </mapper>
