@@ -74,4 +74,7 @@ public class Post {
      */
     private String delflag;
 
+    @TableField(exist = false)
+    private String userName;
+
 }
