@@ -2,6 +2,7 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Activity;
+import com.shenkong.entity.Post;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +44,10 @@ public class ActivityController {
         return result;
     }
 
-
+    @RequestMapping("/selectOneActivity")
+    public Result<Activity> selectOneActivity(@RequestParam Integer id){
+        return this.activityService.selectOneActivity(id);
+    }
 
 
 

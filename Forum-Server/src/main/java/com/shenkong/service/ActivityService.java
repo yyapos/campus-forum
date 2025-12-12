@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Activity;
+import com.shenkong.entity.Post;
 import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
 
@@ -20,4 +21,5 @@ public interface ActivityService {
      Result<Integer> updateActivity(Activity activity);
 
 
+    Result<Activity> selectOneActivity(Integer id);
 }
