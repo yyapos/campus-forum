@@ -1,6 +1,7 @@
 package com.shenkong.service;
 
 import com.shenkong.entity.Comment;
+import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,4 +15,10 @@ import java.util.List;
 @Service
 public interface CommentService {
     List<Comment> getCommentsWithReplies(Integer postId);
+
+    Result<Integer> addComment(Comment comment);
+
+    String selectUserName(Integer postId);
+
+    void addCommentAmount(Integer postId);
 }

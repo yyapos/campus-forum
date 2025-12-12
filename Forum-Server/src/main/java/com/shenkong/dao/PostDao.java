@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Post;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * @Author: shenkong_wang
@@ -12,4 +13,16 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface PostDao extends BaseMapper<Post> {
+
+    @Update("update t_post set likeNum = likeNum+1 where postId = #{id}")
+    void likePost(Integer id);
+
+    @Update("update t_post set likeNum = likeNum-1 where postId = #{id}")
+    void unlikePost(Integer id);
+
+    @Update("update t_post set forwardNum = forwardNum+1 where postId = #{id}")
+    void sharePost(Integer id);
+
+    @Update("update t_post set forwardNum = forwardNum-1 where postId = #{id}")
+    void unsharePost(Integer id);
 }

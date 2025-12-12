@@ -4,6 +4,7 @@ import com.shenkong.entity.Comment;
 import com.shenkong.entity.Post;
 import com.shenkong.service.CommentService;
 import com.shenkong.service.PostService;
+import com.shenkong.util.Result;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,9 +36,18 @@ public class CommentController {
     public Map<String, Object> getPostDetailWithComments(@PathVariable Integer postId) {
         Map<String, Object> result = new HashMap<>();
         Post post = postService.getById(postId);
+        String s = this.commentService.selectUserName(postId);
+        post.setUserName(s);
         List<Comment> comments = commentService.getCommentsWithReplies(postId);
         result.put("post", post);
         result.put("comments", comments);
         return result;
+    }
+
+
+    @RequestMapping("/addComment")
+    public Result<Integer> addComment(@RequestBody Comment comment){
+        this.commentService.addCommentAmount(comment.getPostId());
+        return this.commentService.addComment(comment);
     }
 }

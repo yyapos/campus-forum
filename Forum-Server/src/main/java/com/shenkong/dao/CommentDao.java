@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Comment;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -17,5 +19,11 @@ import java.util.List;
 public interface CommentDao extends BaseMapper<Comment> {
     List<Comment> selectFirstLevelCommentsByPostId(@Param("postId") Integer postId);
 
+    @Select("select outUserName from t_outuser where outUserId = #{id}")
+    String selectUserName( Integer id);
+
     List<Comment> selectRepliesByParentId(@Param("parentId") Integer parentId);
+
+    @Update("update t_post set collectNum = collectNum+1 where postId = #{postId}")
+    void addCommentAmount(Integer postId);
 }

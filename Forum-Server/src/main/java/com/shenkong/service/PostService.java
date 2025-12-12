@@ -20,4 +20,14 @@ public interface PostService {
     Result<Integer> deletePost(Integer id);
 
     Post getById(Integer id);
+
+    Result<Integer> addPost(Post post);
+
+    Integer likePost(Integer id);
+
+    Integer unlikePost(Integer id);
+
+    Integer sharePost(Integer id);
+
+    Integer unsharePost(Integer id);
 }
