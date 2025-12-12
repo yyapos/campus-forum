@@ -50,4 +50,16 @@ public class CommentController {
         this.commentService.addCommentAmount(comment.getPostId());
         return this.commentService.addComment(comment);
     }
+
+    @RequestMapping("/likeComment")
+    public Integer likeComment(@RequestParam Integer id){
+        this.commentService.likeComment(id);
+        return 1;
+    }
+
+    @RequestMapping("/unlikeComment")
+    public Integer unlikeComment(@RequestParam Integer id){
+        this.commentService.unlikeComment(id);
+        return 1;
+    }
 }

@@ -26,4 +26,10 @@ public interface CommentDao extends BaseMapper<Comment> {
 
     @Update("update t_post set collectNum = collectNum+1 where postId = #{postId}")
     void addCommentAmount(Integer postId);
+
+    @Update("update t_comment set commentLikeNum = commentLikeNum+1 where commentId  =#{id}")
+    void likeComment(Integer id);
+
+    @Update("update t_comment set commentLikeNum = commentLikeNum-1 where commentId  =#{id}")
+    void unlikeComment(Integer id);
 }
