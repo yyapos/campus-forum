@@ -30,4 +30,8 @@ public interface CategoryStatDao {
     List<AnnualMultiYearFlowDTO> selectMultiYearFlow(@Param("condition") Map<String, Object> condition);
     //查询品类某天流水（单条汇总）
     DailyFlowDTO selectCategoryDaySingleFlow(@Param("condition") Map<String, Object> condition);
+    /**
+     * 查询子类的顶级父类名称（用于归属校验）
+     */
+    String selectTopParentName(@Param("childGoodsTypeId") Integer childGoodsTypeId);
 }
