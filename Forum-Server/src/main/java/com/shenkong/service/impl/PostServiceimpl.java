@@ -3,6 +3,7 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.PostDao;
 import com.shenkong.entity.Post;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * @Author: shenkong_wang
@@ -38,6 +41,17 @@ public class PostServiceimpl implements PostService {
         }
         lambdaQueryWrapper.orderByDesc(Post::getPublishTime);
         Page<Post> postPage = this.postDao.selectPage(page, lambdaQueryWrapper);
+
+        List<Post> postList = postPage.getRecords();
+        if(CollectionUtils.isNotEmpty(postList)){
+            postList.forEach(post -> {
+                Integer userId = post.getUserId();
+                if(userId!=null){
+                    String userName = this.postDao.selectUserNameByUserId(userId);
+                    post.setUserName(userName);
+                }
+            });
+        }
         return Result.success(postPage);
     }
 

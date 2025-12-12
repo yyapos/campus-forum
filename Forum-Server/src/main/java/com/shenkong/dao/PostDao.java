@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Post;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 /**
@@ -25,4 +26,7 @@ public interface PostDao extends BaseMapper<Post> {
 
     @Update("update t_post set forwardNum = forwardNum-1 where postId = #{id}")
     void unsharePost(Integer id);
+
+    @Select("select outUserName from t_outuser where outUserId = #{id}")
+    String selectUserNameByUserId(Integer id);
 }
