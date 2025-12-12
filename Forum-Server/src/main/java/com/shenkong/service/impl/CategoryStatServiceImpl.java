@@ -18,6 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -243,41 +244,32 @@ public class CategoryStatServiceImpl implements CategoryStatService {
         if (childGoodsTypeName != null) {
             queryCondition.put("childGoodsTypeName", childGoodsTypeName);
         }
-        queryCondition.put("offset", (pageNum - 1) * pageSize);
-        queryCondition.put("limit", pageSize);
+
+        // 修改：仍然传递 offset 和 limit，但设为很大的值来获取所有数据
+        queryCondition.put("offset", 0);
+        queryCondition.put("limit", 1000); // 设一个足够大的值
 
         // 4. 查询流水
-        List<DailyFlowDTO> flowList;
+        List<DailyFlowDTO> allFlowList;
         try {
-            flowList = categoryStatDao.selectMonthDailyFlow(queryCondition);
+            allFlowList = categoryStatDao.selectMonthDailyFlow(queryCondition);
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("统计周期流水查询失败：" + e.getMessage());
         }
 
-        // 5. 空数据校验和错误信息更新
-        if (flowList == null || flowList.isEmpty()) {
-            // 获取父类名称用于错误提示
-            String parentName = getParentNameById(parentGoodsTypeId);
+        // 5. 手动分页
+        int total = allFlowList.size();
+        int start = (pageNum - 1) * pageSize;
+        int end = Math.min(start + pageSize, total);
 
-            StringBuilder errorMsg = new StringBuilder();
-            errorMsg.append("父类【").append(parentName).append("】");
-            errorMsg.append("在统计日期【").append(statDate).append("】");
-            errorMsg.append("的统计周期内没有找到流水数据。\n");
-            errorMsg.append("可能原因：\n");
-            errorMsg.append("1. 该日期不是有效的统计时间\n");
-            errorMsg.append("2. 该统计周期内确实没有订单\n");
-            errorMsg.append("3. 品类名称不匹配（请检查大小写和空格）");
-
-            return Result.error(errorMsg.toString());
-        }
+        List<DailyFlowDTO> pageList = (start < total) ?
+                allFlowList.subList(start, end) : new ArrayList<>();
 
         // 6. 组装分页结果
         IPage<DailyFlowDTO> page = new Page<>(pageNum, pageSize);
-
-        // 修改：现在每个品类只有一条记录，总记录数就是品类数
-        page.setTotal(flowList.size());
-        page.setRecords(flowList);
+        page.setTotal(total);
+        page.setRecords(pageList);
 
         // 补充操作时间
         LocalDateTime operateTime = LocalDateTime.now();
