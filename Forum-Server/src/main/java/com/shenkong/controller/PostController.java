@@ -78,4 +78,9 @@ public class PostController {
         this.postService.unsharePost(id);
         return null;
     }
+
+    @RequestMapping("/updatePost")
+    public Result<Integer> updatePost(@RequestBody Post post){
+        return  this.postService.updatePost(post);
+    }
  }

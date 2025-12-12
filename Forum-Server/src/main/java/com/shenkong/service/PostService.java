@@ -32,4 +32,6 @@ public interface PostService {
     Integer sharePost(Integer id);
 
     Integer unsharePost(Integer id);
+
+    Result<Integer> updatePost(Post post);
 }
