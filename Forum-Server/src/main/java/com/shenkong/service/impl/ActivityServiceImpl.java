@@ -50,6 +50,7 @@ public class ActivityServiceImpl implements ActivityService {
                 .set(activity.getSchoolId()!=null,Activity::getSchoolId,activity.getSchoolId())
                 .set(activity.getIsShow()!=null,Activity::getIsShow,activity.getIsShow())
                 .set(StringUtils.hasText(activity.getStatus()),Activity::getStatus,activity.getStatus())
+                .set(StringUtils.hasText(activity.getDelflag()),Activity::getDelflag,activity.getDelflag())
                 .eq(Activity::getActivityId,activity.getActivityId());
         int update = this.activityDao.update(lambdaUpdateWrapper);
         return Result.success(update);
