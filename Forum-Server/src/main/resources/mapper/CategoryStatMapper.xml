@@ -380,8 +380,8 @@
         GROUP BY CAST(DATE_FORMAT(o.orderTime, '%Y') AS UNSIGNED)
         ) oas ON yd.statYear = oas.statYear
         ORDER BY yd.statYear ASC
-        <if test="condition.offset != null and condition.pageSize != null">
-            LIMIT #{condition.offset}, #{condition.pageSize}
+        <if test="condition.offset != null and condition.limit != null">
+            LIMIT #{condition.offset}, #{condition.limit}
         </if>
     </select>
     <!-- 6. 父类下指定子类某天流水（单条汇总）【无临时表+单语句】 -->
