@@ -71,7 +71,7 @@
                  INNER JOIN parent_annual_stat pas ON pd.goodsTypeId = pas.goodsTypeId
         ORDER BY pas.lastOrderTime DESC, pd.goodsTypeId ASC
     </select>
-    <!-- 2. 时间+父类组合查询（只返回统计时间等于传入日期的数据） -->
+    <!-- 2. 时间+父类组合查询（支持多种查询方式） -->
     <select id="selectCategoryStatByCondition" resultType="com.shenkong.dto.CategoryStatDTO">
         WITH RECURSIVE category_tree AS (
         SELECT
@@ -91,17 +91,13 @@
         FROM category_tree
         WHERE topParentId IN (SELECT goodsTypeId FROM t_goodstype WHERE preId = 0 AND delflag = '0')
         ),
-        -- 获取指定的顶级父类
-        target_parent AS (
+        -- 获取所有顶级父类
+        all_parents AS (
         SELECT goodsTypeId, goodsTypeName
         FROM t_goodstype
-        WHERE preId = 0
-        AND delflag = '0'
-        <if test="condition.goodsTypeName != null and condition.goodsTypeName != ''">
-            AND TRIM(goodsTypeName) = TRIM(#{condition.goodsTypeName})
-        </if>
+        WHERE preId = 0 AND delflag = '0'
         ),
-        -- 获取所有顶级父类的年度统计数据（与getDailyStat逻辑一致）
+        -- 获取所有顶级父类的年度统计数据
         parent_annual_stat AS (
         SELECT
         tc.topParentId AS goodsTypeId,
@@ -116,42 +112,30 @@
         WHERE o.delflag = '0'
         GROUP BY tc.topParentId, YEAR(o.orderTime)
         HAVING totalDealAmount &gt; 0 OR totalOrderCount &gt; 0
-        ),
-        -- 根据传入的统计日期进行筛选
-        filtered_stats AS (
+        )
         SELECT
         pas.goodsTypeId,
-        (SELECT goodsTypeName FROM t_goodstype WHERE goodsTypeId = pas.goodsTypeId) AS goodsTypeName,
+        ap.goodsTypeName,
         pas.lastOrderTime AS statTime,
         pas.totalDealAmount,
         pas.totalOrderCount,
-        pas.totalMerchantAmount
+        pas.totalMerchantAmount,
+        pas.totalDealAmount AS totalMonthlyFlow,
+        NOW() AS operateTime
         FROM parent_annual_stat pas
+        INNER JOIN all_parents ap ON pas.goodsTypeId = ap.goodsTypeId
         WHERE 1=1
-        <if test="condition.statDate != null">
-            -- 关键修改：只返回统计时间（lastOrderTime）等于传入日期的数据
+        <if test="condition.statDate != null and condition.statDate != ''">
+            -- 如果传了统计日期，筛选统计时间等于传入日期的数据
             AND DATE(pas.lastOrderTime) = DATE(#{condition.statDate})
         </if>
         <if test="condition.goodsTypeName != null and condition.goodsTypeName != ''">
-            AND pas.goodsTypeId = (SELECT goodsTypeId FROM t_goodstype
-            WHERE preId = 0 AND goodsTypeName = #{condition.goodsTypeName})
+            -- 如果传了品类名称，筛选品类名称匹配的数据
+            AND ap.goodsTypeName = TRIM(#{condition.goodsTypeName})
         </if>
-        )
-        SELECT
-        fs.goodsTypeId,
-        fs.goodsTypeName,
-        fs.statTime,
-        fs.totalDealAmount,
-        fs.totalOrderCount,
-        fs.totalMerchantAmount,
-        -- 年度总流水
-        fs.totalDealAmount AS totalMonthlyFlow,
-        NOW() AS operateTime
-        FROM filtered_stats fs
-        WHERE fs.goodsTypeId IS NOT NULL
-        ORDER BY fs.statTime DESC, fs.goodsTypeId ASC
+        ORDER BY pas.lastOrderTime DESC, ap.goodsTypeId ASC
     </select>
-    <!-- 3. 查询父类下统计时间对应周期的每日流水 - 最终修正版 -->
+    <!-- 修改后的 selectMonthDailyFlow：确保正确计算统计周期 -->
     <select id="selectMonthDailyFlow" resultType="com.shenkong.dto.DailyFlowDTO">
         WITH RECURSIVE target_category_tree AS (
         -- 获取指定的顶级父类及其所有子类
@@ -163,8 +147,7 @@
         goodsTypeName AS rootParentName
         FROM t_goodstype
         WHERE delflag = '0'
-        AND preId = 0
-        AND goodsTypeName = #{condition.parentGoodsTypeName}
+        AND goodsTypeId = #{condition.parentGoodsTypeId}
 
         UNION ALL
 
@@ -208,7 +191,7 @@
         WHERE child.preId = tct.goodsTypeId AND child.delflag = '0'
         )
         ),
-        -- 获取该父类的年度统计时间
+        -- 获取该父类每年的统计时间
         parent_yearly_stats AS (
         SELECT
         sc.rootParentId,
@@ -219,7 +202,6 @@
         INNER JOIN t_order_item oi ON o.orderId = oi.orderId
         INNER JOIN stat_categories sc ON oi.goodsTypeId = sc.goodsTypeId
         WHERE o.delflag = '0'
-        AND sc.rootParentName = #{condition.parentGoodsTypeName}
         GROUP BY sc.rootParentId, YEAR(o.orderTime)
         ),
         -- 找到传入日期对应的统计周期
@@ -229,76 +211,69 @@
         pys.rootParentId,
         pys.statYear,
         pys.lastOrderTime AS currentStatTime,
-        -- 找到上一个统计时间
+        -- 找到上一个统计时间（同一年内）
         (SELECT MAX(lastOrderTime) FROM parent_yearly_stats
         WHERE rootParentId = pys.rootParentId
+        AND statYear = pys.statYear
         AND lastOrderTime &lt; pys.lastOrderTime) AS previousStatTime,
-        -- 周期开始时间（上个统计时间的第二天）
+        -- 周期开始时间（上个统计时间的第二天，如果没有则从当年1月1日开始）
         CASE
         WHEN (SELECT MAX(lastOrderTime) FROM parent_yearly_stats
         WHERE rootParentId = pys.rootParentId
+        AND statYear = pys.statYear
         AND lastOrderTime &lt; pys.lastOrderTime) IS NOT NULL
         THEN DATE_ADD(
         DATE((SELECT MAX(lastOrderTime) FROM parent_yearly_stats
         WHERE rootParentId = pys.rootParentId
+        AND statYear = pys.statYear
         AND lastOrderTime &lt; pys.lastOrderTime)),
         INTERVAL 1 DAY
         )
-        ELSE '2000-01-01'  -- 如果没有上个统计时间，从很早开始
+        ELSE DATE(CONCAT(pys.statYear, '-01-01'))  -- 没有上个统计时间，从当年1月1日开始
         END AS periodStart,
         -- 周期结束时间（当前统计时间当天）
         DATE(pys.lastOrderTime) AS periodEnd
         FROM parent_yearly_stats pys
-        WHERE DATE(pys.lastOrderTime) = DATE(#{condition.statDate})
+        WHERE pys.rootParentId = #{condition.parentGoodsTypeId}
+        AND DATE(pys.lastOrderTime) = DATE(#{condition.statDate})
         ),
-        -- 生成周期内所有日期
-        date_generator AS (
+        -- 获取统计周期内所有订单数据
+        period_orders AS (
         SELECT
-        DATE_ADD(tsp.periodStart, INTERVAL n.num DAY) AS day_date,
-        tsp.periodStart,
-        tsp.periodEnd
-        FROM target_stat_period tsp
-        CROSS JOIN (
-        SELECT a.num + b.num * 10 + c.num * 100 AS num
-        FROM (
-        SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
-        UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
-        ) a,
-        (
-        SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
-        UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
-        ) b,
-        (
-        SELECT 0 AS num UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
-        UNION ALL SELECT 5
-        ) c
-        ) n
-        WHERE DATE_ADD(tsp.periodStart, INTERVAL n.num DAY) &lt;= tsp.periodEnd
+        o.orderId,
+        o.orderTime,
+        o.paymentAmount,
+        o.merchantProfit,
+        oi.goodsNum,
+        oi.goodsTypeId
+        FROM t_order o
+        INNER JOIN t_order_item oi ON o.orderId = oi.orderId
+        WHERE o.delflag = '0'
+        AND DATE(o.orderTime) BETWEEN
+        (SELECT periodStart FROM target_stat_period)
+        AND (SELECT periodEnd FROM target_stat_period)
         )
-        -- 主查询：查询周期内每天的流水
+        -- 主查询：查询统计周期内各品类的流水
         SELECT
-        CAST(dg.day_date AS DATE) AS date,
+        CAST(#{condition.statDate} AS DATE) AS date,
         sc.goodsTypeName AS goodsTypeName,
-        COALESCE(SUM(o.paymentAmount), 0) AS dailyDealAmount,
-        COALESCE(COUNT(DISTINCT o.orderId), 0) AS dailyOrderCount,
-        COALESCE(SUM(o.merchantProfit * oi.goodsNum), 0) AS dailyMerchantAmount,
-        COALESCE(SUM(o.paymentAmount), 0) AS totalFlow,
+        COALESCE(SUM(po.paymentAmount), 0) AS dailyDealAmount,
+        COALESCE(COUNT(DISTINCT po.orderId), 0) AS dailyOrderCount,
+        COALESCE(SUM(po.merchantProfit * po.goodsNum), 0) AS dailyMerchantAmount,
+        COALESCE(SUM(po.paymentAmount), 0) AS totalFlow,
         NOW() AS operateTime
-        FROM date_generator dg
-        CROSS JOIN stat_categories sc
-        LEFT JOIN t_order o ON DATE(o.orderTime) = dg.day_date
-        AND o.delflag = '0'
-        LEFT JOIN t_order_item oi ON o.orderId = oi.orderId
-        AND oi.goodsTypeId = sc.goodsTypeId
+        FROM stat_categories sc
+        LEFT JOIN period_orders po ON po.goodsTypeId = sc.goodsTypeId
+        WHERE sc.rootParentId = #{condition.parentGoodsTypeId}
         <if test="condition.childGoodsTypeName != null and condition.childGoodsTypeName != ''">
             AND TRIM(sc.goodsTypeName) = TRIM(#{condition.childGoodsTypeName})
         </if>
-        GROUP BY dg.day_date, sc.goodsTypeId, sc.goodsTypeName
+        GROUP BY sc.goodsTypeId, sc.goodsTypeName
         HAVING dailyDealAmount &gt; 0 OR dailyOrderCount &gt; 0
-        ORDER BY dg.day_date ASC, sc.goodsTypeId ASC
+        ORDER BY sc.goodsTypeId ASC
         LIMIT #{condition.offset}, #{condition.limit}
     </select>
-    <!-- 4. 父类某年12个月流水（顶级父类，包含子类数据，无数据月份补0） -->
+    <!-- 4. 父类某年12个月流水（基于父类ID） -->
     <select id="selectYearMonthlyFlow" resultType="com.shenkong.dto.MonthlyFlowDTO">
         WITH RECURSIVE target_category_tree AS (
             -- 获取指定的顶级父类
@@ -308,8 +283,7 @@
                 preId
             FROM t_goodstype
             WHERE delflag = '0'
-              AND preId = 0
-              AND goodsTypeName = #{condition.parentGoodsTypeName}
+              AND goodsTypeId = #{condition.parentGoodsTypeId}
 
             UNION ALL
 
@@ -349,7 +323,7 @@
                        )
         SELECT
             CONCAT(#{condition.year}, '-', mb.month_num) AS statMonth,
-            #{condition.parentGoodsTypeName} AS goodsTypeName,
+            (SELECT goodsTypeName FROM t_goodstype WHERE goodsTypeId = #{condition.parentGoodsTypeId}) AS goodsTypeName,
             COALESCE(ms.monthlyDealAmount, 0) AS monthlyDealAmount,
             COALESCE(ms.monthlyOrderCount, 0) AS monthlyOrderCount,
             COALESCE(ms.monthlyMerchantAmount, 0) AS monthlyMerchantAmount,
@@ -360,11 +334,11 @@
         ORDER BY mb.month_num ASC
             LIMIT #{condition.offset}, #{condition.limit}
     </select>
-    <!-- 5. 父类某几年流水（汇总子类+父类本身，无数据补0） -->
+    <!-- 5. 父类某几年流水（基于父类ID） -->
     <select id="selectMultiYearFlow" resultType="com.shenkong.dto.AnnualMultiYearFlowDTO">
         SELECT
         yd.statYear AS statYear,
-        #{condition.parentGoodsTypeName} AS goodsTypeName,
+        (SELECT goodsTypeName FROM t_goodstype WHERE goodsTypeId = #{condition.parentGoodsTypeId}) AS goodsTypeName,
         IFNULL(oas.annualDealAmount, 0) AS annualDealAmount,
         IFNULL(oas.annualOrderCount, 0) AS annualOrderCount,
         IFNULL(oas.annualMerchantAmount, 0) AS annualMerchantAmount,
@@ -395,12 +369,11 @@
         FROM t_order o
         INNER JOIN t_order_item oi ON o.orderId = oi.orderId
         INNER JOIN t_goods g ON oi.goodsId = g.goodsId
-        -- 核心修复：包含顶级父类本身+子类
         INNER JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
         WHERE gt.delflag = '0'
         AND (
-        (gt.preId = 0 AND gt.goodsTypeName = #{condition.parentGoodsTypeName})
-        OR gt.preId = (SELECT goodsTypeId FROM t_goodstype WHERE preId=0 AND goodsTypeName=#{condition.parentGoodsTypeName} AND delflag='0')
+        gt.goodsTypeId = #{condition.parentGoodsTypeId}
+        OR gt.preId = #{condition.parentGoodsTypeId}
         )
         AND DATE_FORMAT(o.orderTime, '%Y') BETWEEN #{condition.startYear} AND #{condition.endYear}
         AND o.delflag = '0'

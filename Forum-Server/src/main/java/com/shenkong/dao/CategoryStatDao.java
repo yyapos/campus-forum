@@ -21,7 +21,10 @@ public interface CategoryStatDao {
      */
     IPage<CategoryStatDTO> selectAllCategoryStat(IPage<CategoryStatDTO> page);
     //条件查询（时间+品类）
-    IPage<CategoryStatDTO> selectCategoryStatByCondition(IPage<CategoryStatDTO> page, @Param("condition") Map<String, Object> condition);
+    IPage<CategoryStatDTO> selectCategoryStatByCondition(
+            @Param("page") IPage<CategoryStatDTO> page,
+            @Param("condition") Map<String, Object> condition
+    );
     //查询品类某年每日流水（带分页）
     List<DailyFlowDTO> selectMonthDailyFlow(@Param("condition") Map<String, Object> condition);
     //查询品类某年12个月流水（带分页）
