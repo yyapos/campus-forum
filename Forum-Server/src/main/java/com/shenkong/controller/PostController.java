@@ -35,6 +35,14 @@ public class PostController {
         return  this.postService.showAllPost(pageNum, pageSize, postTitle, publishTime);
     }
 
+    @RequestMapping("/showHotPost")
+    public Result<IPage<Post>> showHotPost(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
+    ){
+        return  this.postService.showHotPost(pageNum, pageSize);
+    }
+
     @RequestMapping("/deletePost")
     public Result<Integer> deletePost(@RequestParam Integer id){
         return this.postService.deletePost(id);

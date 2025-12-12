@@ -56,6 +56,27 @@ public class PostServiceimpl implements PostService {
     }
 
     @Override
+    public Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize) {
+        Page<Post> page = new Page<>();
+        LambdaQueryWrapper<Post> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(Post::getDelflag,"0");
+        lambdaQueryWrapper.orderByAsc(Post::getLikeNum);
+        Page<Post> postPage = this.postDao.selectPage(page, lambdaQueryWrapper);
+
+        List<Post> postList = postPage.getRecords();
+        if(CollectionUtils.isNotEmpty(postList)){
+            postList.forEach(post -> {
+                Integer userId = post.getUserId();
+                if(userId!=null){
+                    String userName = this.postDao.selectUserNameByUserId(userId);
+                    post.setUserName(userName);
+                }
+            });
+        }
+        return Result.success(postPage);
+    }
+
+    @Override
     public Result<Integer> deletePost(Integer id) {
         LambdaUpdateWrapper<Post> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         lambdaUpdateWrapper.set(Post::getDelflag,"1")
