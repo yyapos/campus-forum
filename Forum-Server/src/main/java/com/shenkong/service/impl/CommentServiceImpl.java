@@ -50,6 +50,16 @@ public class CommentServiceImpl implements CommentService {
         this.commentDao.addCommentAmount(postId);
     }
 
+    @Override
+    public void likeComment(Integer id) {
+        this.commentDao.likeComment(id);
+    }
+
+    @Override
+    public void unlikeComment(Integer id) {
+        this.commentDao.unlikeComment(id);
+    }
+
     private void loadRepliesRecursively(Comment comment) {
 
         List<Comment> replies = commentDao.selectRepliesByParentId(comment.getCommentId());

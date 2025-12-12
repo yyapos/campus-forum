@@ -21,4 +21,8 @@ public interface CommentService {
     String selectUserName(Integer postId);
 
     void addCommentAmount(Integer postId);
+
+    void likeComment(Integer id);
+
+    void unlikeComment(Integer id);
 }
