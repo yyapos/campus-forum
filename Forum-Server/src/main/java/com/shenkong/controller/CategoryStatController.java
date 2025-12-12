@@ -37,7 +37,7 @@ public class CategoryStatController {
         // 仅调用Service，参数解析/条件拼接全部在Service层
         return categoryStatService.queryCategoryStatByCondition(paramMap);
     }
-    //查询某个品类某年每月每日的流水
+    //查询某个品类统计时间的流水
     @PostMapping("/queryYearDailyFlow")
     public Result<IPage<DailyFlowDTO>> queryMonthDailyFlow(@RequestBody Map<String, Object> paramMap) {
         return categoryStatService.queryMonthDailyFlow(paramMap);
