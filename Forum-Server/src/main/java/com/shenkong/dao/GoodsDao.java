@@ -18,4 +18,20 @@ public interface GoodsDao extends BaseMapper<Goods> {
     String getType(Integer id);
 
     List<Integer> getModel(Integer id);
+
+
+
+    /**
+     * 通过商品类型id查询商品信息
+     * @param goodsTypeId 商品类型id
+     * @return 商品信息列表
+     */
+    List<Goods> getGoodsListByTypeId(Integer goodsTypeId);
+
+    /**
+     * 通过商户id查询关联的商品信息
+     * @param merchantId 商户id
+     * @return 商品信息列表
+     */
+    List<Goods> getGoodsListByMerchantId(Integer merchantId);
 }
