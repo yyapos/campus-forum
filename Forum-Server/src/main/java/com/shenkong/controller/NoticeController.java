@@ -23,7 +23,7 @@ public class NoticeController {
     @Autowired
     private NoticeService noticeService;
     @PostMapping("/addNotice")
-    public Result<Integer> addNotice(@RequestBody Notice notice) throws IOException {
+    public Result<Integer> addNotice(@ModelAttribute Notice notice) throws IOException {
         return noticeService.addNotice(notice);
     }
 
@@ -42,7 +42,7 @@ public class NoticeController {
     }
 
     @PostMapping("/updateNotice")
-    public Result<Integer> updateNotice(@RequestBody Notice notice) throws IOException {
+    public Result<Integer> updateNotice(@ModelAttribute Notice notice) throws IOException {
         Result<Integer> result = this.noticeService.updateNotice(notice);
         return result;
     }

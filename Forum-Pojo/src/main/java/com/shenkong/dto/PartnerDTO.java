@@ -37,7 +37,8 @@ public class PartnerDTO {
      * 邮箱
      */
     private String email;
-
+    //二维码完整访问路径
+    private String qrCodeUrl;
     /**
      * 推广码图片虚拟路径（例：/images/partners/xxx.jpg）
      */

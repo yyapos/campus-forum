@@ -205,7 +205,7 @@ public class ServicesServiceImpl implements ServicesService {
             return Result.error("名称不能为空");
         }
         Integer preId = services.getPreId();
-        if (preId == null || preId <= 0) {
+        if (preId == null || preId < 0) {
             return Result.error("上级ID不能为空（主分类填0，子服务填主分类ID）");
         }
         if (preId == 0) {

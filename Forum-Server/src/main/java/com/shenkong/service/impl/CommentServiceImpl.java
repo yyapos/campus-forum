@@ -3,6 +3,7 @@ package com.shenkong.service.impl;
 import com.shenkong.dao.CommentDao;
 import com.shenkong.entity.Comment;
 import com.shenkong.service.CommentService;
+import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,8 +27,37 @@ public class CommentServiceImpl implements CommentService {
 
         for (Comment comment : firstLevelComments) {
             loadRepliesRecursively(comment);
+            String s = this.commentDao.selectUserName(comment.getUserId());
+            comment.setUserName(s);
         }
         return firstLevelComments;
+    }
+
+    @Override
+    public Result<Integer> addComment(Comment comment) {
+        int insert = this.commentDao.insert(comment);
+        return Result.success(insert);
+    }
+
+    @Override
+    public String selectUserName(Integer postId) {
+        String s = this.commentDao.selectUserName(postId);
+        return s;
+    }
+
+    @Override
+    public void addCommentAmount(Integer postId) {
+        this.commentDao.addCommentAmount(postId);
+    }
+
+    @Override
+    public void likeComment(Integer id) {
+        this.commentDao.likeComment(id);
+    }
+
+    @Override
+    public void unlikeComment(Integer id) {
+        this.commentDao.unlikeComment(id);
     }
 
     private void loadRepliesRecursively(Comment comment) {
@@ -38,6 +68,8 @@ public class CommentServiceImpl implements CommentService {
 
             for (Comment reply : replies) {
                 loadRepliesRecursively(reply);
+                String s = this.commentDao.selectUserName(reply.getUserId());
+                reply.setUserName(s);
             }
         }
     }

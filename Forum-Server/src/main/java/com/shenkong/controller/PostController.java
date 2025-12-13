@@ -5,6 +5,7 @@ import com.shenkong.entity.Post;
 import com.shenkong.service.PostService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,8 +35,52 @@ public class PostController {
         return  this.postService.showAllPost(pageNum, pageSize, postTitle, publishTime);
     }
 
+    @RequestMapping("/showHotPost")
+    public Result<IPage<Post>> showHotPost(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
+    ){
+        return  this.postService.showHotPost(pageNum, pageSize);
+    }
+
     @RequestMapping("/deletePost")
     public Result<Integer> deletePost(@RequestParam Integer id){
         return this.postService.deletePost(id);
+    }
+
+
+    @RequestMapping("/addPost")
+    public Result<Integer> addPost(@RequestBody Post post){
+        Result<Integer> result = this.postService.addPost(post);
+        return result;
+    }
+
+    @RequestMapping("/likePost")
+    public Result<Integer> likePost(@RequestParam Integer id){
+        this.postService.likePost(id);
+        return null;
+    }
+
+    @RequestMapping("/unlikePost")
+    public Result<Integer> unlikePost(@RequestParam Integer id){
+        this.postService.unlikePost(id);
+        return null;
+    }
+
+    @RequestMapping("/sharePost")
+    public Result<Integer> sharePost(@RequestParam Integer id){
+        this.postService.sharePost(id);
+        return null;
+    }
+
+    @RequestMapping("/unsharePost")
+    public Result<Integer> unsharePost(@RequestParam Integer id){
+        this.postService.unsharePost(id);
+        return null;
+    }
+
+    @RequestMapping("/updatePost")
+    public Result<Integer> updatePost(@RequestBody Post post){
+        return  this.postService.updatePost(post);
     }
  }

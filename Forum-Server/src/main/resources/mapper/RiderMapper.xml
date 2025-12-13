@@ -5,8 +5,8 @@
 <mapper namespace="com.shenkong.dao.RiderDao">
     <!-- 通用返回字段映射 -->
     <sql id="riderColumns">
-        r.riderId, r.riderName, r.tel, r.sex, r.address, r.emergencyContact,
-        ra.withdrawal, ra.applyMoney, r.status, r.delflag
+        r.riderId, r.riderName, r.pwd,r.tel, r.sex, r.address, r.emergencyContact,
+        ra.withdrawal, ra.applyMoney, r.status, d.dictionaryName AS statusName, r.delflag
     </sql>
 
     <!-- 分页联查：MyBatis-Plus会自动拼接LIMIT分页条件 -->
@@ -14,6 +14,16 @@
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        <!-- 关联字典表：匹配骑手审核状态 -->
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'  -- 需与字典表中父组名称一致
+        AND delflag = '0'
+        LIMIT 1  -- 避免父组多条，保证关联唯一
+        )
+        AND d.delflag = '0'
         WHERE r.delflag = '0'
     </select>
     <!--根据姓名/手机号查询骑手列表 -->

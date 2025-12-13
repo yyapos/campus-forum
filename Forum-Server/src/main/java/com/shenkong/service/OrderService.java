@@ -1,6 +1,7 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.util.Result;
 
@@ -19,7 +20,7 @@ public interface OrderService {
             String orderStatus
     );
     //查询订单组对应的所有状态信息
-    Result<List<Order>> getOrderGroupStatusList();
+    Result<List<OrderStatusDTO>> getOrderGroupStatusList();
     //根据orderId查询订单全部信息
     Result<Order> getOrderFullInfoById(Integer orderId);
     //删除服务人员订单

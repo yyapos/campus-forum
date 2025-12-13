@@ -24,4 +24,39 @@
         select partnerId,partnerName from t_partner where delflag = 0
     </select>
 
+
+    <select id="getDictionaryIdByName" resultType="int">
+        SELECT
+            dictionaryId
+        FROM t_dictionary
+        WHERE
+            dictionaryName = #{dictName}
+          AND delflag = '0'
+          AND status = '0'
+            LIMIT 1
+    </select>
+
+    <select id="getDictionaryName" resultType="string">
+        SELECT
+            dictionaryName
+        FROM t_dictionary
+        WHERE
+            preId = #{preId}
+          AND dkey = #{dKey}
+          AND delflag = '0'
+          AND status = '0'
+            LIMIT 1
+    </select>
+
+    <select id="getAllStatusNamesByPreId" resultType="map">
+        SELECT
+            dkey,
+            dictionaryName
+        FROM t_dictionary
+        WHERE
+            preId = #{preId}
+          AND delflag = '0'
+          AND status = '0'
+    </select>
+
 </mapper>

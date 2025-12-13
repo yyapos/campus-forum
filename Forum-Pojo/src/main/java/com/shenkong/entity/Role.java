@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.LocalDateTime;
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -53,5 +55,5 @@ public class Role {
     private String delflag;
 
     @TableField(exist = false)
-    private Integer menuId[];
+    private List<Integer> menuIds;
 }

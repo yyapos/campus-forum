@@ -6,10 +6,12 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
+import com.shenkong.entity.Post;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * @Author: shenkong_wang
@@ -48,8 +50,16 @@ public class ActivityServiceImpl implements ActivityService {
                 .set(activity.getActivityContent()!=null,Activity::getActivityContent,activity.getActivityContent())
                 .set(activity.getSchoolId()!=null,Activity::getSchoolId,activity.getSchoolId())
                 .set(activity.getIsShow()!=null,Activity::getIsShow,activity.getIsShow())
+                .set(StringUtils.hasText(activity.getStatus()),Activity::getStatus,activity.getStatus())
+                .set(StringUtils.hasText(activity.getDelflag()),Activity::getDelflag,activity.getDelflag())
                 .eq(Activity::getActivityId,activity.getActivityId());
         int update = this.activityDao.update(lambdaUpdateWrapper);
         return Result.success(update);
+    }
+
+    @Override
+    public Result<Activity> selectOneActivity(Integer id) {
+        Activity activity = this.activityDao.selectOneActivity(id);
+        return Result.success(activity);
     }
 }

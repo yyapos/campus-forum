@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.GoodsDao">
+    <select id="showGoods" parameterType="int" resultType="com.shenkong.entity.Goods">
+        select * from t_goods where goodsId = #{id}
+    </select>
+    <select id="getType" resultType="java.lang.String">
+        select goodsTypeName from t_goodstype where goodsTypeId = #{id}
+    </select>
+    <select id="getModel" resultType="java.lang.Integer">
+        select modelId from t_modeltypeandmodel where modelTypeId = #{id}
+    </select>
+
+
+    <!--    <insert id="insertModelType" parameterType="collection">-->
+<!--        insert into  t_modeltypeandmodel(modelTypeId, modelId) VALUES-->
+<!--        <foreach collection="ids" item="id" separator=",">-->
+<!--        (#{modelTypeId},#{id})-->
+<!--    </foreach>-->
+
+<!--    </insert>-->
+
+</mapper>

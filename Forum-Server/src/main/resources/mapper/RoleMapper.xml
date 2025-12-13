@@ -4,7 +4,7 @@
 
     <insert id="insertRoleMenu" parameterType="com.shenkong.entity.Role">
         insert into t_role_menu(roleId, menuId) VALUES
-        <foreach collection="menuId" item="menuid" separator=",">
+        <foreach collection="menuIds" item="menuid" separator=",">
             (#{roleId, javaType=java.lang.Integer, jdbcType=INTEGER},
             #{menuid, javaType=java.lang.Integer, jdbcType=INTEGER})
         </foreach>

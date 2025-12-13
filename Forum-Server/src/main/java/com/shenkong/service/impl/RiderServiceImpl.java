@@ -9,10 +9,13 @@ import com.shenkong.service.RiderService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class RiderServiceImpl implements RiderService {
@@ -20,6 +23,8 @@ public class RiderServiceImpl implements RiderService {
     private RiderDao riderDao;
     // 限定合法的审核状态值（避免传非法值）
     private static final List<String> VALID_STATUS = Arrays.asList("1", "2", "3");
+    // 已通过状态常量
+    private static final String APPLY_STATUS_PASSED = "2";
     /**
      * 查询骑手列表
      * @param没有参数
@@ -140,16 +145,106 @@ public class RiderServiceImpl implements RiderService {
         }
     }
 
+    /**
+     * 提现审批核心方法（事务保障+余额反推）
+     */
+    @Transactional(rollbackFor = Exception.class)
     @Override
-    public Double getPre(Integer id) {
-        Double pre = this.riderDao.getPre(id);
-        this.riderDao.updateStatusAndIsAccess(id);
-        return pre;
-    }
+    public Result<?> auditApply(Map<String, Object> paramMap) {
+        Integer riderApplyId = null;
+        String auditStatus = null;
+        try {
+            riderApplyId = Integer.parseInt(paramMap.get("riderApplyId").toString());
+            auditStatus = paramMap.get("auditStatus").toString();
+        } catch (Exception e) {
+            return Result.error("参数格式错误：riderApplyId必须为整数，auditStatus必须为字符串");
+        }
 
+        if (riderApplyId == null || riderApplyId < 1) {
+            return Result.error("提现记录ID不能为空且为正整数");
+        }
+        if (auditStatus == null || !VALID_STATUS.contains(auditStatus)) {
+            return Result.error("审批状态非法，仅支持：1=待审批/2=审核通过/3=审核失败");
+        }
+        Integer existCount = riderDao.checkApplyExist(riderApplyId);
+        if (existCount == 0) {
+            return Result.error("提现记录不存在或已删除");
+        }
+
+        //校验该记录是否已审核通过（核心）
+        String currentStatus = riderDao.getCurrentApplyStatus(riderApplyId);
+        if (APPLY_STATUS_PASSED.equals(currentStatus)) {
+            return Result.error("审批失败：该提现记录（riderApplyId=" + riderApplyId + "）已审核通过，不允许重复审批");
+        }
+        if ("3".equals(currentStatus)) {
+            return Result.error("审批失败：该提现记录（riderApplyId=" + riderApplyId + "）已审核失败，不允许重复审批");
+        }
+
+        //获取基础数据
+        Integer riderId = riderDao.getRiderIdByApplyId(riderApplyId);
+        BigDecimal applyMoney = riderDao.getApplyMoneyByApplyId(riderApplyId);
+        BigDecimal applyWithdrawal = riderDao.getApplyWithdrawalByApplyId(riderApplyId);
+        if (riderId == null || applyMoney == null || applyWithdrawal == null) {
+            return Result.error("提现记录信息异常，无法审批");
+        }
+
+        //审核通过时的逻辑
+        if (APPLY_STATUS_PASSED.equals(auditStatus)) {
+            // 查询该申请提交后已通过的提现总额
+            BigDecimal passedAfterApply = riderDao.getPassedApplyAfterThis(riderId, riderApplyId);
+            // 基于申请时余额快照校验
+            BigDecimal availableBalance = applyWithdrawal.subtract(passedAfterApply);
+            if (availableBalance.compareTo(applyMoney) < 0) {
+                return Result.error(String.format(
+                        "审批失败：该申请提交后，后续提现已消耗余额（申请时余额：%s，后续已提现：%s，本次提现：%s）",
+                        applyWithdrawal, passedAfterApply, applyMoney
+                ));
+            }
+
+            // 更新实时余额
+            BigDecimal currentRealWithdrawal = riderDao.getRiderRealWithdrawal(riderId);
+            BigDecimal newWithdrawal = currentRealWithdrawal.subtract(applyMoney);
+            if (newWithdrawal.compareTo(BigDecimal.ZERO) < 0) {
+                return Result.error("审批失败：累计提现金额超过骑手总余额，最终余额为负");
+            }
+
+            int updateCount = riderDao.updateRiderRealWithdrawal(riderId, newWithdrawal);
+            if (updateCount == 0) {
+                return Result.error("审批失败：更新骑手余额失败");
+            }
+        }
+
+        int statusUpdateCount = riderDao.updateApplyStatus(riderApplyId, auditStatus);
+        if (statusUpdateCount == 0) {
+            return Result.error("审批失败：更新提现状态失败");
+        }
+
+        String statusDesc = "1".equals(auditStatus) ? "待审批" : (APPLY_STATUS_PASSED.equals(auditStatus) ? "审核通过" : "审核失败");
+        return Result.success("提现记录审批完成，状态：" + statusDesc + "，记录已留存");
+    }
+    //删除骑手（逻辑删除）
     @Override
-    public Result<Integer> updateWithdraw(Double x) {
-        this.riderDao.updateWithdraw(x);
-        return null;
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> deleteRider(Integer riderId) {
+        // 1. 参数非空校验
+        if (riderId == null || riderId < 1) {
+            return Result.error("骑手ID不能为空且必须为正整数");
+        }
+
+        // 2. 校验骑手是否存在（未删除）
+        Integer existCount = riderDao.checkRiderExists(riderId);
+        if (existCount == null || existCount == 0) {
+            return Result.error("删除失败：骑手ID不存在或已被删除");
+        }
+
+        // 3. 执行逻辑删除（修改delflag为1）
+        int deleteCount = riderDao.deleteRider(riderId);
+
+        // 4. 返回结果
+        if (deleteCount > 0) {
+            return Result.success("骑手删除成功");
+        } else {
+            return Result.error("骑手删除失败，请重试");
+        }
     }
 }

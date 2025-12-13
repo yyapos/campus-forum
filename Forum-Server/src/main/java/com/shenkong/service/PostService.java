@@ -17,7 +17,21 @@ import java.time.LocalDateTime;
 public interface PostService {
     Result<IPage<Post>> showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime);
 
+    Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize);
+
     Result<Integer> deletePost(Integer id);
 
     Post getById(Integer id);
+
+    Result<Integer> addPost(Post post);
+
+    Integer likePost(Integer id);
+
+    Integer unlikePost(Integer id);
+
+    Integer sharePost(Integer id);
+
+    Integer unsharePost(Integer id);
+
+    Result<Integer> updatePost(Post post);
 }

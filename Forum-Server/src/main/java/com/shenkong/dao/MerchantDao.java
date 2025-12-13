@@ -50,4 +50,26 @@ public interface MerchantDao extends BaseMapper<Merchant> {
      */
     List<PartnerIdNameDTO> getPartnerIdAndName();
 
+    /**
+     * 根据字典类型名称获取ID
+     * @param dictName 字典类型名称 (如 '审核组')
+     * @return 字典ID
+     */
+    Integer getDictionaryIdByName(@Param("dictName") String dictName);
+
+    /**
+     * 根据字典类型ID和键值获取字典名称
+     * @param typeId 字典类型ID
+     * @param dKey 字典键值 (状态码，如'1','2','3')
+     * @return 字典名称 (如'待审核','审核通过')
+     */
+    String getDictionaryName(@Param("typeId") Integer typeId, @Param("dKey") String dKey);
+
+    /**
+     * 一次性查询指定分类下的所有状态键值和名称
+     * @param preId 上级ID
+     * @return List<Map<String, String>> 包含 dkey 和 dictionaryName
+     */
+    @MapKey("dkey")
+    List<Map<String, String>> getAllStatusNamesByPreId(@Param("preId") Integer preId);
 }

@@ -3,6 +3,8 @@ package com.shenkong.dto;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * @Author: shenkong_wang
  * @Description: TODO
@@ -18,5 +20,5 @@ public class RoleDTO {
     private String status;
 
     @TableField(exist = false)
-    private Integer menuId[];
+    private List<Integer> menuIds;
 }

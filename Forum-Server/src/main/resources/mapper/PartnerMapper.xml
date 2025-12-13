@@ -2,43 +2,34 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.shenkong.dao.PartnerDao">
     <!-- 分页查询合伙人列表 -->
-    <select id="selectAllPartners" resultType="com.shenkong.dto.PartnerDTO">
+    <select id="selectAllPartners" resultType="com.shenkong.vo.PartnerListVO">
         SELECT
-            p.partnerId,
-            p.partnerName,
-            p.preId,
-            p.tel,
-            p.email,
-            CASE
-                WHEN p.referralCode IS NOT NULL AND p.referralCode != ''
-                THEN CONCAT('/images/partners/', p.referralCode)
-                ELSE NULL
-                END AS referralCode,
-            p.paymentAccount,
-            MAX(d.dictionaryName) AS auditStatus,
-            MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
-            IFNULL(GROUP_CONCAT(s.schoolName SEPARATOR ','), '') AS schoolNames,
-            IFNULL(GROUP_CONCAT(s.schoolId SEPARATOR ','), '') AS schoolIdsStr -- 校区ID字符串（用于转数组）
+            p.partnerId,                -- 合伙人ID
+            p.partnerName,              -- 合伙人姓名
+            p.tel,                      -- 联系方式
+            -- 校区名称（多个用逗号分隔，无则为空）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolName,
+            p.applyTime,                -- 申请时间（数据库新增字段）
+            p.paymentAccount,           -- 打款账户
+            -- 审核状态名称（从字典表关联）
+            MAX(d.dictionaryName) AS auditStatus
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
-                               AND d.dictionaryTypeId = (
-                                   SELECT tdt.dictionaryTypeId
-                                   FROM t_dictionary_type tdt
-                                   WHERE tdt.dictionaryTypeName = '审核组'
-                                     AND tdt.delflag = '0'
+                               AND d.preId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
                                )
-                 LEFT JOIN t_partner p2
-                           ON p.preId = p2.partnerId
-                               AND p2.delflag = '0'
+                               AND d.delflag = '0'
                  LEFT JOIN t_partner_school ps ON p.partnerId = ps.partnerId
                  LEFT JOIN t_school s ON ps.schoolId = s.schoolId AND s.delflag = '0'
         WHERE p.delflag = '0'
-        -- GROUP BY 去掉address（实体已删除）
         GROUP BY p.partnerId
         ORDER BY p.partnerId DESC
     </select>
-    <!-- 按条件查询合伙人（partnerName/address/组合/无参数） -->
+    <!-- 按条件查询合伙人 -->
     <select id="selectPartnerByCondition" resultType="com.shenkong.dto.PartnerDTO">
         SELECT
         p.partnerId,
@@ -46,25 +37,23 @@
         p.preId,
         p.tel,
         p.email,
-        CASE
-        WHEN p.referralCode IS NOT NULL AND p.referralCode != ''
-        THEN CONCAT('/images/partners/', p.referralCode)
-        ELSE NULL
-        END AS referralCode,
+        p.isPre,
+        p.referralCode,
         p.paymentAccount,
         MAX(d.dictionaryName) AS auditStatus,
         MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
-        IFNULL(GROUP_CONCAT(s.schoolName SEPARATOR ','), '') AS schoolNames,
-        IFNULL(GROUP_CONCAT(s.schoolId SEPARATOR ','), '') AS schoolIdsStr
+        IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
+        IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
         FROM t_partner p
         LEFT JOIN t_dictionary d
         ON p.status = d.dkey
-        AND d.dictionaryTypeId = (
-        SELECT tdt.dictionaryTypeId
-        FROM t_dictionary_type tdt
-        WHERE tdt.dictionaryTypeName = '审核组'
-        AND tdt.delflag = '0'
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
         )
+        AND d.delflag = '0'
         LEFT JOIN t_partner p2
         ON p.preId = p2.partnerId
         AND p2.delflag = '0'
@@ -84,7 +73,8 @@
         GROUP BY p.partnerId
         ORDER BY p.partnerId DESC
     </select>
-    <!--查询审核通过的合伙人（status=2，带校区名称） -->
+
+    <!-- 查询审核通过的合伙人 -->
     <select id="selectPassedPartners" resultType="com.shenkong.dto.PartnerDTO">
         SELECT
             p.partnerId,
@@ -92,25 +82,23 @@
             p.preId,
             p.tel,
             p.email,
-            CASE
-                WHEN p.referralCode IS NOT NULL AND p.referralCode != ''
-                THEN CONCAT('/images/partners/', p.referralCode)
-                ELSE NULL
-                END AS referralCode,
+            p.isPre,
+            p.referralCode,
             p.paymentAccount,
             MAX(d.dictionaryName) AS auditStatus,
             MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
-            IFNULL(GROUP_CONCAT(s.schoolName SEPARATOR ','), '') AS schoolNames,
-            IFNULL(GROUP_CONCAT(s.schoolId SEPARATOR ','), '') AS schoolIdsStr -- 校区ID字符串
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
-                               AND d.dictionaryTypeId = (
-                                   SELECT tdt.dictionaryTypeId
-                                   FROM t_dictionary_type tdt
-                                   WHERE tdt.dictionaryTypeName = '审核组'
-                                     AND tdt.delflag = '0'
+                               AND d.preId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
                                )
+                               AND d.delflag = '0'
                  LEFT JOIN t_partner p2
                            ON p.preId = p2.partnerId
                                AND p2.delflag = '0'
@@ -168,11 +156,11 @@
     <select id="selectValidAuditStatusKeys" resultType="java.lang.String">
         SELECT d.dkey
         FROM t_dictionary d
-        WHERE d.dictionaryTypeId = (
-            SELECT tdt.dictionaryTypeId
-            FROM t_dictionary_type tdt
-            WHERE tdt.dictionaryTypeName = '审核组'
-              AND tdt.delflag = '0'
+        WHERE d.preId = (
+            SELECT dictionaryId
+            FROM t_dictionary
+            WHERE dictionaryName = '审核组'
+              AND delflag = '0'
         )
           AND d.delflag = '0'
     </select>

@@ -7,6 +7,7 @@ import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import com.shenkong.service.PartnerService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.PartnerListVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,7 +24,7 @@ public class PartnerController {
     private PartnerService partnerService;
     //查询合伙人列表
     @RequestMapping("/getAllPartners")
-    public Result<IPage<PartnerDTO>> getAllPartners(@RequestBody Map<String, Object> paramMap) {
+    public Result<IPage<PartnerListVO>> getAllPartners(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return partnerService.getAllPartners(pageNum, pageSize);

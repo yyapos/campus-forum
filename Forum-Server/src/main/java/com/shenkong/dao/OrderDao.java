@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.entity.Order;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -22,7 +23,7 @@ public interface OrderDao extends BaseMapper<Order> {
             @Param("orderStatus") String orderStatus
     );
     //查询订单组对应的所有状态信息（返回dkey和dictionaryName）
-    List<Order> selectOrderGroupStatusList();
+    List<OrderStatusDTO> selectOrderGroupStatusList();
     //根据orderId查询订单全部信息
     Order selectOrderFullInfoById(@Param("orderId") Integer orderId);
     // 查询全部商家订单

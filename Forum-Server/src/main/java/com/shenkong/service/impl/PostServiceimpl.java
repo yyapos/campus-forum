@@ -3,6 +3,7 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.PostDao;
 import com.shenkong.entity.Post;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * @Author: shenkong_wang
@@ -36,9 +39,44 @@ public class PostServiceimpl implements PostService {
         if(publishTime!=null&&!publishTime.equals("")) {
             lambdaQueryWrapper.eq(Post::getPublishTime,publishTime);
         }
+        lambdaQueryWrapper.orderByDesc(Post::getPublishTime);
         Page<Post> postPage = this.postDao.selectPage(page, lambdaQueryWrapper);
+
+        List<Post> postList = postPage.getRecords();
+        if(CollectionUtils.isNotEmpty(postList)){
+            postList.forEach(post -> {
+                Integer userId = post.getUserId();
+                if(userId!=null){
+                    String userName = this.postDao.selectUserNameByUserId(userId);
+                    post.setUserName(userName);
+                }
+            });
+        }
         return Result.success(postPage);
     }
+
+    @Override
+    public Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize) {
+        Page<Post> page = new Page<>();
+        LambdaQueryWrapper<Post> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(Post::getDelflag,"0");
+        lambdaQueryWrapper.orderByAsc(Post::getLikeNum);
+        Page<Post> postPage = this.postDao.selectPage(page, lambdaQueryWrapper);
+
+        List<Post> postList = postPage.getRecords();
+        if(CollectionUtils.isNotEmpty(postList)){
+            postList.forEach(post -> {
+                Integer userId = post.getUserId();
+                if(userId!=null){
+                    String userName = this.postDao.selectUserNameByUserId(userId);
+                    post.setUserName(userName);
+                }
+            });
+        }
+        return Result.success(postPage);
+    }
+
+
 
     @Override
     public Result<Integer> deletePost(Integer id) {
@@ -54,4 +92,45 @@ public class PostServiceimpl implements PostService {
         Post post = this.postDao.selectById(id);
         return post;
     }
+
+    @Override
+    public Result<Integer> addPost(Post post) {
+        int insert = this.postDao.insert(post);
+        return Result.success(insert);
+    }
+
+    @Override
+    public Integer likePost(Integer id) {
+        this.postDao.likePost(id);
+        return null;
+    }
+
+    @Override
+    public Integer unlikePost(Integer id) {
+        this.postDao.unlikePost(id);
+        return null;
+    }
+
+    @Override
+    public Integer sharePost(Integer id) {
+        this.postDao.sharePost(id);
+        return null;
+    }
+
+    @Override
+    public Integer unsharePost(Integer id) {
+        this.postDao.unsharePost(id);
+        return null;
+    }
+
+    @Override
+    public Result<Integer> updatePost(Post post) {
+        LambdaUpdateWrapper<Post> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(StringUtils.hasText(post.getStatus()),Post::getStatus,post.getStatus())
+                    .set(StringUtils.hasText(post.getDelflag()),Post::getDelflag,post.getDelflag())
+                    .eq(Post::getPostId,post.getPostId());
+        int update = this.postDao.update(lambdaUpdateWrapper);
+        return Result.success(update);
+    }
+
 }

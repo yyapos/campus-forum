@@ -48,7 +48,7 @@ public class UploadUtil {
         File destFile  = new File(basePath+fileName);
         avatarFile.transferTo(destFile);
         //生成访问路径
-        return accessPath+fileName;
+        return basePath+accessPath+fileName;
     }
 
     public String getDefaultAvatar() {

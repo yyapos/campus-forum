@@ -177,7 +177,7 @@ public class GoodstypeServiceImpl implements GoodstypeService {
             return Result.error("名称不能为空");
         }
         Integer preId = goodstype.getPreId();
-        if(preId == null || preId <= 0){
+        if(preId == null || preId < 0){
             return Result.error("上级Id不能为空");
         }
         if(preId == 0){

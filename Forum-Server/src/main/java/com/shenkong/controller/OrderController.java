@@ -1,6 +1,7 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
@@ -42,7 +43,7 @@ public class OrderController {
     }
     //查询订单组对应的所有状态信息
     @RequestMapping("/getOrderGroupStatusList")
-    public Result<List<Order>> getOrderGroupStatusList() {
+    public Result<List<OrderStatusDTO>> getOrderGroupStatusList() {
         return orderService.getOrderGroupStatusList();
     }
     //根据orderId查询订单全部信息

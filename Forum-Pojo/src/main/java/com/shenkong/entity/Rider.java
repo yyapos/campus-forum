@@ -1,5 +1,6 @@
 package com.shenkong.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -28,4 +29,7 @@ public class Rider {
     private BigDecimal withdrawal;
     // 提现余额
     private BigDecimal applyMoney;
+    //审核状态名称
+    @TableField(exist = false)
+    private String statusName;
 }
