@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.OrderUserDao">
+    <!--校验用户ID是否存在 -->
+    <select id="checkOutUserIdExists" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM t_outuser WHERE outUserId = #{outUserId}
+    </select>
+
+    <!--查询用户默认地址-->
+    <select id="selectDefaultAddressByOutUserId" parameterType="java.lang.Integer" resultType="com.shenkong.dto.OrderUserDTO">
+        SELECT
+        outUserAddressId,
+        contactName,
+        CONCAT(LEFT(contactTel, 3), '****', RIGHT(contactTel, 4)) AS desensitizedTel,
+        CONCAT_WS('-', contactAddress, doorNumber) AS contactAddress
+        FROM t_outuser_address
+        WHERE outUserId = #{outUserId}
+        AND defaultFlag = '1'
+        AND delflag = '0'
+    </select>
+
+    <!--分页查询用户地址-->
+    <select id="selectAddressByOutUserIdWithPage" resultType="com.shenkong.dto.OrderUserDTO">
+        SELECT
+        outUserAddressId,
+        contactName,
+        CONCAT(LEFT(contactTel, 3), '****', RIGHT(contactTel, 4)) AS desensitizedTel,
+        CONCAT_WS('-', contactAddress, doorNumber) AS contactAddress
+        FROM t_outuser_address
+        WHERE outUserId = #{outUserId}
+        AND delflag = '0'
+    </select>
+
+    <!--插入用户地址-->
+    <insert id="insertOutUserAddress" parameterType="map" useGeneratedKeys="true" keyProperty="outUserAddressId">
+        INSERT INTO t_outuser_address (outUserId, contactName, contactTel, contactAddress, defaultFlag, delflag)
+        VALUES (#{outUserId}, #{contactName}, #{contactTel}, #{contactAddress}, '0', '0') <!-- 默认未删除 -->
+    </insert>
+
+    <!--校验地址ID是否存在-->
+    <select id="selectCountByAddressId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM t_outuser_address WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
+    </select>
+
+    <!--根据地址ID查用户ID-->
+    <select id="selectOutUserIdByAddressId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT outUserId FROM t_outuser_address WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
+    </select>
+
+    <!--修改地址 -->
+    <update id="updateAddress" parameterType="map">
+        UPDATE t_outuser_address
+        <set>
+            <if test="contactAddress != null and contactAddress != ''">contactAddress = #{contactAddress},</if>
+            <if test="doorNumber != null and doorNumber != ''">doorNumber = #{doorNumber},</if>
+            <if test="contactName != null and contactName != ''">contactName = #{contactName},</if>
+            <if test="contactTel != null and contactTel != ''">contactTel = #{contactTel},</if>
+        </set>
+        WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
+    </update>
+
+    <!--查询地址详情-->
+    <select id="selectAddressDetailById" parameterType="java.lang.Integer" resultType="com.shenkong.entity.OrderUserAddress">
+        SELECT
+            outUserAddressId,
+            outUserId,
+            contactName,
+            contactTel,
+            contactAddress,
+            doorNumber,
+            defaultFlag,
+            delflag
+        FROM t_outuser_address
+        WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
+    </select>
+
+    <!--逻辑删除地址-->
+    <update id="deleteAddressById" parameterType="java.lang.Integer">
+        UPDATE t_outuser_address
+        SET delflag = '1'
+        WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
+    </update>
+</mapper>
