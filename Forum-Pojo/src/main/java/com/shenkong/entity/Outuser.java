@@ -47,6 +47,7 @@ public class Outuser {
     private String address;
 
 
+    private String openId;
 
     /**
      * 性别
