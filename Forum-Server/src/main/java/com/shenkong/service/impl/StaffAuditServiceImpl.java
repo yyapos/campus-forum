@@ -69,6 +69,10 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         pageSize = pageSize == null ? 10 : pageSize;
         Long  i = this.staffAuditDao.selectCount();
         List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(pageNum, pageSize);
+        for (StaffAudit staffAudit : staffAudits){
+            String name = this.staffAuditDao.getName(staffAudit.getMerchantId());
+            staffAudit.setMerchantName(name);
+        }
         HashMap<String,Object> map = new HashMap<>();
         map.put("total",i);
         map.put("staffAudits",staffAudits);
