@@ -3,19 +3,16 @@ package com.shenkong.service.impl;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.shenkong.dao.WxUserDao;
+import com.shenkong.dao.OutUserDao;
 import com.shenkong.dto.WXAuth;
-import com.shenkong.entity.Wxuser;
+import com.shenkong.entity.Outuser;
 import com.shenkong.service.IWeixinService;
-import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
 import com.shenkong.util.WxAesDecryptUtil;
-import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.UUID;
@@ -27,7 +24,7 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
-public class WeixinServiceImpl extends ServiceImpl<WxUserDao, Wxuser> implements IWeixinService {
+public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implements IWeixinService {
     @Value("${wechat.appId}")
     private String appid;
     @Value("${wechat.appSecret}")
@@ -82,19 +79,19 @@ public class WeixinServiceImpl extends ServiceImpl<WxUserDao, Wxuser> implements
             return Result.error("登录失败，未解密出手机号");
         }
 
-        LambdaQueryWrapper<Wxuser> wrapper  = new LambdaQueryWrapper<>();
-        wrapper.eq(Wxuser::getOpenId,openId);
-        Wxuser existUser = getOne(wrapper);
+        LambdaQueryWrapper<Outuser> wrapper  = new LambdaQueryWrapper<>();
+        wrapper.eq(Outuser::getOpenId,openId);
+        Outuser existUser = getOne(wrapper);
         if(existUser==null){
-            Wxuser wxuser = new Wxuser();
+            Outuser wxuser = new Outuser();
             wxuser.setOpenId(openId);
-            wxuser.setNickName(wxAuth.getNickName());
+            wxuser.setOutUserName(wxAuth.getNickName());
             wxuser.setAvatar(wxAuth.getAvatar());
             wxuser.setTel(phoneNumber);
             save(wxuser);
             existUser= wxuser;
         }else {
-            existUser.setNickName(wxAuth.getNickName());
+            existUser.setOutUserName(wxAuth.getNickName());
             existUser.setAvatar(wxAuth.getAvatar());
             existUser.setTel(phoneNumber);
             updateById(existUser);
