@@ -2,6 +2,8 @@ package com.shenkong.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class StaffAuditDTO {
 
@@ -12,18 +14,6 @@ public class StaffAuditDTO {
     // 联系方式
     private String tel;
     // 服务所在区域
-    private String area;
-    // 服务商家id
-    private Integer merchantId;
-    // 打款账户
-    private String paymentAccount;
+    private List<Integer> serviceSchoolId;
 
-
-
-//    // 省
-//    private String province;
-//    // 市
-//    private String city;
-//    // 区
-//    private String district;
 }

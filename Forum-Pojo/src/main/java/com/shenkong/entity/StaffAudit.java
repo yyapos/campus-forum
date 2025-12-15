@@ -24,8 +24,6 @@ public class StaffAudit {
     private String outUserName;
     // 联系方式
     private String tel;
-    // 服务所在区域
-    private String area;
     // 服务商家id
     private Integer merchantId;
     // 打款账户

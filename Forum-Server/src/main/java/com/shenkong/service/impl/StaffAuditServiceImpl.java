@@ -87,11 +87,11 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 .set(StringUtils.hasText(staffAudit.getDelflag()),StaffAudit::getDelflag,staffAudit.getDelflag())
                 .eq(StaffAudit::getStaffauditId,staffAudit.getStaffauditId());
         if (staffAudit.getStatus().equals("2")){
-            String area = staffAudit.getArea();
+//            String area = staffAudit.getArea();
             String paymentAccount = staffAudit.getPaymentAccount();
             Integer merchantId = staffAudit.getMerchantId();
             Integer outUserId = staffAudit.getOutUserId();
-            this.staffAuditDao.updateOutUser(area, paymentAccount, merchantId, outUserId);
+//            this.staffAuditDao.updateOutUser(area, paymentAccount, merchantId, outUserId);
         }
         int update = this.staffAuditDao.update(staffAudit, lambdaUpdateWrapper);
         return update > 0 ? Result.success(update) : Result.error("更新失败");
