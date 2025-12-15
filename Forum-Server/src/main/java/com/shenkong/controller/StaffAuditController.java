@@ -1,12 +1,10 @@
 package com.shenkong.controller;
 
 import com.shenkong.dto.StaffAuditDTO;
-import com.shenkong.dto.StaffUpdateDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
 import com.shenkong.service.StaffAuditService;
 import com.shenkong.util.Result;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -54,12 +52,12 @@ public class StaffAuditController {
     }
     /**
      * 更新服务人员审核信息
-     * @param staffUpdateDTO 服务人员审核信息
+     * @param staffAudit 服务人员审核信息
      * @return 更新结果
      */
     @RequestMapping("/updateStaffAudit")
-    public Result<Integer> updateStaffAudit(@RequestBody StaffUpdateDTO staffUpdateDTO) {
-        return staffAuditService.updateStaffAudit(staffUpdateDTO);
+    public Result<Integer> updateStaffAudit(@RequestBody StaffAudit staffAudit) {
+        return staffAuditService.updateStaffAudit(staffAudit);
     }
 
 }

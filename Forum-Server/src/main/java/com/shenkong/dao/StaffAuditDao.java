@@ -6,6 +6,7 @@ import com.shenkong.entity.StaffAudit;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -23,4 +24,7 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
 
     @Select("select count(*) from t_staffaudit where delflag = '0'")
     Long  selectCount();
+
+    @Update("update t_outuser set area = #{area},paymentAccount = #{paymentAccount},merchantId=#{merchantId} where outUserId = #{outUserId}")
+    Integer updateOutUser(String  area, String paymentAccount, Integer merchantId, Integer outUserId);
 }
