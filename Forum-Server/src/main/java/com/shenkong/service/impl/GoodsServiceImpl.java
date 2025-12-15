@@ -196,6 +196,32 @@ public class GoodsServiceImpl implements GoodsService {
         }
     }
 
+    @Override
+    public Result<Integer> updateGoods(Goods goods) {
+        LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(StringUtils.hasText(goods.getGoodsName()),Goods::getGoodsName,goods.getGoodsName())
+                .set(goods.getImg()!=null,Goods::getGoodsPicture,goods.getGoodsPicture())
+                .set(goods.getPrice()!=null,Goods::getPrice,goods.getPrice())
+                .set(goods.getMerchantEarning()!=null,Goods::getMerchantEarning,goods.getMerchantEarning())
+                .set(goods.getPartnerEarning()!=null,Goods::getPartnerEarning,goods.getPartnerEarning())
+                .set(StringUtils.hasText(goods.getShelfStatus()),Goods::getShelfStatus,goods.getShelfStatus())
+                .set(StringUtils.hasText(goods.getStatus()),Goods::getStatus,goods.getStatus())
+                .set(goods.getModelId()!=null,Goods::getModelId,goods.getModelId())
+                .set(goods.getSort()!=null,Goods::getSort,goods.getSort())
+                .set(StringUtils.hasText(goods.getSellingPoint()),Goods::getSellingPoint,goods.getSellingPoint())
+                .set(goods.getGraphicDetails()!=null,Goods::getGraphicDetails,goods.getGraphicDetails())
+                .set(StringUtils.hasText(goods.getDelflag()),Goods::getDelflag,goods.getDelflag())
+                .set(goods.getGoodsTypeId()!=null,Goods::getGoodsTypeId,goods.getGoodsTypeId())
+                .set(goods.getRate()!=null,Goods::getRate,goods.getRate())
+                .set(goods.getGetMoneyType()!=null,Goods::getGetMoneyType,goods.getGetMoneyType())
+                .set(goods.getModel()!=null,Goods::getModel,goods.getModel())
+                .eq(Goods::getGoodsId,goods.getGoodsId());
+        int update = this.goodsDao.update(lambdaUpdateWrapper);
+        return Result.success(update);
+
+
+    }
+
 
 }
 

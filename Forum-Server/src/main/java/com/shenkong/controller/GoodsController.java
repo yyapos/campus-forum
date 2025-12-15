@@ -38,6 +38,16 @@ public class GoodsController {
         }
     }
 
+    @RequestMapping("/updateGoods")
+    public Result<Integer> updateGoods(@RequestBody Goods goods) {
+        try {
+            return goodsService.updateGoods(goods);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("商品更新失败：" + e.getMessage());
+        }
+    }
+
     @GetMapping("/list")
     public Result<IPage<Goods>> getGoodsList(
             @RequestParam(defaultValue = "1") Integer pageNum,

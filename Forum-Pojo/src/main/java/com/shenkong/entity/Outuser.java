@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.math.BigDecimal;
+import java.util.List;
+
 import lombok.Data;
 
 /**
@@ -57,4 +59,5 @@ public class Outuser {
      * 是否被拉黑（0否1是）
      */
     private String isBlack;
+
 }
