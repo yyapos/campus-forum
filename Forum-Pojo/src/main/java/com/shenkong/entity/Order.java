@@ -86,4 +86,17 @@ public class Order {
     //订单状态
     @TableField(exist = false)
     private String dictionaryName;
+    /**
+     * 商家Id（数据库表t_order的merchantId字段）
+     */
+    private Integer merchantId;
+
+    /**
+     * 服务人员Id（数据库表t_order的serviceStaffId字段）
+     */
+    private Integer serviceStaffId;
+    /**
+     * 用户ID（数据库表t_order的outUserId字段）
+     */
+    private Integer outUserId;
 }
