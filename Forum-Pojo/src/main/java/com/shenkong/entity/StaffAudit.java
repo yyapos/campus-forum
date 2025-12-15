@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @TableName(value ="t_staffaudit")
 @Data
 @Builder
@@ -24,17 +26,16 @@ public class StaffAudit {
     private String outUserName;
     // 联系方式
     private String tel;
-    // 服务商家id
-    private Integer merchantId;
-    // 打款账户
-    private String paymentAccount;
+
     // 审核状态（0否1是）
     private String status;
 
-    private String createTime;
 
     private String delflag;
 
+
     @TableField(exist = false)
-    private String merchantName;
+    private List<String> schoolName;
+
+
 }

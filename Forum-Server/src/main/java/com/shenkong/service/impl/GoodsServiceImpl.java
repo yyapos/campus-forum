@@ -96,6 +96,9 @@ public class GoodsServiceImpl implements GoodsService {
         queryWrapper.orderByAsc(Goods::getSort);
 
         IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
+        goodsPage.getRecords().forEach(goods -> {
+            goods.setTypeName(this.goodsDao.getType(goods.getGoodsId()));
+        });
         return Result.success(goodsPage);
     }
 

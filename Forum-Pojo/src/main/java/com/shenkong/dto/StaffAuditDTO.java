@@ -1,5 +1,6 @@
 package com.shenkong.dto;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
 import java.util.List;
@@ -14,6 +15,7 @@ public class StaffAuditDTO {
     // 联系方式
     private String tel;
     // 服务所在区域
-    private List<Integer> serviceSchoolId;
+    private List<Integer> ids;
+
 
 }
