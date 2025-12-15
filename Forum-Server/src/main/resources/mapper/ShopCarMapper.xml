@@ -3,5 +3,14 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.shenkong.dao.ShopCarDao">
-    
+
+    <select id="selectMainCartId" resultType="java.lang.Long">
+        SELECT shopcarId FROM t_shopcar
+        WHERE outUserId = #{outUserId} AND preId = 0
+    </select>
+
+    <select id="selectSubCartId" resultType="java.lang.Long">
+        SELECT shopcarId FROM t_shopcar
+        WHERE preId = #{preId} AND merchantId = #{merchantId}
+    </select>
 </mapper>

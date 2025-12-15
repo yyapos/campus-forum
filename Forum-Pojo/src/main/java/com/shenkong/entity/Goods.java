@@ -100,6 +100,9 @@ public class Goods {
 
     private Integer sort;
 
+    @TableField(exist = false)
+    private String typeName;
+
 
 
     private Integer modelId;

@@ -3,10 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
-import org.apache.ibatis.annotations.MapKey;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+import org.apache.ibatis.annotations.*;
 
 import java.util.List;
 import java.util.Map;
@@ -30,4 +27,14 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
 
     @Select("select merchantName from t_merchant WHERE merchantId = #{merchantId}")
     String getName(Integer merchantId);
+
+
+
+    Integer addStaffSchool(@Param("outUserId") Integer outUserId, @Param("ids") List<Integer> ids);
+
+    @Select("select schoolName from t_school where schoolId = #{staffauditId}")
+    String selectSchoolName(Integer staffauditId);
+
+    @Select("select serviceSchoolId from t_outuser_serviceschool where outUserId = #{outUserId}")
+    List<Integer> getIdByUserId(Integer outUserId);
 }

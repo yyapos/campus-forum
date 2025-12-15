@@ -21,11 +21,11 @@ public class ShopCar {
 
     // 购物车Id
     @TableId(value="shopcarId",type = IdType.AUTO)
-    private BigInteger shopcarId;
+    private Long shopcarId;
     // 外部用户id
     private Integer outUserId;
     // 上级购物车id，即用户主购物车id
-    private BigInteger preId;
+    private Long preId;
     // 商家id
     private Integer merchantId;
     // 商品总金额

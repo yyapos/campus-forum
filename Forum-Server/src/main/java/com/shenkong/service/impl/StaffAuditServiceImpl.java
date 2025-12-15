@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      * @return
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<?> addStaffAudit(StaffAuditDTO staffAuditDTO) {
         Integer outUserId = staffAuditDTO.getOutUserId();
 
@@ -39,11 +41,12 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         }
 
         StaffAudit staffAudit = new StaffAudit();
+
         BeanUtils.copyProperties(staffAuditDTO, staffAudit);
+        List<Integer> ids = staffAuditDTO.getIds();
+        Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
         int insert = this.staffAuditDao.insert(staffAudit);
-
-
-        return Result.success(insert);
+        return Result.success(11);
     }
     /**
      * 根据区域查询商户
@@ -65,17 +68,49 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      */
     @Override
     public Result<Map<String, Object>> getAllStaffAudit(Integer pageNum, Integer pageSize) {
+        // 1. 分页参数兜底
         pageNum = pageNum == null ? 0 : pageNum;
         pageSize = pageSize == null ? 10 : pageSize;
-        Long  i = this.staffAuditDao.selectCount();
+
+        // 2. 查询基础数据
+        Long total = this.staffAuditDao.selectCount();
         List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(pageNum, pageSize);
-        for (StaffAudit staffAudit : staffAudits){
-            String name = this.staffAuditDao.getName(staffAudit.getMerchantId());
-            staffAudit.setMerchantName(name);
+
+        // 3. 为每个员工单独处理学校名称（核心修复：把列表定义在循环内）
+        for (StaffAudit staffAudit : staffAudits) {
+            // 每个员工新建独立的学校名称列表，避免数据叠加
+            List<String> schoolNames = new ArrayList<>();
+
+            // 空值防护：outUserId为null时直接设空列表
+            Integer outUserId = staffAudit.getOutUserId();
+            if (outUserId == null) {
+                staffAudit.setSchoolName(schoolNames);
+                continue;
+            }
+
+            // 查询当前用户的学校ID列表（防护空值）
+            List<Integer> schoolIds = staffAuditDao.getIdByUserId(outUserId);
+            if (schoolIds == null || schoolIds.isEmpty()) {
+                staffAudit.setSchoolName(schoolNames);
+                continue;
+            }
+
+            // 查询每个学校ID对应的名称（防护null）
+            for (Integer schoolId : schoolIds) {
+                String schoolName = this.staffAuditDao.selectSchoolName(schoolId);
+                if (schoolName != null) { // 过滤null值
+                    schoolNames.add(schoolName);
+                }
+            }
+
+            // 为当前员工设置独立的学校名称列表
+            staffAudit.setSchoolName(schoolNames);
         }
-        HashMap<String,Object> map = new HashMap<>();
-        map.put("total",i);
-        map.put("staffAudits",staffAudits);
+
+        // 4. 封装返回结果
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("total", total);
+        map.put("staffAudits", staffAudits);
         return Result.success(map);
     }
 
@@ -88,8 +123,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 .eq(StaffAudit::getStaffauditId,staffAudit.getStaffauditId());
         if (staffAudit.getStatus().equals("2")){
 //            String area = staffAudit.getArea();
-            String paymentAccount = staffAudit.getPaymentAccount();
-            Integer merchantId = staffAudit.getMerchantId();
+
             Integer outUserId = staffAudit.getOutUserId();
 //            this.staffAuditDao.updateOutUser(area, paymentAccount, merchantId, outUserId);
         }
