@@ -20,4 +20,19 @@
 
 <!--    </insert>-->
 
+    <select id="getGoodsListByTypeId" resultType="com.shenkong.entity.Goods">
+        SELECT * FROM t_goods
+        WHERE goodsTypeId = #{goodsTypeId}
+          AND shelfStatus = '0'  AND delflag = '0'
+    </select>
+
+    <select id="getGoodsListByMerchantId" resultType="com.shenkong.entity.Goods">
+        SELECT * FROM t_goods
+        WHERE goodsId IN (
+            SELECT goodsId
+            FROM t_merchant_goods
+            WHERE merchantId = #{merchantId}
+        )
+          AND shelfStatus = '0' AND delflag = '0'
+    </select>
 </mapper>

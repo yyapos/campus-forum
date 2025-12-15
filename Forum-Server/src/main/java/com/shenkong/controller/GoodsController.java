@@ -95,4 +95,24 @@ public class GoodsController {
 
 
 
+
+    /**
+     * 通过商品类型id查询该类型下的商品列表
+     * @param id 商品类型id
+     * @return 商品列表
+     */
+    @RequestMapping("/getGoodsListByTypeId")
+    public Result<List<Goods>> getGoodsListByTypeId(@RequestParam Integer id){
+        return this.goodsService.getGoodsListByTypeId(id);
+    }
+
+    /**
+     * 通过商户id查询商品列表
+     * @param merchantId 商户id
+     * @return 商品列表
+     */
+    @RequestMapping("/getGoodsListByMerchantId")
+    public Result<List<Goods>> getGoodsListByMerchantId(@RequestParam Integer merchantId){
+        return this.goodsService.getGoodsListByMerchantId(merchantId);
+    }
 }
