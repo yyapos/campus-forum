@@ -26,7 +26,7 @@ public class WithdrawalController {
     public Result updateWithdrawal(@RequestBody Withdrawal withdrawal){
         return withdrawalService.updateWithdrawal(withdrawal);
     }
-    @GetMapping("/query")
+    @PostMapping("/query")
     public Result queryList(@RequestBody WithdrawalDTO withdrawalDTO){
         return withdrawalService.queryList(withdrawalDTO);
     }

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shenkong.dao.OutUserDao">
+    <!-- SQL 语句和映射配置 -->
+    <select id="getOutUserListByPage" resultType="com.shenkong.vo.OutuserVO">
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        on u.schoolId = s.schoolId
+        left join t_outusertype i
+        on u.outUserTypeId = i.outUserTypeId
+        where u.isBlack='0'
+        limit #{pageIndex},#{pageSize}
+    </select>
+    <select id="getOutUserTotalCount" resultType="java.lang.Long">
+        select count(distinct u.outUserId)
+        from t_outuser u
+        left join t_school s  on u.schoolId = s.schoolId
+        left join t_outusertype i on u.outUserTypeId = i.outUserTypeId
+        where u.isBlack ='0'
+    </select>
+<!--    #################################################################################### -->
+    <select id="queryOutUser" resultType="com.shenkong.vo.OutuserVO">
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+         on u.schoolId = s.schoolId
+         left join t_outusertype i
+         on u.outUserTypeId = i.outUserTypeId
+         <where>
+             u.isBlack ='0'
+             <if test="outUserName !=null and outUserName !=''">
+                and u.outUserName like concat('%',#{outUserName},'%')
+             </if>
+            <if test="tel!=null and tel !=''">
+               AND u.tel like concat('%',#{tel},'%')
+            </if>
+         </where>
+        limit #{pageIndex},#{pageSize}
+    </select>
+    <select id="queryOutUserCount" resultType="java.lang.Long">
+        select COUNT(distinct u.outUserId)
+        from t_outuser u
+        left join t_school s
+        on u.schoolId = s.schoolId
+        left join t_outusertype i
+        on u.outUserTypeId = i.outUserTypeId
+        <where>
+            u.isBlack = '0'
+            <if test="outUserName!=null and outUserName !=''">
+                and u.outUserName like concat('%',#{outUserName},'%')
+            </if>
+            <if test="tel!=null and tel!=''">
+                and u.tel like concat ('%',#{tel},'%')
+            </if>
+        </where>
+    </select>
+    <select id="getAllBlack" resultType="com.shenkong.vo.OutuserVO">
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        on u.schoolId = s.schoolId
+       left join t_outusertype i
+        on u.outUserTypeId = i.outUserTypeId
+        where u.isBlack= '1'
+        limit #{pageIndex},#{pageSize}
+    </select>
+    <select id="getAllBlackCount" resultType="java.lang.Long">
+        select count(distinct u.outUserId)
+        from t_outuser u
+                 left join t_school s  on u.schoolId = s.schoolId
+                 left join t_outusertype i on u.outUserTypeId = i.outUserTypeId
+        where u.isBlack ='1'
+    </select>
+    <select id="queryBlackUser" resultType="com.shenkong.vo.OutuserVO">
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        on u.schoolId = s.schoolId
+        left join t_outusertype i
+        on u.outUserTypeId = i.outUserTypeId
+        <where>
+            u.isBlack ='1'
+            <if test="outUserName !=null and outUserName !=''">
+                and u.outUserName like concat('%',#{outUserName},'%')
+            </if>
+            <if test="tel!=null and tel !=''">
+                AND u.tel like concat('%',#{tel},'%')
+            </if>
+        </where>
+        limit #{pageIndex},#{pageSize}
+        </select>
+    <select id="queryBlackUserCount" resultType="java.lang.Long">
+        select COUNT(distinct u.outUserId)
+        from t_outuser u
+        left join t_school s
+        on u.schoolId = s.schoolId
+        left join t_outusertype i
+        on u.outUserTypeId = i.outUserTypeId
+        <where>
+            u.isBlack = '1'
+            <if test="outUserName!=null and outUserName !=''">
+                and u.outUserName like concat('%',#{outUserName},'%')
+            </if>
+            <if test="tel!=null and tel!=''">
+                and u.tel like concat ('%',#{tel},'%')
+            </if>
+        </where>
+    </select>
+</mapper>

@@ -2,7 +2,12 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Outuser;
+import com.shenkong.vo.OutuserVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.springframework.security.core.parameters.P;
+
+import java.util.List;
 
 /**
  * @Author 写你的名字
@@ -11,5 +16,20 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface OutUserDao extends BaseMapper<Outuser> {
+    List<OutuserVO> getOutUserListByPage(@Param("pageIndex") Integer start, @Param("pageSize") Integer size);
 
+    Long getOutUserTotalCount();
+
+    //------------------------------
+    List<OutuserVO> queryOutUser(@Param("pageIndex") Integer start , @Param("pageSize") Integer size, @Param("outUserName")String outUserName, @Param("tel")String tel);
+    Long queryOutUserCount(
+            @Param("outUserName") String outUserName,
+            @Param("tel") String tel
+    );
+
+    List<OutuserVO> getAllBlack(@Param("pageIndex") Integer start ,@Param("pageSize") Integer size);
+    Long getAllBlackCount();
+
+    List<OutuserVO> queryBlackUser(@Param("pageIndex") Integer start,@Param("pageSize") Integer size,@Param("outUserName")String outUserName,@Param("tel")String tel);
+    Long queryBlackUserCount(@Param("outUserName") String outUserName,@Param("tel")String tel);
 }

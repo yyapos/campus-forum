@@ -12,6 +12,7 @@ import com.shenkong.entity.Withdrawal;
 import com.shenkong.service.WithdrawalService;
 import com.shenkong.util.Result;
 
+import com.shenkong.vo.PageResult;
 import com.shenkong.vo.WithdrawalVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -29,10 +30,16 @@ public class WithdrawalServiceImpl extends ServiceImpl<WithdrawalDao, Withdrawal
     private WithdrawalDao withdrawalDao;
     @Override
     public Result withdrawalList(Integer pageIndex, Integer pageSize) {
-        Page<WithdrawalVO> page = new Page<>(pageIndex,pageSize);
-        IPage<WithdrawalVO> list = withdrawalDao.getList(page);
-
-        return Result.success(list);
+        try {
+            int start = (pageIndex - 1) * pageSize;
+            Long total = withdrawalDao.getListCount();
+            List<WithdrawalVO> list = withdrawalDao.getList(start, pageSize);
+            PageResult<WithdrawalVO> voPageResult = PageResult.build(start, pageSize, total, list);
+            return Result.success(voPageResult);
+        }catch (Exception e){
+            log.error("查询提现记录失败"+e.getMessage());
+            return Result.error("查询提现记录失败"+e.getMessage());
+        }
     }
 
     @Override
@@ -59,25 +66,31 @@ public class WithdrawalServiceImpl extends ServiceImpl<WithdrawalDao, Withdrawal
 
     @Override
     public Result queryList(WithdrawalDTO withdrawalDTO) {
-        if(withdrawalDTO==null){
-            throw new IllegalArgumentException("传参失败");
+        try {
+            if (withdrawalDTO == null) {
+                throw new IllegalArgumentException("传参失败");
+            }
+            Integer pageIndex = withdrawalDTO.getPageIndex();
+            Integer pageSize = withdrawalDTO.getPageSize();
+            String name = withdrawalDTO.getOutUserName();
+            if (pageIndex == 0) {
+                pageIndex = 1;
+            }
+            if (pageSize == 0) {
+                pageSize = 5;
+            }
+            if (name == null) {
+                throw new IllegalArgumentException("外部用户不存在，用户为空");
+            }
+            int start = (pageIndex - 1) * pageSize;
+            Long total = withdrawalDao.getqueryListCount(name);
+            List<WithdrawalVO> withdrawalVOS = withdrawalDao.queryList(start, pageSize, name);
+            PageResult<WithdrawalVO> voPageResult = PageResult.build(start, pageSize, total, withdrawalVOS);
+            return Result.success(voPageResult);
+        }catch (Exception e){
+            log.error("根据姓名查询提现记录失败"+e.getMessage());
+            return Result.error("根据姓名查询提现记录失败"+e.getMessage());
         }
-        Integer pageIndex = withdrawalDTO.getPageIndex();
-        Integer pageSize = withdrawalDTO.getPageSize();
-        String name = withdrawalDTO.getOutUserName();
-        if(pageIndex==0){
-            pageIndex=1;
-        }
-        if(pageSize==0){
-            pageSize=5;
-        }
-        if(name==null){
-            throw new IllegalArgumentException("外部用户不存在，用户为空");
-        }
-        Page<WithdrawalVO> page =new Page<>(pageIndex,pageSize);
-        List<WithdrawalVO> withdrawalVOS = withdrawalDao.queryList(name);
-        Page<WithdrawalVO> withdrawalVOPage = page.setRecords(withdrawalVOS);
-        return Result.success(withdrawalVOPage);
 
     }
 }

@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.shenkong.dto.WithdrawalDTO;
 import com.shenkong.entity.Withdrawal;
 import com.shenkong.util.Result;
+import com.shenkong.vo.PageResult;
+import com.shenkong.vo.WithdrawalVO;
 import org.springframework.stereotype.Service;
 
 /**
@@ -13,9 +15,9 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public interface WithdrawalService extends IService<Withdrawal> {
-    Result withdrawalList(Integer pageIndex,Integer pageSize);
+    Result<PageResult<WithdrawalVO>> withdrawalList(Integer pageIndex, Integer pageSize);
 
     Result updateWithdrawal(Withdrawal withdrawal);
 
-    Result queryList(WithdrawalDTO withdrawalDTO);
+    Result<PageResult<WithdrawalVO>> queryList(WithdrawalDTO withdrawalDTO);
 }

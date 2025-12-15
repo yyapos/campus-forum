@@ -32,3 +32,8 @@ file:
 
     access-path: /images/partners   # 前端访问的URL前缀
     default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
+
+wechat:
+  appId: wx9ea8dbe3e76bca29
+  appSecret: aa28393cc512ff29469d66a5d23ee65e
+
