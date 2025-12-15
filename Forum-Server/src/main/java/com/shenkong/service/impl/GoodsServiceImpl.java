@@ -11,7 +11,6 @@ import com.shenkong.entity.Goods;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
 import com.shenkong.service.GoodsService;
-import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
 import com.shenkong.util.UploadUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,10 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -161,6 +160,40 @@ public class GoodsServiceImpl implements GoodsService {
         goods.setModelTypeList(model);
         System.out.println(goods);
         return goods;
+    }
+
+
+
+    /**
+     * 通过商品类型id查询商品信息
+     * @param goodsTypeId 商品类型id
+     * @return 商品信息
+     */
+    @Override
+    public Result<List<Goods>> getGoodsListByTypeId(Integer goodsTypeId) {
+        List<Goods> goodsList = goodsDao.getGoodsListByTypeId(goodsTypeId);
+
+        if (goodsList == null || goodsList.isEmpty()) {
+            return Result.success(Collections.emptyList());
+        }
+
+        return Result.success(goodsList);
+    }
+
+
+    /**
+     * 通过商户id查询商品信息
+     * @param merchantId 商户id
+     * @return 商品信息
+     */
+    @Override
+    public Result<List<Goods>> getGoodsListByMerchantId(Integer merchantId) {
+        List<Goods> goodsList = goodsDao.getGoodsListByMerchantId(merchantId);
+        if (goodsList != null && !goodsList.isEmpty()){
+            return Result.success(goodsList);
+        }else{
+            return Result.error("商家暂无商品");
+        }
     }
 
 

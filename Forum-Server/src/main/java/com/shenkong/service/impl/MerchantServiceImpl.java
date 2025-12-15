@@ -29,7 +29,7 @@ public class MerchantServiceImpl implements MerchantService {
     @Autowired
     private MerchantDao merchantDao;
 
-    // 【缓存】字典 ID 字段
+    // 字典 ID 字段
     private Integer auditDictionaryId = null;
 
     /**
@@ -94,7 +94,7 @@ public class MerchantServiceImpl implements MerchantService {
 
     /**
      * 实体转DTO(列表)
-     * 【修正和优化】：一次性查询所有状态名，解决 Lambda 变量错误和N+1查询
+     * 一次性查询所有状态名，解决 Lambda 变量错误和N+1查询
      * @param merchants 实体列表
      * @return DTO列表
      */
@@ -127,10 +127,10 @@ public class MerchantServiceImpl implements MerchantService {
             MerchantDTO merchantDTO = new MerchantDTO();
             BeanUtils.copyProperties(merchant, merchantDTO);
 
-            // 【修正】：声明并赋值 statusKey (在 Lambda 内部使用局部变量)
+            // 声明并赋值 statusKey (在 Lambda 内部使用局部变量)
             String statusKey = merchant.getStatus();
 
-            // 【优化】：内存查找状态名
+            // 内存查找状态名
             if (finalStatusMap.containsKey(statusKey)) {
                 merchantDTO.setStatusName(finalStatusMap.get(statusKey));
             } else {
@@ -197,7 +197,7 @@ public class MerchantServiceImpl implements MerchantService {
                     ));
         }
 
-        // 【修正】：声明并赋值 statusKey
+        // 声明并赋值 statusKey
         String statusKey = merchant.getStatus();
 
         if (statusMap.containsKey(statusKey)) {
