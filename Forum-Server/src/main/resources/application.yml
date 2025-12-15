@@ -34,6 +34,6 @@ file:
     default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
 
 wechat:
-  appId: wx9ea8dbe3e76bca29
-  appSecret: aa28393cc512ff29469d66a5d23ee65e
+  appId: wxe19a2aa70a311b15
+  appSecret: cc3f525a591d53cdd3c8003c9abdc2dd
 

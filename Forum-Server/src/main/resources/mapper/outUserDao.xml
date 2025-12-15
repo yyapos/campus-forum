@@ -102,4 +102,7 @@
             </if>
         </where>
     </select>
+    <select id="selectSchoolIdBySchoolName" resultType="java.lang.Integer">
+        select t_school.schoolId from t_school where schoolName=#{schoolName}
+    </select>
 </mapper>

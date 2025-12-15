@@ -47,7 +47,7 @@ public class Outuser {
     /**
      * 所在校区id
      */
-    private String schoolId;
+    private Integer schoolId;
 
 
 

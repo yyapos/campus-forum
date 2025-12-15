@@ -32,4 +32,5 @@ public interface OutUserDao extends BaseMapper<Outuser> {
 
     List<OutuserVO> queryBlackUser(@Param("pageIndex") Integer start,@Param("pageSize") Integer size,@Param("outUserName")String outUserName,@Param("tel")String tel);
     Long queryBlackUserCount(@Param("outUserName") String outUserName,@Param("tel")String tel);
+    Integer selectSchoolIdBySchoolName(@Param("schoolName")String schoolName);
 }

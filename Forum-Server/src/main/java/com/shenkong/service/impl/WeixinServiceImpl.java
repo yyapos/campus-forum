@@ -4,17 +4,23 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.OutUserDao;
+import com.shenkong.dao.SchoolDao;
 import com.shenkong.dto.WXAuth;
+import com.shenkong.dto.WxDTO;
 import com.shenkong.entity.Outuser;
 import com.shenkong.service.IWeixinService;
+import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
 import com.shenkong.util.WxAesDecryptUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.io.IOException;
 import java.util.UUID;
 
 /**
@@ -31,7 +37,14 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
     private String secret;
     @Autowired
     private WebClient webClient;
+    @Autowired
+    private SchoolDao schoolDao;
     private static final String WX_JSCODE2SESSION_URL = "https://api.weixin.qq.com/sns/jscode2session?appid=%s&secret=%s&js_code=%s&grant_type=authorization_code";
+    @Autowired
+    private FileUploadUtil fileUploadUtil;
+    @Autowired
+    private OutUserDao outUserDao;
+
     @Override
     public String getSessionId(String code) {
       String url = String.format(WX_JSCODE2SESSION_URL,appid,secret,code);
@@ -102,4 +115,37 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
         data.put("userInfo",existUser);
         return Result.success(data);
     }
+
+    @Override
+    public Result updatePersonal(WxDTO wxDTO, MultipartFile avatar) throws IOException {
+        Integer  outUserId = wxDTO.getOutUserId();
+        if(outUserId==null){
+            throw new RuntimeException("用户id为空");
+        }
+        Outuser outuser = new Outuser();
+        outuser.setOutUserId(outUserId);
+        if(StringUtils.hasText(wxDTO.getOutUserName())){
+            outuser.setOutUserName(wxDTO.getOutUserName());
+        }
+        if(StringUtils.hasText(wxDTO.getSex())){
+            outuser.setSex(wxDTO.getSex());
+        }
+        if(StringUtils.hasText(wxDTO.getTel())){
+            outuser.setTel(wxDTO.getTel());
+        }
+        if(wxDTO.getAvatar()!=null && !wxDTO.getAvatar().isEmpty()){
+            String newAvatar = fileUploadUtil.uploadAvatar(wxDTO.getAvatar());
+            outuser.setAvatar(newAvatar);
+        }
+        if(StringUtils.hasText(wxDTO.getSchoolName())){
+            Integer schoolId = outUserDao.selectSchoolIdBySchoolName(wxDTO.getSchoolName());
+            outuser.setSchoolId(schoolId);
+        }
+        if(StringUtils.hasText(wxDTO.getOutUserTypeName())){
+
+        }
+        return  Result.success();
+    }
+
+
 }
