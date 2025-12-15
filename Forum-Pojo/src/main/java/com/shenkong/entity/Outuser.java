@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import lombok.Data;
 
 /**
@@ -44,16 +47,18 @@ public class Outuser {
     /**
      * 所在校区id
      */
-    private String address;
+    private String schoolId;
 
 
-    private String openId;
+
 
     /**
      * 性别
      */
     private String sex;
-
+    private String openId;
+    private String avatar;
+    private LocalDateTime createTime;
     /**
      * 是否被拉黑（0否1是）
      */

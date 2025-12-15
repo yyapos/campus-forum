@@ -5,8 +5,10 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dto.WithdrawalDTO;
 import com.shenkong.entity.Withdrawal;
+import com.shenkong.vo.PageResult;
 import com.shenkong.vo.WithdrawalVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -17,6 +19,8 @@ import java.util.List;
  */
 @Mapper
 public interface WithdrawalDao extends BaseMapper<Withdrawal> {
-    IPage<WithdrawalVO> getList(Page<WithdrawalVO> page);
-    List<WithdrawalVO> queryList(String name);
+   List<WithdrawalVO>getList(@Param("pageIndex")Integer pageIndex,@Param("pageSize")Integer pageSize);
+    Long getListCount();
+    List<WithdrawalVO> queryList(@Param("pageIndex")Integer pageIndex,@Param("pageSize")Integer pageSize,@Param("name") String name);
+    Long getqueryListCount(@Param("name")String outUserName);
 }

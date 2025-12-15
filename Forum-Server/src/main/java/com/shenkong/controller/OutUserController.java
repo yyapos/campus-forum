@@ -1,10 +1,12 @@
 package com.shenkong.controller;
 
+import com.shenkong.vo.PageResult;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.OutUserDTO;
 import com.shenkong.entity.Outuser;
 import com.shenkong.service.OutUserService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.OutuserVO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -21,8 +23,8 @@ public class OutUserController{
     private OutUserService outUserService;
     @GetMapping("/list")
     public Result getOutUserList(@RequestParam(value = "pageIndex",defaultValue = "1") Integer pageIndex,@RequestParam(value = "pageSize",defaultValue = "5") Integer pageSize){
-        Result<IPage<Outuser>> list = outUserService.getList(pageIndex, pageSize);
-        return list;
+       return outUserService.getList(pageIndex, pageSize);
+
     }
 
     @PostMapping("/query")

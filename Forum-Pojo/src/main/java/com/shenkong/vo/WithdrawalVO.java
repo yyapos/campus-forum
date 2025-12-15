@@ -18,7 +18,7 @@ public class WithdrawalVO {
     private String OutUserName;
 
     private BigDecimal totalMoney;
-    private String address;
+    private String schoolName;
     private BigDecimal applyMoney;
     private String platform;
     private String status;

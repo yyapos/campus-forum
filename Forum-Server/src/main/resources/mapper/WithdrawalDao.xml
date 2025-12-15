@@ -6,13 +6,29 @@
 <mapper namespace="com.shenkong.dao.WithdrawalDao">
     <!-- SQL 语句和映射配置 -->
     <select id="getList" resultType="com.shenkong.vo.WithdrawalVO">
-        select w.opId,u.outUserName,u.totalMoney,u.address,w.applyMoney,w.platform,w.status
+        select w.opId,u.outUserName,u.totalMoney,s.schoolName,w.applyMoney,w.platform,w.status
         from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
+        left join t_school s on u.schoolId = s.schoolId
+        limit #{pageIndex},#{pageSize}
     </select>
-    <select id="queryList" resultType="com.shenkong.vo.WithdrawalVO">
-        select w.opId,u.outUserName,u.totalMoney,u.address,w.applyMoney,w.platform,w.status
-        from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
-        where u.outUserName like CONCAT('%',#{name},'%')
 
+    <select id="queryList" resultType="com.shenkong.vo.WithdrawalVO">
+        select w.opId,u.outUserName,u.totalMoney,s.schoolName,w.applyMoney,w.platform,w.status
+        from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
+        left join t_school s on u.schoolId=s.schoolId
+        where u.outUserName like CONCAT('%',#{name},'%')
+        limit #{pageIndex},#{pageSize}
     </select>
+    <select id="getListCount" resultType="java.lang.Long">
+        select COUNT(distinct w.opId)
+        from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
+                            left join t_school s on u.schoolId = s.schoolId
+    </select>
+    <select id="getqueryListCount" resultType="java.lang.Long">
+        select COUNT(DISTINCT w.opId)
+        from t_withdrawal w left join t_outuser u on w.outuserId = u.outUserId
+                            left join t_school s on u.schoolId=s.schoolId
+        where u.outUserName like CONCAT('%',#{name},'%')
+    </select>
+
 </mapper>
