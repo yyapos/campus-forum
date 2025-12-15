@@ -2,7 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.shenkong.dto.WXAuth;
-import com.shenkong.entity.Wxuser;
+import com.shenkong.entity.Outuser;
 import com.shenkong.util.Result;
 
 /**
@@ -10,7 +10,7 @@ import com.shenkong.util.Result;
  * @Date 2025/12/12 下午3:00 （可以根据需要修改）
  * @Version 1.0 （版本号）
  */
-public interface IWeixinService extends IService<Wxuser> {
+public interface IWeixinService extends IService<Outuser> {
     String getSessionId(String code);
 
     Result authLogin(WXAuth wxAuth);
