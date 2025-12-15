@@ -7,6 +7,7 @@ import lombok.Data;
  */
 @Data
 public class OutuserVO {
+    private Integer outUserId;
     private String outUserName;
     private String tel;
     private String sex;

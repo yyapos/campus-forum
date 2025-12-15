@@ -6,7 +6,7 @@
 <mapper namespace="com.shenkong.dao.OutUserDao">
     <!-- SQL 语句和映射配置 -->
     <select id="getOutUserListByPage" resultType="com.shenkong.vo.OutuserVO">
-        select u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
         on u.schoolId = s.schoolId
         left join t_outusertype i
         on u.outUserTypeId = i.outUserTypeId
@@ -22,7 +22,7 @@
     </select>
 <!--    #################################################################################### -->
     <select id="queryOutUser" resultType="com.shenkong.vo.OutuserVO">
-        select u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
          on u.schoolId = s.schoolId
          left join t_outusertype i
          on u.outUserTypeId = i.outUserTypeId
@@ -55,7 +55,7 @@
         </where>
     </select>
     <select id="getAllBlack" resultType="com.shenkong.vo.OutuserVO">
-        select u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
         on u.schoolId = s.schoolId
        left join t_outusertype i
         on u.outUserTypeId = i.outUserTypeId
@@ -70,7 +70,7 @@
         where u.isBlack ='1'
     </select>
     <select id="queryBlackUser" resultType="com.shenkong.vo.OutuserVO">
-        select u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
+        select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
         on u.schoolId = s.schoolId
         left join t_outusertype i
         on u.outUserTypeId = i.outUserTypeId
