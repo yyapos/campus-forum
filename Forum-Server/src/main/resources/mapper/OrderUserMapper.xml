@@ -76,10 +76,202 @@
         WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
     </select>
 
-    <!--逻辑删除地址-->
+    <!--删除地址-->
     <update id="deleteAddressById" parameterType="java.lang.Integer">
         UPDATE t_outuser_address
         SET delflag = '1'
         WHERE outUserAddressId = #{outUserAddressId} AND delflag = '0'
     </update>
+    <!-- 插入订单 -->
+    <insert id="insertOrder" parameterType="com.shenkong.entity.Order" useGeneratedKeys="true" keyProperty="orderId">
+        INSERT INTO t_order (
+        orderNum, orderTime, paymentAmount, address, orderStatus,
+        serviceProfit, partnerProfit, platformProfit, merchantProfit,
+        serviceStaffName, outUserName, serviceName, merchantName,
+        delflag, merchantId, serviceStaffId, outUserId
+        ) VALUES (
+        #{orderNum}, #{orderTime}, #{paymentAmount}, #{address}, #{orderStatus},
+        #{serviceProfit}, #{partnerProfit}, #{platformProfit}, #{merchantProfit},
+        #{serviceStaffName}, #{outUserName}, #{serviceName}, #{merchantName},
+        #{delflag}, #{merchantId}, #{serviceStaffId}, #{outUserId}
+        )
+    </insert>
+
+    <!--插入订单详情 -->
+    <insert id="insertOrderDetails" parameterType="map">
+        INSERT INTO t_order_details (
+            oredrId, pickName, pickAddress, pickTel, receiveName,
+            receiveAddress, receiveTel, serviceStaffTel, payWay,
+            orderDetailsType, weight, dlength, width, height,
+            isSetVolume
+        ) VALUES (
+                     #{orderId}, #{pickName}, #{pickAddress}, #{pickTel}, #{receiveName},
+                     #{receiveAddress}, #{receiveTel}, #{serviceStaffTel}, #{payWay},
+                     #{orderDetailsType}, #{weight}, #{dlength}, #{width}, #{height},
+                     #{isSetVolume}
+                 )
+    </insert>
+
+    <!--查询分佣比例（根据名称） -->
+    <select id="selectCommissionRateByName" parameterType="java.lang.String" resultType="java.math.BigDecimal">
+        SELECT commissionRate FROM t_commission WHERE commissionName = #{commissionName} AND delflag = '0'
+    </select>
+
+    <!--查询合伙人费率 -->
+    <select id="selectPartnerRate" resultType="java.math.BigDecimal">
+        SELECT rateValue FROM t_commissionrate WHERE rateName = '合伙人'
+    </select>
+    <!-- 分页查询用户的服务人员订单-->
+    <select id="selectStaffOrderByOutUserId" resultType="com.shenkong.vo.OrderStaffVO">
+        SELECT
+        o.orderId,
+        od.pickName,
+        od.pickAddress,
+        od.pickTel,
+        od.receiveName,
+        od.receiveAddress,
+        od.receiveTel,
+        o.orderTime,
+        od.orderDetailsType,
+        o.orderStatus,
+        td.dictionaryName AS orderStatusName
+        FROM t_order o
+        LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        LEFT JOIN t_dictionary td
+        ON o.orderStatus = td.dkey
+        AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
+        WHERE o.outUserId = #{outUserId}
+        AND o.delflag = '0'
+    </select>
+    <!-- 根据orderId查询订单详情 -->
+    <select id="selectOrderDetailByOrderId" resultType="com.shenkong.vo.OrderDetailVO">
+        SELECT
+            od.pickName,
+            od.pickAddress,
+            od.pickTel,
+            od.receiveName,
+            od.receiveAddress,
+            od.receiveTel,
+            o.serviceName,
+            o.serviceStaffName,
+            od.serviceStaffTel,
+            o.orderNum,
+            o.orderTime,
+            od.payWay,
+            o.paymentAmount,
+            o.orderStatus,
+            td.dictionaryName AS orderStatusName
+        FROM t_order o
+                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+                 LEFT JOIN t_dictionary td
+                           ON o.orderStatus = td.dkey
+                               AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
+        WHERE o.orderId = #{orderId}
+          AND o.delflag = '0' -- 仅查未删除订单
+    </select>
+    <!--支付订单 -->
+    <update id="updateOrderStatusTo2">
+        UPDATE t_order
+        SET orderStatus = '2'
+        WHERE orderId = #{orderId}
+          AND orderStatus = '1'
+          AND delflag = '0'
+    </update>
+
+    <!-- 查询订单详情-->
+    <select id="selectOrderDetailWithStatusName" resultType="com.shenkong.vo.OrderDetailVO">
+        SELECT
+        od.pickName,
+        od.pickAddress,
+        od.pickTel,
+        od.receiveName,
+        od.receiveAddress,
+        od.receiveTel,
+        o.serviceName,
+        o.serviceStaffName,
+        od.serviceStaffTel,
+        o.orderNum,
+        o.orderTime,
+        od.payWay,
+        o.paymentAmount,
+        o.orderStatus,
+        td.dictionaryName AS orderStatusName
+        FROM t_order o
+        LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        <!-- 关联t_dictionary：获取订单状态名称 -->
+        LEFT JOIN t_dictionary td
+        ON o.orderStatus = td.dkey
+        AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
+        WHERE o.orderId = #{orderId}
+        AND o.delflag = '0'
+    </select>
+    <!--查询待支付的订单列表 -->
+    <select id="selectOrderListByOutUserIdAndStatus1" resultType="com.shenkong.vo.OrderListByOutUserIdVO">
+        SELECT
+            o.orderId,
+            od.pickName,
+            od.pickAddress,
+            od.pickTel,
+            od.receiveName,
+            od.receiveAddress,
+            od.receiveTel,
+            o.orderTime,
+            od.orderDetailsType,
+            o.orderStatus,
+            td.dictionaryName AS orderStatusName
+        FROM t_order o
+                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+                 LEFT JOIN t_dictionary td
+                           ON o.orderStatus = td.dkey
+                               AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
+        WHERE o.outUserId = #{outUserId}
+          AND o.orderStatus = '1'
+          AND o.delflag = '0'
+    </select>
+    <!--查询待收货的订单列表 -->
+    <select id="selectOrderListByOutUserIdAndStatus2" resultType="com.shenkong.vo.OrderListByOutUserIdVO">
+        SELECT
+        o.orderId,
+        od.pickName,
+        od.pickAddress,
+        od.pickTel,
+        od.receiveName,
+        od.receiveAddress,
+        od.receiveTel,
+        o.orderTime,
+        od.orderDetailsType,
+        o.orderStatus,
+        td.dictionaryName AS orderStatusName
+        FROM t_order o
+        LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        LEFT JOIN t_dictionary td
+        ON o.orderStatus = td.dkey
+        AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
+        WHERE o.outUserId = #{outUserId}
+        AND o.orderStatus = '2'  <!-- 仅查状态为2的订单 -->
+        AND o.delflag = '0'
+    </select>
+    <!--查询已完成的订单列表 -->
+    <select id="selectOrderListByOutUserIdAndStatus4" resultType="com.shenkong.vo.OrderListByOutUserIdVO">
+        SELECT
+        o.orderId,
+        od.pickName,
+        od.pickAddress,
+        od.pickTel,
+        od.receiveName,
+        od.receiveAddress,
+        od.receiveTel,
+        o.orderTime,
+        od.orderDetailsType,
+        o.orderStatus,
+        td.dictionaryName AS orderStatusName
+        FROM t_order o
+        LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        LEFT JOIN t_dictionary td
+        ON o.orderStatus = td.dkey
+        AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
+        WHERE o.outUserId = #{outUserId}
+        AND o.orderStatus = '4'  <!-- 仅查状态为4的订单 -->
+        AND o.delflag = '0'
+    </select>
 </mapper>

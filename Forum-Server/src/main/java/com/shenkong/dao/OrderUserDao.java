@@ -2,12 +2,17 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.OrderUserDTO;
+import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
+import com.shenkong.vo.OrderDetailVO;
+import com.shenkong.vo.OrderListByOutUserIdVO;
+import com.shenkong.vo.OrderStaffVO;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -54,4 +59,57 @@ public interface OrderUserDao {
      * 逻辑删除地址（更新delflag='1'）
      */
     Integer deleteAddressById(@Param("outUserAddressId") Integer outUserAddressId);
+
+    //插入订单（t_order）
+    void insertOrder(Order order);
+
+    //插入订单详情（t_order_details）
+    void insertOrderDetails(Map<String, Object> paramMap);
+
+    //查询分佣比例（根据分佣名称）
+    BigDecimal selectCommissionRateByName(@Param("commissionName") String commissionName);
+
+    //查询合伙人费率（t_commissionrate中rateName=合伙人）
+    BigDecimal selectPartnerRate();
+    /**
+     * 分页查询用户的全部服务人员订单（关联t_order和t_order_details）
+     */
+    IPage<OrderStaffVO> selectStaffOrderByOutUserId(
+            IPage<OrderStaffVO> page,
+            @Param("outUserId") Integer outUserId
+    );
+    /**
+     * 根据orderId查询订单详情
+     */
+    OrderDetailVO selectOrderDetailByOrderId(@Param("orderId") Integer orderId);
+    /**
+     * 更新订单状态：1→2（支付订单）
+     */
+    int updateOrderStatusTo2(@Param("orderId") Integer orderId);
+
+    /**
+     * 根据orderId查询订单详情
+     */
+    OrderDetailVO selectOrderDetailWithStatusName(@Param("orderId") Integer orderId);
+    /**
+     * 查询待支付的订单列表
+     */
+    IPage<OrderListByOutUserIdVO> selectOrderListByOutUserIdAndStatus1(
+            IPage<OrderListByOutUserIdVO> page,
+            @Param("outUserId") Integer outUserId
+    );
+    /**
+     * 查询待收货的订单列表
+     */
+    IPage<OrderListByOutUserIdVO> selectOrderListByOutUserIdAndStatus2(
+            IPage<OrderListByOutUserIdVO> page,
+            @Param("outUserId") Integer outUserId
+    );
+    /**
+     * 查询已完成的订单列表
+     */
+    IPage<OrderListByOutUserIdVO> selectOrderListByOutUserIdAndStatus4(
+            IPage<OrderListByOutUserIdVO> page,
+            @Param("outUserId") Integer outUserId
+    );
 }

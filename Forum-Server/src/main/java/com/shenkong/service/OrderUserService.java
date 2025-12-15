@@ -1,8 +1,13 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.OrderCreateDTO;
 import com.shenkong.dto.OrderUserDTO;
 import com.shenkong.util.Result;
+import com.shenkong.vo.OrderCreateVO;
+import com.shenkong.vo.OrderDetailVO;
+import com.shenkong.vo.OrderStaffPageVO;
+import org.apache.ibatis.annotations.Param;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
@@ -35,4 +40,32 @@ public interface OrderUserService {
      * @return 删除结果
      */
     Result<Object> deleteAddress(@RequestBody Map<String, Object> paramMap);
+    /**
+     * 创建订单（同时插入t_order和t_order_details）
+     */
+    Result<OrderCreateVO> createOrder(OrderCreateDTO dto);
+    /**
+     * 分页查询用户的全部服务人员订单（分组返回帮我送/帮我取）
+     */
+    Result<Map<String, Object>> getStaffOrderByOutUserId(Map<String, Object> paramMap);
+    /**
+     * 根据orderId查询订单详情
+     */
+    Result<OrderDetailVO> getOrderDetailByOrderId(Integer orderId);
+    /**
+     * 支付订单
+     */
+    Result<OrderDetailVO> updateStatusTo2AndQuery(@Param("orderId") Integer orderId);
+    /**
+     * 查询待支付的订单
+     */
+    Result<Map<String, Object>> getOrderListByOutUserIdAndStatus1(Map<String, Object> paramMap);
+    /**
+     * 查询待收货的订单
+     */
+    Result<Map<String, Object>> getOrderListByOutUserIdAndStatus2(Map<String, Object> paramMap);
+    /**
+     * 查询已完成的订单
+     */
+    Result<Map<String, Object>> getOrderListByOutUserIdAndStatus4(Map<String, Object> paramMap);
 }
