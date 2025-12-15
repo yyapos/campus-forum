@@ -27,4 +27,7 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
 
     @Update("update t_outuser set area = #{area},paymentAccount = #{paymentAccount},merchantId=#{merchantId} where outUserId = #{outUserId}")
     Integer updateOutUser(String  area, String paymentAccount, Integer merchantId, Integer outUserId);
+
+    @Select("select merchantName from t_merchant WHERE merchantId = #{merchantId}")
+    String getName(Integer merchantId);
 }
