@@ -1,5 +1,6 @@
 package com.shenkong.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ public class OrderCreateVO {
     private String serviceStaffName;    // 服务人员姓名（默认null）
     private String serviceStaffTel;     // 服务人员电话（默认null）
     private String orderNum;            // 订单编号
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime orderTime;    // 下单时间
     private String payWay;              // 支付方式（固定：在线支付）
     private BigDecimal paymentAmount;   // 付款金额
