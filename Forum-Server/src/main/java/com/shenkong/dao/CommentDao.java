@@ -32,4 +32,13 @@ public interface CommentDao extends BaseMapper<Comment> {
 
     @Update("update t_comment set commentLikeNum = commentLikeNum-1 where commentId  =#{id}")
     void unlikeComment(Integer id);
+
+    @Select("select avatar from t_outuser where outUserId = #{userId}")
+    String selectUserAvatar(Integer userId);
+
+    @Select("select schoolName from t_school where schoolId = #{schoolId}")
+    String selectUserSchool(Integer schoolId);
+
+    @Select("select schoolId from t_school where ")
+    Integer getSchoolId(Integer userId);
 }

@@ -34,6 +34,9 @@ public class Post {
      */
     private String postTitle;
 
+    @TableField(exist = false)
+    private Integer schoolId;
+
     /**
      * 发布时间
      */
@@ -76,5 +79,11 @@ public class Post {
 
     @TableField(exist = false)
     private String userName;
+
+    @TableField(exist = false)
+    private String avatar;
+
+    @TableField(exist = false)
+    private String  schoolName;
 
 }
