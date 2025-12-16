@@ -13,4 +13,24 @@
         SELECT shopcarId FROM t_shopcar
         WHERE preId = #{preId} AND merchantId = #{merchantId}
     </select>
+
+    <select id="selectMinOrderAmount" resultType="java.math.BigDecimal">
+        SELECT minorderamount
+        FROM t_merchant
+        WHERE merchantId = #{merchantId}
+            LIMIT 1
+    </select>
+
+    <select id="selectSubCartsByMainId" resultType="com.shenkong.vo.ShopCarVO">
+        SELECT
+            sc.shopcarId,
+            sc.merchantId,
+            sc.goodstotal AS goodsTotal,
+            sc.isreachminorder AS isReachMinOrder,
+            tm.merchantName,
+            tm.minorderamount AS minOrderAmount
+        FROM t_shopcar sc
+                 LEFT JOIN t_merchant tm ON sc.merchantId = tm.merchantId
+        WHERE sc.preId = #{mainCartId}
+    </select>
 </mapper>

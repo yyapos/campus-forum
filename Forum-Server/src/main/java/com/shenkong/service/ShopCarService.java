@@ -1,6 +1,7 @@
 package com.shenkong.service;
 
 import com.shenkong.util.Result;
+import com.shenkong.vo.ShopCarListResponseVO;
 
 import java.math.BigInteger;
 
@@ -13,4 +14,18 @@ public interface ShopCarService {
      * @return 包含子购物车ID的操作结果
      */
     Result<BigInteger> ensureSubCartExists(Integer outUserId, Integer merchantId);
+
+    /**
+     * 更新指定购物车（主或子）的总金额和起送状态。
+     * @param shopcarId 购物车ID
+     * @param isSubCart 标记是否为子购物车（影响是否进行起送金额校验和级联更新主购物车）
+     * @return 操作结果
+     */
+    Result<String> updateCartSummary(Long shopcarId, boolean isSubCart);
+    /**
+     * 查询用户的购物车列表 (树形结构)
+     * @param outUserId 用户ID
+     * @return 购物车详情
+     */
+    Result<ShopCarListResponseVO> getCartList(Integer outUserId);
 }
