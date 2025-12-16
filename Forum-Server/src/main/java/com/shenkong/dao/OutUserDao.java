@@ -2,6 +2,7 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Outuser;
+import com.shenkong.entity.School;
 import com.shenkong.vo.OutuserVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -32,5 +33,11 @@ public interface OutUserDao extends BaseMapper<Outuser> {
 
     List<OutuserVO> queryBlackUser(@Param("pageIndex") Integer start,@Param("pageSize") Integer size,@Param("outUserName")String outUserName,@Param("tel")String tel);
     Long queryBlackUserCount(@Param("outUserName") String outUserName,@Param("tel")String tel);
+
+
+
+    //----------------------------
     Integer selectSchoolIdBySchoolName(@Param("schoolName")String schoolName);
+    Boolean insertSchool(@Param("schoolName")String schoolName);
+    List<School> getAllSchool();
 }

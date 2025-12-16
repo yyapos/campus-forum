@@ -4,6 +4,9 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <mapper namespace="com.shenkong.dao.OutUserDao">
+    <insert id="insertSchool">
+        insert into t_school (schoolName) values (#{schoolName})
+    </insert>
     <!-- SQL 语句和映射配置 -->
     <select id="getOutUserListByPage" resultType="com.shenkong.vo.OutuserVO">
         select u.outUserId,u.outUserName,u.tel,u.sex,s.schoolName,u.totalMoney,i.outUserTypeName from t_outuser u left join t_school s
@@ -104,5 +107,8 @@
     </select>
     <select id="selectSchoolIdBySchoolName" resultType="java.lang.Integer">
         select t_school.schoolId from t_school where schoolName=#{schoolName}
+    </select>
+    <select id="getAllSchool" resultType="com.shenkong.entity.School">
+        select * from t_school;
     </select>
 </mapper>

@@ -8,6 +8,7 @@ import com.shenkong.dao.SchoolDao;
 import com.shenkong.dto.WXAuth;
 import com.shenkong.dto.WxDTO;
 import com.shenkong.entity.Outuser;
+import com.shenkong.entity.School;
 import com.shenkong.service.IWeixinService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
@@ -21,6 +22,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -117,7 +120,7 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
     }
 
     @Override
-    public Result updatePersonal(WxDTO wxDTO, MultipartFile avatar) throws IOException {
+    public Result updatePersonal(WxDTO wxDTO, MultipartFile avatar) {
         Integer  outUserId = wxDTO.getOutUserId();
         if(outUserId==null){
             throw new RuntimeException("用户id为空");
@@ -133,18 +136,55 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
         if(StringUtils.hasText(wxDTO.getTel())){
             outuser.setTel(wxDTO.getTel());
         }
-        if(wxDTO.getAvatar()!=null && !wxDTO.getAvatar().isEmpty()){
-            String newAvatar = fileUploadUtil.uploadAvatar(wxDTO.getAvatar());
+        if(avatar!=null){
+            String newAvatar = null;
+            try {
+                newAvatar = fileUploadUtil.uploadAvatar(avatar);
+            } catch (IOException e) {
+
+                throw new RuntimeException("添加头像失败"+e.getMessage());
+            }
             outuser.setAvatar(newAvatar);
         }
         if(StringUtils.hasText(wxDTO.getSchoolName())){
             Integer schoolId = outUserDao.selectSchoolIdBySchoolName(wxDTO.getSchoolName());
-            outuser.setSchoolId(schoolId);
+            if(schoolId==null){
+                log.info("出现未知校区，创建新的校区");
+                outUserDao.insertSchool(wxDTO.getSchoolName());
+                Integer newschoolId = outUserDao.selectSchoolIdBySchoolName(wxDTO.getSchoolName());
+                outuser.setSchoolId(newschoolId);
+            }else {
+                outuser.setSchoolId(schoolId);
+            }
         }
-        if(StringUtils.hasText(wxDTO.getOutUserTypeName())){
+        boolean b = updateById(outuser);
+        Outuser update = getById(outUserId);
+        return Result.success(update);
 
+    }
+
+    @Override
+    public Result getAllSchool() {
+        List<School> allSchool = outUserDao.getAllSchool();
+        return Result.success(allSchool);
+    }
+
+    @Override
+    public Result getAllMoney(Integer outUserId) {
+        if(outUserId==null){
+            return Result.error("请登录");
         }
-        return  Result.success();
+            LambdaQueryWrapper<Outuser> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(Outuser::getOutUserId, outUserId)
+                    .ne(Outuser::getIsBlack, '1');
+            Outuser one = getOne(wrapper);
+            if(one==null){
+                return Result.error("您已被拉黑，请联系客服");
+            }
+            BigDecimal totalMoney = one.getTotalMoney();
+
+
+        return Result.success(totalMoney);
     }
 
 

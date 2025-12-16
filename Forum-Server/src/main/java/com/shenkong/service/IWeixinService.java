@@ -21,4 +21,7 @@ public interface IWeixinService extends IService<Outuser> {
     Result authLogin(WXAuth wxAuth);
 
     Result updatePersonal(WxDTO wxDTO, MultipartFile avatar) throws IOException;
+    Result getAllSchool();
+
+    Result getAllMoney(Integer outUserId);
 }
