@@ -46,9 +46,14 @@ public class PostServiceimpl implements PostService {
         if(CollectionUtils.isNotEmpty(postList)){
             postList.forEach(post -> {
                 Integer userId = post.getUserId();
+                Integer schoolId = this.postDao.getSchoolIdByOutUserId(userId);
                 if(userId!=null){
                     String userName = this.postDao.selectUserNameByUserId(userId);
+                    String avatar = this.postDao.selectUserAvatarByUserId(userId);
+                    String schoolName = this.postDao.selectUserSchoolByUserId(schoolId);
                     post.setUserName(userName);
+                    post.setSchoolName(schoolName);
+                    post.setAvatar(avatar);
                 }
             });
         }
@@ -67,9 +72,14 @@ public class PostServiceimpl implements PostService {
         if(CollectionUtils.isNotEmpty(postList)){
             postList.forEach(post -> {
                 Integer userId = post.getUserId();
+                Integer schoolId = this.postDao.getSchoolIdByOutUserId(userId);
                 if(userId!=null){
                     String userName = this.postDao.selectUserNameByUserId(userId);
+                    String avatar = this.postDao.selectUserAvatarByUserId(userId);
+                    String schoolName = this.postDao.selectUserSchoolByUserId(schoolId);
                     post.setUserName(userName);
+                    post.setSchoolName(schoolName);
+                    post.setAvatar(avatar);
                 }
             });
         }
@@ -90,6 +100,17 @@ public class PostServiceimpl implements PostService {
     @Override
     public Post getById(Integer id) {
         Post post = this.postDao.selectById(id);
+        Integer userId = post.getUserId();
+        Integer schoolId = this.postDao.getSchoolIdByOutUserId(userId);
+        if(userId!=null){
+            String userName = this.postDao.selectUserNameByUserId(userId);
+            String avatar = this.postDao.selectUserAvatarByUserId(userId);
+            String schoolName = this.postDao.selectUserSchoolByUserId(schoolId);
+            post.setUserName(userName);
+            post.setSchoolName(schoolName);
+            post.setAvatar(avatar);
+        }
+
         return post;
     }
 

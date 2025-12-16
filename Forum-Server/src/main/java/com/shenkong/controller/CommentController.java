@@ -39,6 +39,7 @@ public class CommentController {
         String s = this.commentService.selectUserName(postId);
         post.setUserName(s);
         List<Comment> comments = commentService.getCommentsWithReplies(postId);
+        
         result.put("post", post);
         result.put("comments", comments);
         return result;

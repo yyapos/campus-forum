@@ -29,4 +29,13 @@ public interface PostDao extends BaseMapper<Post> {
 
     @Select("select outUserName from t_outuser where outUserId = #{id}")
     String selectUserNameByUserId(Integer id);
+
+    @Select("select avatar from t_outuser where outUserId = #{id}")
+    String selectUserAvatarByUserId(Integer userId);
+
+    @Select("select schoolName from t_school where schoolId = #{schoolId}")
+    String selectUserSchoolByUserId(Integer schoolId);
+
+    @Select("select schoolId from t_outuser where outUserId = #{userId}")
+    Integer getSchoolIdByOutUserId(Integer userId);
 }

@@ -28,7 +28,9 @@ public class CommentServiceImpl implements CommentService {
         for (Comment comment : firstLevelComments) {
             loadRepliesRecursively(comment);
             String s = this.commentDao.selectUserName(comment.getUserId());
+            String avator = this.commentDao.selectUserAvatar(comment.getUserId());
             comment.setUserName(s);
+            comment.setAvatar(avator);
         }
         return firstLevelComments;
     }
