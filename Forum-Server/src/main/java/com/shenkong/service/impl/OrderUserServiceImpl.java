@@ -508,8 +508,6 @@ public class OrderUserServiceImpl implements OrderUserService {
                 return Result.error("未查询到该订单（orderId=" + orderId + "）");
             }
 
-            // 3. 格式化订单时间（yyyy-MM-dd HH:mm:ss）
-            orderDetail.setOrderTimeStr(orderDetail.getOrderTime()); // 注：需确保VO中保留orderTime字段（临时）
             // 4. 生成sendTime（orderStatus=1/2时）
             orderDetail.generateSendTime(orderDetail.getOrderTime());
 
@@ -545,7 +543,6 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
 
             // 4. 格式化时间 + 生成配送时间（补充参数，核心修复）
-            orderDetail.setOrderTimeStr(orderDetail.getOrderTime());  // 传入orderTime参数
             orderDetail.generateSendTime(orderDetail.getOrderTime()); // 传入orderTime参数
 
             return Result.success(orderDetail);
@@ -591,7 +588,6 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             //处理字段格式化
             orderList.forEach(vo -> {
-                vo.formatOrderTimeStr();       // 格式化订单时间
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
                 vo.generateSendTime();         // 生成配送时间
             });
@@ -651,7 +647,6 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             // 4. 处理字段格式化（包含所有要求的字段）
             orderList.forEach(vo -> {
-                vo.formatOrderTimeStr();       // 格式化orderTimeStr（yyyy-MM-dd HH:mm:ss）
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述（帮我送/帮我取）
                 vo.generateSendTime();         // 生成sendTime（HH:mm-HH:mm）
             });
@@ -711,7 +706,6 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             // 4. 处理字段格式化（仅处理要求的字段，不生成sendTime）
             orderList.forEach(vo -> {
-                vo.formatOrderTimeStr();       // 格式化orderTimeStr（yyyy-MM-dd HH:mm:ss）
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述（帮我送/帮我取）
                 // 无需调用generateSendTime（用户未要求返回sendTime）
             });
