@@ -36,7 +36,7 @@ public class CommentController {
     public Map<String, Object> getPostDetailWithComments(@PathVariable Integer postId) {
         Map<String, Object> result = new HashMap<>();
         Post post = postService.getById(postId);
-        String s = this.commentService.selectUserName(postId);
+        String s = this.commentService.selectUserName(post.getUserId());
         post.setUserName(s);
         List<Comment> comments = commentService.getCommentsWithReplies(postId);
         

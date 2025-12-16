@@ -42,8 +42,8 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public String selectUserName(Integer postId) {
-        String s = this.commentDao.selectUserName(postId);
+    public String selectUserName(Integer userId) {
+        String s = this.commentDao.selectUserName(userId);
         return s;
     }
 
@@ -70,8 +70,10 @@ public class CommentServiceImpl implements CommentService {
 
             for (Comment reply : replies) {
                 loadRepliesRecursively(reply);
-                String s = this.commentDao.selectUserName(reply.getUserId());
+                String s = this.commentDao.selectUserName(comment.getUserId());
+                String avator = this.commentDao.selectUserAvatar(comment.getUserId());
                 reply.setUserName(s);
+                reply.setAvatar(avator);
             }
         }
     }
