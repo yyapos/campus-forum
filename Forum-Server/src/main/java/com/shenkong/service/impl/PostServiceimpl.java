@@ -30,7 +30,7 @@ public class PostServiceimpl implements PostService {
     private PostDao postDao;
     @Override
     public Result<IPage<Post>> showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime) {
-        Page<Post> page = new Page<>();
+        Page<Post> page = new Page<>(pageNum,pageSize);
         LambdaQueryWrapper<Post> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Post::getDelflag,"0");
         if(StringUtils.hasText(postTitle)){
@@ -62,7 +62,7 @@ public class PostServiceimpl implements PostService {
 
     @Override
     public Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize) {
-        Page<Post> page = new Page<>();
+        Page<Post> page = new Page<>(pageNum,pageSize);
         LambdaQueryWrapper<Post> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Post::getDelflag,"0");
         lambdaQueryWrapper.orderByAsc(Post::getLikeNum);
