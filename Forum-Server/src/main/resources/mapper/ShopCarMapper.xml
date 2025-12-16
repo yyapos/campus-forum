@@ -33,4 +33,10 @@
                  LEFT JOIN t_merchant tm ON sc.merchantId = tm.merchantId
         WHERE sc.preId = #{mainCartId}
     </select>
+
+    <select id="selectSubCartIdByUniqueKey" resultType="java.lang.Long">
+        SELECT shopcarId FROM t_shopcar
+        WHERE outUserId = #{outUserId} AND merchantId = #{merchantId}
+            LIMIT 1
+    </select>
 </mapper>
