@@ -40,4 +40,9 @@ public interface ShopCarDao extends BaseMapper<ShopCar> {
      */
     List<ShopCarVO> selectSubCartsByMainId(@Param("mainCartId") Long mainCartId);
 
+    /**
+     * 根据用户ID和商家ID精准查找购物车ID（用于处理并发或索引冲突）
+     */
+    Long selectSubCartIdByUniqueKey(@Param("outUserId") Integer outUserId, @Param("merchantId") Integer merchantId);
+
 }

@@ -2,7 +2,7 @@ package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.shenkong.dao.ShopCarDao;
-import com.shenkong.dao.ShopCarAndGoodsDao; // 注入依赖
+import com.shenkong.dao.ShopCarAndGoodsDao;
 import com.shenkong.entity.ShopCar;
 import com.shenkong.service.ShopCarService;
 import com.shenkong.util.Result;
@@ -25,7 +25,7 @@ public class ShopCarServiceImpl implements ShopCarService {
     private ShopCarDao shopCarDao;
 
     @Autowired
-    private ShopCarAndGoodsDao shopCarAndGoodsDao; // 新增：用于 updateCartSummary 方法中计算子购物车总价
+    private ShopCarAndGoodsDao shopCarAndGoodsDao;
 
     /**
      * 确保用户主购物车和特定商家的子购物车存在
@@ -41,46 +41,48 @@ public class ShopCarServiceImpl implements ShopCarService {
         }
 
         try {
-            // --- 步骤 1: 查找或创建主购物车 (preId = 0) ---
+            // 1. 获取主购物车 ID
             Long mainCartId = shopCarDao.selectMainCartId(outUserId);
 
             if (mainCartId == null) {
-                // 惰性创建主购物车
-                ShopCar mainCart = ShopCar.builder()
-                        .outUserId(outUserId)
-                        .preId(0L) // 主购物车 preId = 0
-                        .merchantId(null) // 主购物车没有商家ID
-                        .goodstotal(BigDecimal.ZERO)
-                        .isreachminorder("1") // 初始设为 '1' (不影响)
-                        .build();
-                shopCarDao.insert(mainCart);
-                // MyBatisPlus 插入后，主键会自动回填到实体类
-                mainCartId = mainCart.getShopcarId().longValue();
+                try {
+                    ShopCar mainCart = ShopCar.builder()
+                            .outUserId(outUserId).preId(0L).merchantId(0)
+                            .goodstotal(BigDecimal.ZERO).isreachminorder("1").build();
+                    shopCarDao.insert(mainCart);
+                    mainCartId = mainCart.getShopcarId();
+                } catch (org.springframework.dao.DuplicateKeyException e) {
+                    mainCartId = shopCarDao.selectMainCartId(outUserId);
+                }
             }
 
-            // --- 步骤 2: 查找或创建子购物车 ---
+            // 2. 获取子购物车 ID
+            // 修正：先按正常层级逻辑查
             Long subCartId = shopCarDao.selectSubCartId(mainCartId, merchantId);
 
             if (subCartId == null) {
-                // 惰性创建子购物车
-                ShopCar subCart = ShopCar.builder()
-                        .outUserId(outUserId)
-                        .preId(mainCartId)
-                        .merchantId(merchantId)
-                        .goodstotal(BigDecimal.ZERO)
-                        .isreachminorder("0") // 初始设为 '0'
-                        .build();
-                shopCarDao.insert(subCart);
-                subCartId = subCart.getShopcarId().longValue();
+                try {
+                    ShopCar subCart = ShopCar.builder()
+                            .outUserId(outUserId).preId(mainCartId).merchantId(merchantId)
+                            .goodstotal(BigDecimal.ZERO).isreachminorder("0").build();
+                    shopCarDao.insert(subCart);
+                    subCartId = subCart.getShopcarId();
+                } catch (org.springframework.dao.DuplicateKeyException e) {
+                    // 【核心修复】如果插入冲突，说明 (outUserId, merchantId) 已存在
+                    // 此时不带 preId 条件，直接查出该记录 ID 并返回，从而打破死循环
+                    subCartId = shopCarDao.selectSubCartIdByUniqueKey(outUserId, merchantId);
+                }
             }
 
-            // 成功返回子购物车ID，供后续添加商品使用
+            if (subCartId == null) {
+                return Result.error("购物车数据同步异常，请刷新重试");
+            }
+
             return Result.success(BigInteger.valueOf(subCartId));
 
         } catch (Exception e) {
-            // 捕获可能由数据库唯一约束 (UX_MAIN_CART_PER_USER 等) 导致的异常
             e.printStackTrace();
-            return Result.error("购物车初始化失败，请重试。");
+            return Result.error("购物车初始化失败，系统繁忙");
         }
     }
 
@@ -104,15 +106,15 @@ public class ShopCarServiceImpl implements ShopCarService {
             // 2. 计算总金额
             BigDecimal totalAmount;
             if (isSubCart) {
-                // 子购物车：从 t_shopcar_goods 聚合
+                // 子购物车：从 t_shopcar_goods 聚合选中商品的总价
                 totalAmount = shopCarAndGoodsDao.sumTotalAmountByCartId(shopcarId);
             } else {
-                // 主购物车：从所有子购物车聚合
+                // 主购物车：汇总所有子购物车的 goodstotal
                 totalAmount = sumSubCartsTotal(shopcarId);
             }
 
             // 3. 更新当前购物车 t_shopcar 记录
-            currentCart.setGoodstotal(totalAmount);
+            currentCart.setGoodstotal(totalAmount != null ? totalAmount : BigDecimal.ZERO);
 
             // 4. 校验起送金额 (仅对子购物车执行)
             if (isSubCart) {
@@ -121,21 +123,21 @@ public class ShopCarServiceImpl implements ShopCarService {
                 if (minOrderAmount == null || minOrderAmount.compareTo(BigDecimal.ZERO) <= 0) {
                     // 如果商家未设置起送金额或为 0，则默认达到
                     currentCart.setIsreachminorder("1");
-                } else if (totalAmount.compareTo(minOrderAmount) >= 0) {
+                } else if (currentCart.getGoodstotal().compareTo(minOrderAmount) >= 0) {
                     currentCart.setIsreachminorder("1"); // 达到起送金额
                 } else {
                     currentCart.setIsreachminorder("0"); // 未达到
                 }
             } else {
-                // 主购物车不执行起送金额校验，保持 '1'
+                // 主购物车不执行起送金额校验，默认保持 '1'
                 currentCart.setIsreachminorder("1");
             }
 
             shopCarDao.updateById(currentCart);
 
             // 5. 级联更新主购物车 (如果当前更新的是子购物车)
-            if (isSubCart && currentCart.getPreId() != 0 && currentCart.getPreId() != null) {
-                // 递归或直接调用更新主购物车
+            if (isSubCart && currentCart.getPreId() != null && currentCart.getPreId() != 0) {
+                // 向上递归更新主购物车总价
                 updateCartSummary(currentCart.getPreId(), false);
             }
 
@@ -151,18 +153,23 @@ public class ShopCarServiceImpl implements ShopCarService {
      * 辅助方法：计算主购物车下所有子购物车的总金额
      */
     private BigDecimal sumSubCartsTotal(Long mainCartId) {
-        // 查找所有子购物车
+        // 查找所有子购物车记录
         List<ShopCar> subCarts = shopCarDao.selectList(new LambdaQueryWrapper<ShopCar>().eq(ShopCar::getPreId, mainCartId));
 
         BigDecimal total = BigDecimal.ZERO;
-        for (ShopCar subCart : subCarts) {
-            if (subCart.getGoodstotal() != null) {
-                total = total.add(subCart.getGoodstotal());
+        if (subCarts != null) {
+            for (ShopCar subCart : subCarts) {
+                if (subCart.getGoodstotal() != null) {
+                    total = total.add(subCart.getGoodstotal());
+                }
             }
         }
         return total;
     }
 
+    /**
+     * 查询购物车展示列表 (Tree 结构)
+     */
     @Override
     public Result<ShopCarListResponseVO> getCartList(Integer outUserId) {
         if (outUserId == null) {
@@ -173,32 +180,29 @@ public class ShopCarServiceImpl implements ShopCarService {
         response.setTotalAmount(BigDecimal.ZERO);
         response.setMerchantCarts(new ArrayList<>());
 
-        // 1. 获取主购物车
+        // 1. 获取主购物车 ID
         Long mainCartId = shopCarDao.selectMainCartId(outUserId);
         if (mainCartId == null) {
-            // 购物车为空
+            // 用户尚未创建购物车，返回空结构
             return Result.success(response);
         }
 
-        // 获取主购物车信息 (为了拿总价)
+        // 2. 获取主购物车实时总金额
         ShopCar mainCart = shopCarDao.selectById(mainCartId);
         if (mainCart != null) {
             response.setTotalAmount(mainCart.getGoodstotal());
         }
 
-        // 2. 获取所有子购物车 (商家层)
+        // 3. 获取所有关联商家子购物车 (商家层)
         List<ShopCarVO> subCarts = shopCarDao.selectSubCartsByMainId(mainCartId);
-        if (subCarts == null || subCarts.isEmpty()) {
-            return Result.success(response);
+        if (subCarts != null && !subCarts.isEmpty()) {
+            // 4. 遍历每个商家，查询其下的商品项 (商品层)
+            for (ShopCarVO merchantCart : subCarts) {
+                List<ShopCarItemVO> items = shopCarAndGoodsDao.selectDetailedItemsByCartId(merchantCart.getShopcarId());
+                merchantCart.setItems(items != null ? items : new ArrayList<>());
+            }
+            response.setMerchantCarts(subCarts);
         }
-
-        // 3. 填充每个商家的商品项 (商品层)
-        for (ShopCarVO merchantCart : subCarts) {
-            List<ShopCarItemVO> items = shopCarAndGoodsDao.selectDetailedItemsByCartId(merchantCart.getShopcarId());
-            merchantCart.setItems(items);
-        }
-
-        response.setMerchantCarts(subCarts);
 
         return Result.success(response);
     }
