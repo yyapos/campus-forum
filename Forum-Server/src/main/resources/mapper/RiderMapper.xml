@@ -31,6 +31,16 @@
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        <!-- 关联字典表 -->
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
+        LIMIT 1
+        )
+        AND d.delflag = '0'
         <where>
             r.delflag = '0'
             <!-- 动态条件：骑手姓名（模糊查询） -->
@@ -57,14 +67,34 @@
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
+        LIMIT 1
+        )
+        AND d.delflag = '0'
         WHERE r.delflag = '0' AND r.status = '2'
     </select>
+
 
     <!--根据姓名/手机号查询审核通过（status=2）的骑手 -->
     <select id="selectAuditPassedRiderByCondition" resultType="com.shenkong.entity.Rider">
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
+        <!-- 添加字典表连接 -->
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
+        LIMIT 1
+        )
+        AND d.delflag = '0'
         <where>
             r.delflag = '0' AND r.status = '2'
             <if test="riderName != null and riderName.trim() != ''">
