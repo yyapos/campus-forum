@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.ShopCarAndGoodsDao">
+    <select id="selectGoodsRealInfo" resultType="com.shenkong.dto.GoodsRealInfoDTO">
+        SELECT
+            -- 实时价格逻辑：
+            CASE
+                -- 1. 如果型号ID不为NULL（即选择了一个型号，且型号联接成功）
+                WHEN tm.modelId IS NOT NULL
+                    THEN tm.modelPrice  -- 使用型号价格
+            -- 2. 否则，使用商品基准价格（单品或未选型号的多品）
+                ELSE tg.price      -- 使用商品价格
+                END AS realPrice,
+
+            -- 商品类型ID：从 t_goods 获取
+            tg.goodsTypeId AS goodsTypeId,
+
+            -- 商品主表上架状态
+            tg.shelfStatus AS goodsShelfStatus,
+
+            -- 型号状态：如果联接到了型号，使用型号状态；否则默认 '0' (代表商品无规格，状态为正常)
+            CASE
+                WHEN tm.modelId IS NOT NULL
+                    THEN tm.status
+                ELSE '0'
+                END AS goodsModelStatus
+        FROM t_goods tg
+
+                 -- 左联接 t_model 表：仅在传入 modelId 且该型号未被删除时进行联接
+                 LEFT JOIN t_model tm
+                           ON tm.modelId = #{modelId}
+                               AND tm.delFlag = '0'
+
+        WHERE tg.goodsId = #{goodsId}
+          -- 确保商品未被删除
+          AND tg.delFlag = '0'
+            LIMIT 1
+    </select>
+
+
+    <select id="sumTotalAmountByCartId" resultType="java.math.BigDecimal">
+        SELECT
+            IFNULL(SUM(priceAtAddition * quantity), 0.00)
+        FROM t_shopcar_goods
+        WHERE shopcarId = #{shopcarId}
+          AND ischeck = '1'
+    </select>
+
+    <select id="selectDetailedItemsByCartId" resultType="com.shenkong.vo.ShopCarItemVO">
+        SELECT
+            tag.itemId,
+            tag.shopcarId,
+            tag.goodsId,
+            tag.modelId,
+            tag.quantity,
+            tag.ischeck,
+            tag.priceAtAddition AS price,
+            tag.goodsStatus,
+            tag.modelStatus,
+
+            tg.goodsName,
+            tg.goodsPicture,
+
+            -- 如果有型号，取型号名，否则为空
+            tm.modelName
+        FROM t_shopcar_goods tag
+                 LEFT JOIN t_goods tg ON tag.goodsId = tg.goodsId
+                 LEFT JOIN t_model tm ON tag.modelId = tm.modelId
+        WHERE tag.shopcarId = #{shopcarId}
+    </select>
+</mapper>
