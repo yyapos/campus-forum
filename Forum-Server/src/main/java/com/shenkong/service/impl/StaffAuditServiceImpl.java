@@ -67,6 +67,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
 
         // 3. 为每个员工单独处理学校名称（核心修复：把列表定义在循环内）
         for (StaffAudit staffAudit : staffAudits) {
+
             // 每个员工新建独立的学校名称列表，避免数据叠加
             List<String> schoolNames = new ArrayList<>();
 
@@ -76,6 +77,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 staffAudit.setSchoolName(schoolNames);
                 continue;
             }
+            String outUserName = staffAuditDao.selectOutUserName(outUserId);
 
             // 查询当前用户的学校ID列表（防护空值）
             List<Integer> schoolIds = staffAuditDao.getIdByUserId(outUserId);
@@ -94,6 +96,8 @@ public class StaffAuditServiceImpl implements StaffAuditService {
 
             // 为当前员工设置独立的学校名称列表
             staffAudit.setSchoolName(schoolNames);
+            // 为当前员工设置用户名称
+            staffAudit.setOutUserName(outUserName);
         }
 
         // 4. 封装返回结果
