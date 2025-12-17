@@ -534,7 +534,7 @@ public class MerchantServiceImpl implements MerchantService {
         if (merchant.getPaymentAccount() != null  && !merchant.getPaymentAccount().trim().isEmpty()){
             updateWrapper.set(Merchant::getPaymentAccount, merchant.getPaymentAccount());
         }
-        if (merchant.getArea() != null && !merchant.getArea().trim().isEmpty()){
+        if (merchant.getArea() != null && !merchant.getArea().trim().isEmpty() && !merchant.getArea().equals("||")) {
             updateWrapper.set(Merchant::getArea, merchant.getArea());
         }
         if(merchant.getEmail() != null  && !merchant.getEmail().trim().isEmpty()){

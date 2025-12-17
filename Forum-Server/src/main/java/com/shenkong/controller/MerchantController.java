@@ -34,9 +34,9 @@ public class MerchantController {
             MerchantDTO merchantDTO,
             @RequestParam(value = "logoFile", required = false) MultipartFile logoFile // 接收文件
     ) {
-        String province = merchantDTO.getProvince().trim();
-        String city = merchantDTO.getCity().trim();
-        String district = merchantDTO.getDistrict().trim();
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
         String area = province + "|" + city + "|" + district;
 
         Merchant merchant = new Merchant();
@@ -135,9 +135,9 @@ public class MerchantController {
             MerchantDTO merchantDTO,
             @RequestParam(value = "logoFile", required = false) MultipartFile logoFile
     ) {
-        String province = merchantDTO.getProvince().trim();
-        String city = merchantDTO.getCity().trim();
-        String district = merchantDTO.getDistrict().trim();
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
         String area = province + "|" + city + "|" + district;
 
         Merchant merchant = new Merchant();
@@ -198,9 +198,9 @@ public class MerchantController {
             MerchantDTO merchantDTO,
             @RequestParam(value = "logoFile", required = false) MultipartFile logoFile
     ) {
-        String province = merchantDTO.getProvince().trim();
-        String city = merchantDTO.getCity().trim();
-        String district = merchantDTO.getDistrict().trim();
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
         String area = province + "|" + city + "|" + district;
 
         Merchant merchant = new Merchant();
