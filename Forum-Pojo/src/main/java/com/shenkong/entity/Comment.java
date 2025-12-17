@@ -65,6 +65,8 @@ public class Comment {
     @TableField(exist = false)
     private String avatar;
 
+    @TableField(exist = false)
+    private Integer isLike;
 
 
 }

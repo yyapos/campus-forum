@@ -14,7 +14,7 @@ import java.util.List;
  */
 @Service
 public interface CommentService {
-    List<Comment> getCommentsWithReplies(Integer postId);
+    List<Comment> getCommentsWithReplies(Integer postId,Integer userId);
 
     Result<Integer> addComment(Comment comment);
 
@@ -22,7 +22,7 @@ public interface CommentService {
 
     void addCommentAmount(Integer postId);
 
-    void likeComment(Integer id);
+    void likeComment(Integer id,Integer userId);
 
-    void unlikeComment(Integer id);
+    void unlikeComment(Integer id,Integer userId);
 }
