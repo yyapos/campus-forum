@@ -28,6 +28,9 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     // 查询学校名称
     @Select("select serviceSchoolId from t_outuser_serviceschool where outUserId = #{outUserId}")
     List<Integer> getIdByUserId(Integer outUserId);
+    // 查询外部用户姓名
+    @Select("select outUserName from t_outuser where outUserId = #{outUserId}")
+    String selectOutUserName(Integer outUserId);
 
     // 通过服务人员审核后，更改用户表中该用户的用户类型
     @Update("update t_outuser set outUserTypeId = '2' where outUserId = #{outUserId}")

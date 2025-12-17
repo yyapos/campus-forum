@@ -33,6 +33,8 @@ public class StaffAudit {
 
     @TableField(exist = false)
     private List<String> schoolName;
+    @TableField(exist = false)
+    private String outUserName;
 
 
 }
