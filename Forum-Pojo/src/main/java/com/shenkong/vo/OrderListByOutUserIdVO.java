@@ -16,12 +16,22 @@ public class OrderListByOutUserIdVO {
     private String receiveTel;          // 收件人电话
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime orderTime;    // 原始订单时间
+    private String orderTimeStr;
     private Integer orderDetailsType;   // 订单类型（0帮我送1帮我取）
     private String orderDetailsTypeDesc;// 订单类型描述
     private String orderStatus;         // 订单状态（固定为1）
     private String orderStatusName;     // 订单状态名称
-    private String sendTime;            // 配送时间（HH:mm-HH:mm）
-    private String distance;            // 新增：骑行距离（格式：XXX米）
+//    private String sendTime;            // 配送时间（HH:mm-HH:mm）
+//    private String distance;            // 新增：骑行距离（格式：XXX米）
+    // 格式化订单时间（含时分秒）
+    public void setOrderTimeStr() {
+        if (this.orderTime == null) {
+            this.orderTimeStr = null;
+            return;
+        }
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm");
+        this.orderTimeStr = this.orderTime.format(formatter);
+    }
 
     // 设置订单类型描述
     public void setOrderDetailsTypeDesc() {
@@ -29,12 +39,12 @@ public class OrderListByOutUserIdVO {
     }
 
     // 生成sendTime
-    public void generateDefaultSendTime() {
-        if (this.orderTime != null) {
-            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
-            String startTime = this.orderTime.format(timeFormatter);
-            String endTime = this.orderTime.plusMinutes(30).format(timeFormatter);
-            this.sendTime = startTime + "-" + endTime;
-        }
-    }
+//    public void generateDefaultSendTime() {
+//        if (this.orderTime != null) {
+//            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+//            String startTime = this.orderTime.format(timeFormatter);
+//            String endTime = this.orderTime.plusMinutes(30).format(timeFormatter);
+//            this.sendTime = startTime + "-" + endTime;
+//        }
+//    }
 }
