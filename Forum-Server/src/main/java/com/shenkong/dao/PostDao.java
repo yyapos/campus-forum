@@ -1,10 +1,13 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.entity.Post;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+import org.apache.ibatis.annotations.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @Author: shenkong_wang
@@ -38,4 +41,22 @@ public interface PostDao extends BaseMapper<Post> {
 
     @Select("select schoolId from t_outuser where outUserId = #{userId}")
     Integer getSchoolIdByOutUserId(Integer userId);
+
+
+    void addLikeMessage(Integer id, Integer userId);
+
+    // 取消点赞：删除关联记录（建议改方法名为 deleteLikeMessage，语义更清晰）
+    void addunLikeMessage(Integer id, Integer userId);
+
+    // 修复：返回值改为 List<Integer>，指定泛型，类型安全
+    List<Integer> getIsLike(Integer userId);
+
+    // PostDao.java 中新增方法
+    @Select("SELECT p.*, u.outUserName, u.avatar, s.schoolName " +
+            "FROM t_post p " +
+            "LEFT JOIN t_outuser u ON p.userId = u.outUserId " +
+            "LEFT JOIN t_school s ON u.schoolId = s.schoolId " +
+            "WHERE p.delflag = '0' " +
+            "ORDER BY p.publishTime DESC")
+    IPage<Post> selectPostWithUserInfo(Page<Post> page, @Param("postTitle") String postTitle, @Param("publishTime") LocalDateTime publishTime);
 }

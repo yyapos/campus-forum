@@ -6,6 +6,7 @@ import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * @Author: shenkong_wang
@@ -15,9 +16,9 @@ import java.time.LocalDateTime;
  */
 @Service
 public interface PostService {
-    Result<IPage<Post>> showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime);
+    Result<IPage<Post>>  showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime, Integer id);
 
-    Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize);
+    Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize,Integer id);
 
     Result<Integer> deletePost(Integer id);
 
@@ -25,9 +26,9 @@ public interface PostService {
 
     Result<Integer> addPost(Post post);
 
-    Integer likePost(Integer id);
+    Integer likePost(Integer id,Integer userId);
 
-    Integer unlikePost(Integer id);
+    Integer unlikePost(Integer id,Integer userId);
 
     Integer sharePost(Integer id);
 
