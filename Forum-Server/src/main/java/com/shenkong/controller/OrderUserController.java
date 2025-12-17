@@ -109,7 +109,7 @@ public class OrderUserController {
                     ? (Integer) paramMap.get("orderId")
                     : Integer.parseInt(paramMap.get("orderId").toString());
         }
-        return orderUserService.updateStatusTo2AndQuery(orderId);
+        return orderUserService.updateStatusTo3AndQuery(orderId);
     }
     /**
      * 查询待付款的订单

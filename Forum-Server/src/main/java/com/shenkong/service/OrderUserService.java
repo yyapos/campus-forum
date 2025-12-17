@@ -53,7 +53,7 @@ public interface OrderUserService {
     /**
      * 支付订单
      */
-    Result<OrderDetailVO> updateStatusTo2AndQuery(@Param("orderId") Integer orderId);
+    Result<OrderDetailVO> updateStatusTo3AndQuery(@Param("orderId") Integer orderId);
     /**
      * 查询待支付的订单
      */
