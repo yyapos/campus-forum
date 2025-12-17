@@ -1,5 +1,6 @@
 package com.shenkong.service.impl;
 
+import com.shenkong.util.DistanceAndTime;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.OrderUserDao;
@@ -10,10 +11,11 @@ import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.service.OrderUserService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.*;
+import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -26,10 +28,138 @@ import java.util.stream.Collectors;
 @Service
 public class OrderUserServiceImpl implements OrderUserService {
 
-    @Autowired
+    @Resource
     private OrderUserDao orderUserDao;
+
+    // 注入百度地图工具类
+    @Resource
+    private DistanceAndTime distanceAndTime;
+
     /**
-     * 查询默认地址
+     * 核心：计算timeRange（sendTime值）和骑行距离
+     * @param pickAddress 取件地址
+     * @param receiveAddress 收件地址
+     * @param orderTime 下单时间
+     * @return Map：key=timeRange（时间范围）、distance（骑行距离）、isValid（是否有效）
+     * 新增：判定跨城市/0米距离等异常场景，避免返回无效数据
+     */
+    private Map<String, Object> calculateTimeRangeAndDistance(String pickAddress, String receiveAddress, LocalDateTime orderTime) {
+        Map<String, Object> resultMap = new HashMap<>();
+        // 兜底值（默认+30分钟，距离空）
+        String defaultTimeRange = getDefaultTimeRange(orderTime);
+        resultMap.put("timeRange", defaultTimeRange);
+        resultMap.put("distance", "");
+        resultMap.put("isValid", true); // 标记是否为有效路线
+        resultMap.put("errorMsg", "");  // 异常提示信息
+
+        // 地址/时间为空，直接返回兜底值（标记为无效）
+        if (!StringUtils.hasText(pickAddress) || !StringUtils.hasText(receiveAddress) || orderTime == null) {
+            resultMap.put("isValid", false);
+            resultMap.put("errorMsg", "取件/收件地址不能为空");
+            return resultMap;
+        }
+
+        try {
+            // 1. 调用百度地图工具类，获取骑行时间和距离
+            Map<String, String> baiduResult = distanceAndTime.generateOrderId(pickAddress, receiveAddress);
+            String totalDurationStr = baiduResult.get("totalDuration"); // 格式："XXX秒"
+            String totalDistanceStr = baiduResult.get("totalDistance"); // 格式："XXX米"
+
+            // 2. 判定异常场景：跨城市/距离0米/时间无效
+            boolean isCrossCity = isCrossCity(pickAddress, receiveAddress); // 跨城市判定
+            boolean isDistanceInvalid = "0米".equals(totalDistanceStr) || totalDistanceStr == null; // 距离无效
+            boolean isDurationInvalid = totalDurationStr == null || !totalDurationStr.endsWith("秒") || "0秒".equals(totalDurationStr); // 时间无效
+
+            if (isCrossCity) {
+                // 跨城市直接标记无效
+                resultMap.put("isValid", false);
+                resultMap.put("errorMsg", "暂不支持跨城市配送路线计算");
+                return resultMap;
+            }
+            if (isDistanceInvalid || isDurationInvalid) {
+                // 距离/时间无效标记
+                resultMap.put("isValid", false);
+                resultMap.put("errorMsg", "地址无法解析/距离过近，无法计算有效配送路线");
+                return resultMap;
+            }
+
+            // 3. 处理距离（直接返回百度结果）
+            resultMap.put("distance", totalDistanceStr);
+
+            // 4. 处理时间范围（骑行时间+5分钟）
+            int totalDuration = Integer.parseInt(totalDurationStr.replace("秒", ""));
+            int rideMinute = totalDuration / 60; // 秒转分钟（取整）
+            // 额外判定：骑行时间过短（<1分钟）也标记无效
+            if (rideMinute <= 0) {
+                resultMap.put("isValid", false);
+                resultMap.put("errorMsg", "配送地址距离过近，无法计算有效配送时间");
+                return resultMap;
+            }
+            int finalDeliverMinute = rideMinute + 5; // 骑行时间+5分钟冗余
+
+            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+            String orderTimePart = orderTime.format(timeFormatter);
+            LocalDateTime finalTime = orderTime.plusMinutes(finalDeliverMinute);
+            String finalTimePart = finalTime.format(timeFormatter);
+            resultMap.put("timeRange", orderTimePart + "-" + finalTimePart);
+        } catch (Exception e) {
+            e.printStackTrace(); // 异常时保留兜底值
+            resultMap.put("isValid", false);
+            resultMap.put("errorMsg", "路线计算失败：" + e.getMessage());
+        }
+        return resultMap;
+    }
+
+    /**
+     * 兜底方法：返回固定+30分钟的时间范围
+     */
+    private String getDefaultTimeRange(LocalDateTime orderTime) {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm:ss");
+        String start = orderTime.format(fmt);
+        String end = orderTime.plusMinutes(30).format(fmt);
+        return start + "-" + end;
+    }
+
+    /**
+     * 简易判定是否跨城市（纯字符串解析，不依赖第三方API/工具类）
+     * @param addr1 取件地址
+     * @param addr2 收件地址
+     * @return true=跨城市，false=同城市
+     */
+    private boolean isCrossCity(String addr1, String addr2) {
+        if (!StringUtils.hasText(addr1) || !StringUtils.hasText(addr2)) {
+            return false;
+        }
+        // 提取城市关键词（匹配XX市/直辖市）
+        String city1 = extractCityFromAddress(addr1);
+        String city2 = extractCityFromAddress(addr2);
+        // 城市为空/不一致则判定为跨城市
+        return !StringUtils.hasText(city1) || !StringUtils.hasText(city2) || !city1.equals(city2);
+    }
+
+    /**
+     * 从地址中提取城市名称（简易版）
+     * @param addr 地址字符串
+     * @return 城市名称（如"石家庄市"、"北京市"）
+     */
+    private String extractCityFromAddress(String addr) {
+        // 匹配直辖市（北京/上海/天津/重庆）
+        if (addr.contains("北京")) return "北京";
+        if (addr.contains("上海")) return "上海";
+        if (addr.contains("天津")) return "天津";
+        if (addr.contains("重庆")) return "重庆";
+        // 匹配XX市格式（如石家庄市、郑州市）
+        int cityIndex = addr.indexOf("市");
+        if (cityIndex > 0) {
+            // 向前截取2-4个字符（匹配"石家庄市"等）
+            int startIndex = Math.max(0, cityIndex - 3);
+            return addr.substring(startIndex, cityIndex + 1);
+        }
+        return "";
+    }
+
+    /**
+     * 查询用户默认地址
      */
     @Override
     public Result<Object> getDefaultAddressByOutUserId(Integer outUserId) {
@@ -49,7 +179,7 @@ public class OrderUserServiceImpl implements OrderUserService {
     }
 
     /**
-     * 分页查询地址（纯XML实现）
+     * 分页查询用户地址（纯XML实现）
      */
     @Override
     public Result<IPage<OrderUserDTO>> getAddressByOutUserIdWithPage(Integer outUserId, Integer pageNum, Integer pageSize) {
@@ -144,6 +274,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("处理发货信息失败：" + e.getMessage());
         }
     }
+
     /**
      * 编辑地址核心逻辑
      */
@@ -243,6 +374,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("编辑地址失败：" + e.getMessage());
         }
     }
+
     /**
      * 删除地址
      */
@@ -275,6 +407,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("删除地址失败：" + e.getMessage());
         }
     }
+
     /**
      * 创建订单核心逻辑（事务控制，保证两表插入原子性）
      */
@@ -401,7 +534,20 @@ public class OrderUserServiceImpl implements OrderUserService {
             detailParam.put("isSetVolume", dto.getIsSetVolume());
             orderUserDao.insertOrderDetails(detailParam);
 
-            // 7. 组装返回VO
+            // 7. 计算timeRange和distance（新增：判定是否有效）
+            Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
+                    dto.getPickAddress(),
+                    dto.getReceiveAddress(),
+                    order.getOrderTime()
+            );
+            // 判定路线是否有效，无效则回滚事务并返回错误
+            boolean isValid = (boolean) timeDistanceMap.get("isValid");
+            if (!isValid) {
+                TransactionAspectSupport.currentTransactionStatus().setRollbackOnly(); // 事务回滚
+                return Result.error((String) timeDistanceMap.get("errorMsg"));
+            }
+
+            // 8. 组装返回VO
             OrderCreateVO vo = new OrderCreateVO();
             BeanUtils.copyProperties(dto, vo);
             vo.setOrderId(orderId);
@@ -411,10 +557,16 @@ public class OrderUserServiceImpl implements OrderUserService {
             vo.setPaymentAmount(dto.getPaymentAmount());
             vo.setServiceStaffName(null);
             vo.setServiceStaffTel(null);
-            // 自动生成sendTime
-            vo.setSendTime(order.getOrderTime());
+            // 赋值sendTime（timeRange）和distance
+            // 直接给String类型的sendTime赋值（调用lombok生成的setSendTime(String)）
+            vo.setSendTime((String) timeDistanceMap.get("timeRange"));
+            // 若需要兜底逻辑（当timeRange为空时），调用重命名后的方法
+            if (StringUtils.isEmpty(vo.getSendTime())) {
+                vo.generateDefaultSendTime(order.getOrderTime());
+            }
+            vo.setDistance((String) timeDistanceMap.get("distance"));
 
-            // 8. 返回成功结果
+            // 9. 返回成功结果
             return Result.success(vo);
         } catch (Exception e) {
             return Result.error("创建订单失败：" + e.getMessage());
@@ -431,6 +583,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         int randomNum = random.nextInt(900000) + 100000; // 6位随机数
         return "ORDER" + timeStr + randomNum;
     }
+
     /**
      * 查询用户的全部服务人员订单（分组返回帮我送/帮我取）
      */
@@ -473,7 +626,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             orderList.forEach(vo -> {
                 vo.setOrderTimeStr();          // 格式化订单时间
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
-                vo.generateSendTime();         // 生成配送时间
+                vo.generateSendTime();         // 兜底生成sendTime（实际会被覆盖）
             });
 
             // 5. 构造分页Map
@@ -491,6 +644,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("查询服务人员订单失败：" + e.getMessage());
         }
     }
+
     /**
      * 根据orderId查询订单详情
      */
@@ -508,17 +662,26 @@ public class OrderUserServiceImpl implements OrderUserService {
                 return Result.error("未查询到该订单（orderId=" + orderId + "）");
             }
 
-            // 4. 生成sendTime（orderStatus=1/2时）
-            orderDetail.generateSendTime(orderDetail.getOrderTime());
-
-            // 5. 移除临时字段（若不需要返回orderStatus，可注释此行）
-            // orderDetail.setOrderStatus(null);
+            // 3. 计算timeRange和distance并赋值（新增：判定是否有效）
+            Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
+                    orderDetail.getPickAddress(),
+                    orderDetail.getReceiveAddress(),
+                    orderDetail.getOrderTime()
+            );
+            boolean isValid = (boolean) timeDistanceMap.get("isValid");
+            if (!isValid) {
+                // 无效路线直接返回错误提示
+                return Result.error((String) timeDistanceMap.get("errorMsg"));
+            }
+            orderDetail.setSendTime((String) timeDistanceMap.get("timeRange"));
+            orderDetail.setDistance((String) timeDistanceMap.get("distance"));
 
             return Result.success(orderDetail);
         } catch (Exception e) {
             return Result.error("查询订单详情失败：" + e.getMessage());
         }
     }
+
     /**
      * 更新订单状态为2，并查询详情
      */
@@ -542,14 +705,25 @@ public class OrderUserServiceImpl implements OrderUserService {
                 return Result.error("更新成功，但未查询到订单详情");
             }
 
-            // 4. 格式化时间 + 生成配送时间（补充参数，核心修复）
-            orderDetail.generateSendTime(orderDetail.getOrderTime()); // 传入orderTime参数
+            // 4. 计算timeRange和distance并赋值（新增：判定是否有效）
+            Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
+                    orderDetail.getPickAddress(),
+                    orderDetail.getReceiveAddress(),
+                    orderDetail.getOrderTime()
+            );
+            boolean isValid = (boolean) timeDistanceMap.get("isValid");
+            if (!isValid) {
+                return Result.error((String) timeDistanceMap.get("errorMsg"));
+            }
+            orderDetail.setSendTime((String) timeDistanceMap.get("timeRange"));
+            orderDetail.setDistance((String) timeDistanceMap.get("distance"));
 
             return Result.success(orderDetail);
         } catch (Exception e) {
             return Result.error("更新并查询订单失败：" + e.getMessage());
         }
     }
+
     /**
      * 查询待支付的订单
      */
@@ -586,10 +760,24 @@ public class OrderUserServiceImpl implements OrderUserService {
             IPage<OrderListByOutUserIdVO> orderPage = orderUserDao.selectOrderListByOutUserIdAndStatus1(page, outUserId);
             List<OrderListByOutUserIdVO> orderList = orderPage.getRecords();
 
-            //处理字段格式化
+            //处理字段格式化（新增：无效路线标记提示）
             orderList.forEach(vo -> {
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
-                vo.generateSendTime();         // 生成配送时间
+                // 计算timeRange和distance并赋值
+                Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
+                        vo.getPickAddress(),
+                        vo.getReceiveAddress(),
+                        vo.getOrderTime()
+                );
+                boolean isValid = (boolean) timeDistanceMap.get("isValid");
+                if (isValid) {
+                    vo.setSendTime((String) timeDistanceMap.get("timeRange"));
+                    vo.setDistance((String) timeDistanceMap.get("distance"));
+                } else {
+                    // 无效路线标记友好提示，不影响列表展示
+                    vo.setSendTime("路线无法计算");
+                    vo.setDistance((String) timeDistanceMap.get("errorMsg"));
+                }
             });
 
             // 5. 构造分页Map
@@ -607,6 +795,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("查询订单列表失败：" + e.getMessage());
         }
     }
+
     /**
      * 查询待收货的订单
      */
@@ -645,10 +834,23 @@ public class OrderUserServiceImpl implements OrderUserService {
             IPage<OrderListByOutUserIdVO> orderPage = orderUserDao.selectOrderListByOutUserIdAndStatus2(page, outUserId);
             List<OrderListByOutUserIdVO> orderList = orderPage.getRecords();
 
-            // 4. 处理字段格式化（包含所有要求的字段）
+            // 4. 处理字段格式化（包含所有要求的字段，新增：无效路线标记）
             orderList.forEach(vo -> {
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述（帮我送/帮我取）
-                vo.generateSendTime();         // 生成sendTime（HH:mm-HH:mm）
+                // 计算timeRange和distance并赋值
+                Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
+                        vo.getPickAddress(),
+                        vo.getReceiveAddress(),
+                        vo.getOrderTime()
+                );
+                boolean isValid = (boolean) timeDistanceMap.get("isValid");
+                if (isValid) {
+                    vo.setSendTime((String) timeDistanceMap.get("timeRange"));
+                    vo.setDistance((String) timeDistanceMap.get("distance"));
+                } else {
+                    vo.setSendTime("路线无法计算");
+                    vo.setDistance((String) timeDistanceMap.get("errorMsg"));
+                }
             });
 
             // 5. 构造分页Map（LinkedHashMap保证顺序：records → total → current → pages → size）
@@ -666,6 +868,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("查询orderStatus=2的订单列表失败：" + e.getMessage());
         }
     }
+
     /**
      * 查询已完成的订单
      */
@@ -704,10 +907,23 @@ public class OrderUserServiceImpl implements OrderUserService {
             IPage<OrderListByOutUserIdVO> orderPage = orderUserDao.selectOrderListByOutUserIdAndStatus4(page, outUserId);
             List<OrderListByOutUserIdVO> orderList = orderPage.getRecords();
 
-            // 4. 处理字段格式化（仅处理要求的字段，不生成sendTime）
+            // 4. 处理字段格式化（仅处理要求的字段，新增：无效路线标记）
             orderList.forEach(vo -> {
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述（帮我送/帮我取）
-                // 无需调用generateSendTime（用户未要求返回sendTime）
+                // 计算timeRange和distance并赋值
+                Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
+                        vo.getPickAddress(),
+                        vo.getReceiveAddress(),
+                        vo.getOrderTime()
+                );
+                boolean isValid = (boolean) timeDistanceMap.get("isValid");
+                if (isValid) {
+                    vo.setSendTime((String) timeDistanceMap.get("timeRange"));
+                    vo.setDistance((String) timeDistanceMap.get("distance"));
+                } else {
+                    vo.setSendTime("路线无法计算");
+                    vo.setDistance((String) timeDistanceMap.get("errorMsg"));
+                }
             });
 
             // 5. 构造分页Map（LinkedHashMap保证顺序：records → total → current → pages → size）
