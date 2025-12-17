@@ -12,8 +12,6 @@ public interface StaffAuditService {
 
     Result<?> addStaffAudit(StaffAuditDTO StaffAuditDTO);
 
-    Result<List<Merchant>> selectMerchantByArea(String area);
-
     Result<Map<String, Object>> getAllStaffAudit(Integer PageNum, Integer pageSize);
 
     Result<Integer> updateStaffAudit(StaffAudit staffAudit);

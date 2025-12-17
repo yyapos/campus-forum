@@ -10,10 +10,8 @@ public class StaffAuditDTO {
 
     // 外部用户id
     private Integer outUserId;
-    // 外部用户姓名
-    private String outUserName;
-    // 联系方式
-    private String tel;
+    // 申请原因
+    private String applyreason;
     // 服务所在区域
     private List<Integer> ids;
 

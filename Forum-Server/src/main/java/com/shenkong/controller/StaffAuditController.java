@@ -30,15 +30,7 @@ public class StaffAuditController {
     public Result<?> addStaffAudit(@RequestBody StaffAuditDTO staffAuditDTO) {
         return staffAuditService.addStaffAudit(staffAuditDTO);
     }
-    /**
-     * 根据区域查询商户
-     * @param area 区域
-     * @return 商户列表
-     */
-    @RequestMapping("/selectMerchantByArea")
-    public Result<List<Merchant>> selectMerchantByArea(@RequestParam String area) {
-        return staffAuditService.selectMerchantByArea(area);
-    }
+
     /**
      * 获取所有服务人员审核信息
      * @param pageNum  页码
