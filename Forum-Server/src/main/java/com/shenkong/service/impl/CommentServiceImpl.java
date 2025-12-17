@@ -7,7 +7,9 @@ import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Author: shenkong_wang
@@ -70,6 +72,31 @@ public class CommentServiceImpl implements CommentService {
     public void unlikeComment(Integer id,Integer userId) {
         this.commentDao.unlikeComment(id);
         this.commentDao.deleteLikeComment(id,userId);
+    }
+
+    @Override
+    public Result<Map<String,Object>> listsMain(Integer id, Integer userId, Integer pageNum, Integer pageSize) {
+        Integer total = this.commentDao.getTotal();
+        List<Comment> lists = this.commentDao.getList(id,userId,pageNum,pageSize);
+        System.out.println(lists);
+        List<Integer> comms = this.commentDao.getLike(userId);
+        for (Comment list : lists) {
+            if (list.getUserId().equals(userId)&&comms.contains(list.getCommentId())){
+                list.setIsLike(1);
+            }
+            else{
+                list.setIsLike(0);
+            }
+           // loadRepliesRecursively(list,userId,comms);
+            String s = this.commentDao.selectUserName(list.getUserId());
+            String avator = this.commentDao.selectUserAvatar(list.getUserId());
+            list.setUserName(s);
+            list.setAvatar(avator);
+        }
+        HashMap<String,Object> map = new HashMap<>();
+        map.put("total",total);
+        map.put("data",lists);
+        return Result.success(map);
     }
 
     private void loadRepliesRecursively(Comment comment,Integer userId,List<Integer> comm) {

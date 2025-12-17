@@ -48,4 +48,9 @@ public interface CommentDao extends BaseMapper<Comment> {
     void deleteLikeComment(Integer id, Integer userId);
 
     List<Integer> getLike(Integer userId);
+
+    @Select("select count(*) from t_comment")
+    Integer getTotal();
+
+    List<Comment> getList(Integer id, Integer userId, Integer pageNum, Integer pageSize);
 }
