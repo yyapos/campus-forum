@@ -29,13 +29,14 @@ public class OrderDetailVO {
     private String orderStatus;         // 订单状态（用于判断是否返回sendTime）
     private String orderStatusName;     // 订单状态名称（关联t_dictionary）
     private String sendTime;            // 配送时间（orderStatus=1/2时返回，格式HH:mm-HH:mm）
+    private String distance;            // 新增：骑行距离（格式：XXX米）
 
     // 生成sendTime（orderStatus=1/2时调用）
-    public void generateSendTime(LocalDateTime orderTime) {
+    public void generateDefaultSendTime() {
         if ((orderStatus.equals("1") || orderStatus.equals("2")) && orderTime != null) {
             DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
             String startTime = orderTime.format(timeFormatter);
-            String endTime = orderTime.plusMinutes(30).format(timeFormatter); // 订单时间+30分钟
+            String endTime = orderTime.plusMinutes(30).format(timeFormatter);
             this.sendTime = startTime + "-" + endTime;
         }
     }

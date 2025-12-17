@@ -25,9 +25,10 @@ public class OrderCreateVO {
     private String payWay;              // 支付方式（固定：在线支付）
     private BigDecimal paymentAmount;   // 付款金额
     private String sendTime;            // 配送时间（如：20:30-21:00）
+    private String distance;            // 新增：骑行距离（格式：XXX米）
 
     // 自动生成sendTime（下单时间半小时后）
-    public void setSendTime(LocalDateTime orderTime) {
+    public void generateDefaultSendTime(LocalDateTime orderTime) {
         if (orderTime == null) {
             this.sendTime = null;
             return;

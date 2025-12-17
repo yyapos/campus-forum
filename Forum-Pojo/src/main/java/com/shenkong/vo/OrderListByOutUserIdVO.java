@@ -21,13 +21,15 @@ public class OrderListByOutUserIdVO {
     private String orderStatus;         // 订单状态（固定为1）
     private String orderStatusName;     // 订单状态名称
     private String sendTime;            // 配送时间（HH:mm-HH:mm）
+    private String distance;            // 新增：骑行距离（格式：XXX米）
+
     // 设置订单类型描述
     public void setOrderDetailsTypeDesc() {
         this.orderDetailsTypeDesc = this.orderDetailsType == 0 ? "帮我送" : "帮我取";
     }
 
     // 生成sendTime
-    public void generateSendTime() {
+    public void generateDefaultSendTime() {
         if (this.orderTime != null) {
             DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
             String startTime = this.orderTime.format(timeFormatter);
