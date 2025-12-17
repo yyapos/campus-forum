@@ -23,6 +23,9 @@
     <select id="getLike" resultType="java.lang.Integer">
         select commentId from t_outuser_comment where outUserId = #{userId}
     </select>
+    <select id="getList" resultType="com.shenkong.entity.Comment">
+        select * from t_comment where userId = #{userId} and postId = #{id} limit #{pageNum},#{pageSize}
+    </select>
 
 
 </mapper>

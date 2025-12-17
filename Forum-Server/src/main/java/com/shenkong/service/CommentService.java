@@ -5,6 +5,7 @@ import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Author: shenkong_wang
@@ -25,4 +26,6 @@ public interface CommentService {
     void likeComment(Integer id,Integer userId);
 
     void unlikeComment(Integer id,Integer userId);
+
+    Result<Map<String,Object>> listsMain(Integer id, Integer userId, Integer pageNum, Integer pageSize);
 }

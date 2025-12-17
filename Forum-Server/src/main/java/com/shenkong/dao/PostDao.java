@@ -60,6 +60,6 @@ public interface PostDao extends BaseMapper<Post> {
             "ORDER BY p.publishTime DESC")
     IPage<Post> selectPostWithUserInfo(Page<Post> page, @Param("postTitle") String postTitle, @Param("publishTime") LocalDateTime publishTime);
 
-    List<Integer> getLike(Integer outuserId);
+    List<Integer> getLike(Integer id);
 }
 

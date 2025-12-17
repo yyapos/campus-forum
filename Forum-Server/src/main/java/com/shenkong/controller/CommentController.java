@@ -64,4 +64,14 @@ public class CommentController {
         this.commentService.unlikeComment(id,userId);
         return 1;
     }
+
+    @RequestMapping("/listsMain")
+    public Result<Map<String,Object>> listsMain(@RequestParam Integer id,
+                                   @RequestParam Integer userId,
+                                   @RequestParam(defaultValue = "0") Integer  pageNum,
+                                   @RequestParam(defaultValue = "10") Integer pageSize
+                                   ){
+        Result<Map<String, Object>> mapResult = this.commentService.listsMain(id, userId, pageNum, pageSize);
+        return mapResult;
+    }
 }

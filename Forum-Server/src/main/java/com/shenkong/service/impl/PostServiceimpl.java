@@ -166,14 +166,15 @@ public class PostServiceimpl implements PostService {
     @Override
     public Post getById(Integer id,Integer outuserId) {
         Post post = this.postDao.selectById(id);
-        List<Integer> lists = this.postDao.getLike(outuserId);
+        List<Integer> lists = this.postDao.getLike(id);
         if (post == null) {
             return null;
         }
 
         Integer userId = post.getUserId();
         if (userId != null) {
-            if (userId.equals(outuserId)&&lists.contains(post.getPostId())){
+            if (lists.contains(outuserId)){
+                System.out.println("设置");
                 post.setIsLike(1);
             }
             else{

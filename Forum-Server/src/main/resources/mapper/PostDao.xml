@@ -15,7 +15,7 @@
         select postId from t_outuser_post where outUserId = #{userId}
     </select>
     <select id="getLike" resultType="java.lang.Integer">
-        select postId from t_outuser_post where outUserId = #{outuserId}
+        select outUserId from t_outuser_post where postId = #{id}
     </select>
 
 
