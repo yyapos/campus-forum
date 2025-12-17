@@ -21,12 +21,19 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private CommentDao commentDao;
     @Override
-    public List<Comment> getCommentsWithReplies(Integer postId) {
+    public List<Comment> getCommentsWithReplies(Integer postId,Integer userId) {
 
         List<Comment> firstLevelComments = commentDao.selectFirstLevelCommentsByPostId(postId);
+        List<Integer> comms = this.commentDao.getLike(userId);
 
         for (Comment comment : firstLevelComments) {
-            loadRepliesRecursively(comment);
+            if (comment.getUserId().equals(userId)&&comms.contains(comment.getCommentId())){
+                comment.setIsLike(1);
+            }
+            else{
+                comment.setIsLike(0);
+            }
+            loadRepliesRecursively(comment,userId,comms);
             String s = this.commentDao.selectUserName(comment.getUserId());
             String avator = this.commentDao.selectUserAvatar(comment.getUserId());
             comment.setUserName(s);
@@ -50,26 +57,35 @@ public class CommentServiceImpl implements CommentService {
     @Override
     public void addCommentAmount(Integer postId) {
         this.commentDao.addCommentAmount(postId);
+
     }
 
     @Override
-    public void likeComment(Integer id) {
+    public void likeComment(Integer id,Integer userId) {
         this.commentDao.likeComment(id);
+        this.commentDao.addLikeComment(id,userId);
     }
 
     @Override
-    public void unlikeComment(Integer id) {
+    public void unlikeComment(Integer id,Integer userId) {
         this.commentDao.unlikeComment(id);
+        this.commentDao.deleteLikeComment(id,userId);
     }
 
-    private void loadRepliesRecursively(Comment comment) {
+    private void loadRepliesRecursively(Comment comment,Integer userId,List<Integer> comm) {
 
         List<Comment> replies = commentDao.selectRepliesByParentId(comment.getCommentId());
         if (!replies.isEmpty()) {
             comment.setReplyList(replies);
 
             for (Comment reply : replies) {
-                loadRepliesRecursively(reply);
+                loadRepliesRecursively(reply,userId,comm);
+                if (reply.getUserId().equals(userId)&&comm.contains(reply.getCommentId())){
+                    reply.setIsLike(1);
+                }
+                else{
+                    reply.setIsLike(0);
+                }
                 String s = this.commentDao.selectUserName(comment.getUserId());
                 String avator = this.commentDao.selectUserAvatar(comment.getUserId());
                 reply.setUserName(s);

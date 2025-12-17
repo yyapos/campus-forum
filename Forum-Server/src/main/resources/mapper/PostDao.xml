@@ -14,6 +14,9 @@
     <select id="getIsLike" resultType="java.lang.Integer">
         select postId from t_outuser_post where outUserId = #{userId}
     </select>
+    <select id="getLike" resultType="java.lang.Integer">
+        select postId from t_outuser_post where outUserId = #{outuserId}
+    </select>
 
 
 </mapper>

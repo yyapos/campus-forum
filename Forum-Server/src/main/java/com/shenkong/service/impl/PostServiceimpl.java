@@ -164,14 +164,22 @@ public class PostServiceimpl implements PostService {
     }
 
     @Override
-    public Post getById(Integer id) {
+    public Post getById(Integer id,Integer outuserId) {
         Post post = this.postDao.selectById(id);
+        List<Integer> lists = this.postDao.getLike(outuserId);
         if (post == null) {
-            return null; // 防御：帖子不存在时返回 null
+            return null;
         }
 
         Integer userId = post.getUserId();
         if (userId != null) {
+            if (userId.equals(outuserId)&&lists.contains(post.getPostId())){
+                post.setIsLike(1);
+            }
+            else{
+                post.setIsLike(0);
+            }
+
             Integer schoolId = postDao.getSchoolIdByOutUserId(userId);
             post.setUserName(postDao.selectUserNameByUserId(userId));
             post.setAvatar(postDao.selectUserAvatarByUserId(userId));

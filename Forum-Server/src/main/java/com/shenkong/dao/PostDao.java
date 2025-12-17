@@ -59,4 +59,7 @@ public interface PostDao extends BaseMapper<Post> {
             "WHERE p.delflag = '0' " +
             "ORDER BY p.publishTime DESC")
     IPage<Post> selectPostWithUserInfo(Page<Post> page, @Param("postTitle") String postTitle, @Param("publishTime") LocalDateTime publishTime);
+
+    List<Integer> getLike(Integer outuserId);
 }
+

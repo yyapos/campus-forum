@@ -22,7 +22,7 @@ public interface PostService {
 
     Result<Integer> deletePost(Integer id);
 
-    Post getById(Integer id);
+    Post getById(Integer id,Integer outuserId);
 
     Result<Integer> addPost(Post post);
 

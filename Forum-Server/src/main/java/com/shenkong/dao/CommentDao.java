@@ -39,6 +39,13 @@ public interface CommentDao extends BaseMapper<Comment> {
     @Select("select schoolName from t_school where schoolId = #{schoolId}")
     String selectUserSchool(Integer schoolId);
 
-    @Select("select schoolId from t_school where ")
-    Integer getSchoolId(Integer userId);
+//    @Select("select schoolId from t_school where outUserId = #{userId}")
+//    Integer getSchoolId(Integer userId);
+
+
+    void addLikeComment(Integer id, Integer userId);
+
+    void deleteLikeComment(Integer id, Integer userId);
+
+    List<Integer> getLike(Integer userId);
 }
