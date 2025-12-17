@@ -11,11 +11,14 @@ import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
 import com.shenkong.service.MerchantService;
 import com.shenkong.util.Result;
+import com.shenkong.util.UploadUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,6 +31,8 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Autowired
     private MerchantDao merchantDao;
+    @Autowired
+    private UploadUtil uploadUtil;
 
     // 字典 ID 字段
     private Integer auditDictionaryId = null;
@@ -51,7 +56,16 @@ public class MerchantServiceImpl implements MerchantService {
      * @return 添加结果
      */
     @Override
-    public Result<Integer> addReviewMerchant(Merchant merchant) {
+    public Result<Integer> addReviewMerchant(Merchant merchant, MultipartFile logoFile) {
+
+        try {
+            // uploadAvatar 内部已经处理了空文件返回默认头像的逻辑
+            String logoPath = uploadUtil.uploadAvatar(logoFile);
+            merchant.setLogo(logoPath);
+        } catch (IOException e) {
+            e.printStackTrace();
+            return Result.error("Logo上传失败: " + e.getMessage());
+        }
 
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         // 验证列表中是否有相同的用户
@@ -357,7 +371,15 @@ public class MerchantServiceImpl implements MerchantService {
      */
     @Override
     @Transactional
-    public Result<Integer> addMerchant(Merchant merchant) {
+    public Result<Integer> addMerchant(Merchant merchant,MultipartFile logoFile) {
+
+        try {
+            String logoPath = uploadUtil.uploadAvatar(logoFile);
+            merchant.setLogo(logoPath);
+        } catch (IOException e) {
+            return Result.error("Logo上传失败");
+        }
+
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         // 验证列表中是否有相同的商户
         queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName())
@@ -480,13 +502,22 @@ public class MerchantServiceImpl implements MerchantService {
      * @return 修改结果
      */
     @Override
-    public Result<Integer> updateMerchant(Merchant merchant) {
+    public Result<Integer> updateMerchant(Merchant merchant,MultipartFile logoFile) {
         if (merchant == null || merchant.getMerchantId() == null) {
             return Result.error("商户ID不能为空，无法修改");
         }
 
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getMerchantId, merchant.getMerchantId());
+
+        if (logoFile != null && !logoFile.isEmpty()) {
+            try {
+                String logoPath = uploadUtil.uploadAvatar(logoFile);
+                updateWrapper.set(Merchant::getLogo, logoPath);
+            } catch (IOException e) {
+                return Result.error("Logo更新失败");
+            }
+        }
 
         if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()){
             updateWrapper.set(Merchant::getMerchantName, merchant.getMerchantName());

@@ -5,6 +5,7 @@ import com.shenkong.dto.MerchantDTO;
 import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.util.Result;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,7 @@ public interface MerchantService {
      * @param merchant 商户
      * @return 添加结果
      */
-    Result<Integer> addReviewMerchant(Merchant merchant);
+    Result<Integer> addReviewMerchant(Merchant merchant, MultipartFile logoFile);
 
     /**
      * 获取审核商户列表
@@ -73,7 +74,7 @@ public interface MerchantService {
      * @param merchant 商户信息
      * @return 添加结果
      */
-    Result<Integer> addMerchant(Merchant merchant);
+    Result<Integer> addMerchant(Merchant merchant,MultipartFile logoFile);
 
     /**
      * 获取商家列表
@@ -107,7 +108,7 @@ public interface MerchantService {
      * @param merchant 商户信息
      * @return 修改结果
      */
-    Result<Integer> updateMerchant(Merchant merchant);
+    Result<Integer> updateMerchant(Merchant merchant,MultipartFile logoFile);
 
     /**
      * 获取合伙人id及姓名

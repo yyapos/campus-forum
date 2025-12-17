@@ -31,6 +31,8 @@ public class MerchantDTO {
     private LocalTime opentime;
     // 营业结束时间
     private LocalTime closetime;
+    // 商家logo
+    private String logo;
 
     // 审核状态(1未审核，2审核通过，3审核不通过)
     private String status;
