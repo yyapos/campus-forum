@@ -86,4 +86,7 @@ public class Post {
     @TableField(exist = false)
     private String  schoolName;
 
+    @TableField(exist = false)
+    private Integer isLike;
+
 }

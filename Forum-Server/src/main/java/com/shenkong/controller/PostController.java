@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * @Author: shenkong_wang
@@ -26,21 +27,23 @@ public class PostController {
     private PostService postService;
 
     @RequestMapping("/showAllPost")
-    public Result<IPage<Post>> showAllPost(
+    public Result<IPage<Post>>  showAllPost(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String postTitle,
-            @RequestParam(required = false)LocalDateTime publishTime
+            @RequestParam(required = false)LocalDateTime publishTime,
+            @RequestParam Integer id
             ){
-        return  this.postService.showAllPost(pageNum, pageSize, postTitle, publishTime);
+        return  this.postService.showAllPost(pageNum, pageSize, postTitle, publishTime,id);
     }
 
     @RequestMapping("/showHotPost")
     public Result<IPage<Post>> showHotPost(
             @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Integer id
     ){
-        return  this.postService.showHotPost(pageNum, pageSize);
+        return  this.postService.showHotPost(pageNum, pageSize,id);
     }
 
     @RequestMapping("/deletePost")
@@ -56,14 +59,14 @@ public class PostController {
     }
 
     @RequestMapping("/likePost")
-    public Result<Integer> likePost(@RequestParam Integer id){
-        this.postService.likePost(id);
+    public Result<Integer> likePost(@RequestParam Integer id,@RequestParam Integer userId){
+        this.postService.likePost(id,userId);
         return null;
     }
 
     @RequestMapping("/unlikePost")
-    public Result<Integer> unlikePost(@RequestParam Integer id){
-        this.postService.unlikePost(id);
+    public Result<Integer> unlikePost(@RequestParam Integer id,@RequestParam Integer userId){
+        this.postService.unlikePost(id,userId);
         return null;
     }
 
