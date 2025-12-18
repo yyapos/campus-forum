@@ -37,8 +37,7 @@ wechat:
   appId: wxe19a2aa70a311b15
   appSecret: cc3f525a591d53cdd3c8003c9abdc2dd
 
-baidu:
-  map:
-    key: Hh7IAhj75bIuG7Ic3lTqUnHDuQT29a5Z
-
+# 高德地图配置
+amap:
+  key: 72783bee317310be3422181c1400c740
 
