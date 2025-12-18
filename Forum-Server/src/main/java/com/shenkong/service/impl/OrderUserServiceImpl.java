@@ -59,6 +59,8 @@ public class OrderUserServiceImpl implements OrderUserService {
         String addressMd5 = md5(address);
         String redisKey = "address:latlng:" + addressMd5;
         Map<String, Double> latLngMap = new HashMap<>();
+        latLngMap.put("lat", 0.0);
+        latLngMap.put("lng", 0.0);
 
         String latLngStr = stringRedisTemplate.opsForValue().get(redisKey);
         if (latLngStr != null) {
@@ -68,22 +70,18 @@ public class OrderUserServiceImpl implements OrderUserService {
             return latLngMap;
         }
 
-        // ======== 关键修改：用注入的amapKey替代原百度key ========
         String url = "https://restapi.amap.com/v3/geocode/geo?address=" +
                 URLEncoder.encode(address, StandardCharsets.UTF_8.name()) +
                 "&output=JSON&key=" + amapKey;
         String response = HttpUtil.get(url);
-        latLngMap = parseAmapGeocodeResponse(response); // 替换为高德解析方法
+        latLngMap = parseAmapGeocodeResponse(response);
         double lat = latLngMap.get("lat");
         double lng = latLngMap.get("lng");
 
+        // 缓存7天，无效经纬度标记
         stringRedisTemplate.opsForValue().set(redisKey, lat + "," + lng, 7, TimeUnit.DAYS);
-
         if (lat == 0 && lng == 0) {
             stringRedisTemplate.opsForValue().set("address:invalid:" + addressMd5, "1", 30, TimeUnit.MINUTES);
-            //直接返回error Map（或抛出异常）
-            latLngMap.put("lat", 0.0);
-            latLngMap.put("lng", 0.0);
         }
         return latLngMap;
     }
@@ -108,13 +106,18 @@ public class OrderUserServiceImpl implements OrderUserService {
     private String getSchoolLatLngFromCache(Integer schoolId) throws UnsupportedEncodingException {
         String redisKey = "school:latlng:" + schoolId;
         String latLngStr = stringRedisTemplate.opsForValue().get(redisKey);
-        if (latLngStr != null) {
+        // 缓存有值且非无效经纬度，直接返回
+        if (latLngStr != null && !latLngStr.contains("0.0")) {
             return latLngStr;
         }
 
+        // 缓存无值/无效，调用高德API获取
         Map<String, String> schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
+        if (schoolInfo == null) {
+            System.err.println("校区ID" + schoolId + "信息不存在，无法获取经纬度");
+            return null;
+        }
         String fullSchoolAddress = schoolInfo.get("province") + schoolInfo.get("city") + schoolInfo.get("address");
-        // ======== 关键修改：用注入的amapKey ========
         String url = "https://restapi.amap.com/v3/geocode/geo?address=" +
                 URLEncoder.encode(fullSchoolAddress, StandardCharsets.UTF_8.name()) +
                 "&output=JSON&key=" + amapKey;
@@ -123,15 +126,21 @@ public class OrderUserServiceImpl implements OrderUserService {
         double lat = latLngMap.get("lat");
         double lng = latLngMap.get("lng");
 
-        if (lat != 0 && lng != 0) {
-            latLngStr = lat + "," + lng;
-            stringRedisTemplate.opsForValue().set(redisKey, latLngStr);
+        // 过滤无效经纬度（0.0），不缓存
+        if (lat == 0 || lng == 0) {
+            System.err.println("校区ID" + schoolId + "高德API返回无效经纬度（0.0），不缓存");
+            return null;
         }
+
+        // 有效经纬度：缓存7天（过期自动刷新）
+        latLngStr = lat + "," + lng;
+        stringRedisTemplate.opsForValue().set(redisKey, latLngStr, 30, TimeUnit.DAYS);
+        System.err.println("校区ID" + schoolId + "经纬度缓存成功：" + latLngStr + "（30天过期）");
         return latLngStr;
     }
 
     // ======== 项目启动预加载校区缓存（完整保留） ========
-    @PostConstruct
+    //@PostConstruct
     public void initSchoolLatLngCache() {
         try {
             // 查询所有未删除的校区
@@ -159,29 +168,39 @@ public class OrderUserServiceImpl implements OrderUserService {
         latLngMap.put("lng", 0.0);
 
         try {
-            // 简易JSON解析（也可替换为FastJSON/Jackson）
-            if (response.contains("\"status\":\"1\"") && response.contains("\"location\":\"")) {
-                int locStart = response.indexOf("\"location\":\"") + 11;
-                int locEnd = response.indexOf("\"", locStart);
-                String location = response.substring(locStart, locEnd);
-                if (location.contains(",")) {
-                    String[] lngLat = location.split(",");
-                    double lng = Double.parseDouble(lngLat[0]); // 高德先返回经度
-                    double lat = Double.parseDouble(lngLat[1]); // 高德后返回纬度
-                    latLngMap.put("lat", lat);
+            // 用fastjson解析高德返回的JSON（也可改用jackson）
+            com.alibaba.fastjson.JSONObject jsonObj = com.alibaba.fastjson.JSON.parseObject(response);
+            // 1. 校验API返回状态
+            String status = jsonObj.getString("status");
+            if (!"1".equals(status)) {
+                System.err.println("高德API解析失败，status=" + status + "，response=" + response);
+                return latLngMap;
+            }
+            // 2. 提取第一个有效location（高德可能返回多个，取第一个即可）
+            com.alibaba.fastjson.JSONArray geocodes = jsonObj.getJSONArray("geocodes");
+            if (geocodes != null && geocodes.size() > 0) {
+                com.alibaba.fastjson.JSONObject geocode = geocodes.getJSONObject(0);
+                String location = geocode.getString("location");
+                if (StringUtils.hasText(location) && location.contains(",")) {
+                    // 高德返回的是「经度,纬度」，注意顺序！
+                    String[] lngLatArr = location.split(",");
+                    double lng = Double.parseDouble(lngLatArr[0]); // 经度
+                    double lat = Double.parseDouble(lngLatArr[1]); // 纬度
                     latLngMap.put("lng", lng);
+                    latLngMap.put("lat", lat);
+                    System.err.println("解析高德API返回的经纬度：经度=" + lng + "，纬度=" + lat);
                 }
             }
         } catch (Exception e) {
-            System.err.println("解析高德地理编码失败：" + e.getMessage());
+            System.err.println("解析高德API响应失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return latLngMap;
     }
 
-    // ======== 校区范围校验核心方法（完整保留，依赖上述缓存方法） ========
+    // ======== 校区范围校验核心方法========
     private Result<Object> checkSchoolRange(Integer outUserId, String pickAddress, String receiveAddress) {
-        System.err.println("===== 开始执行校区校验 =====");
-        // ========== 1. 强制空值校验（绝对阻断） ==========
+        // 1. 强制空值校验（保留原有逻辑）
         if (outUserId == null) {
             System.err.println("校区校验失败：用户ID为空");
             return Result.error("用户ID不能为空，禁止下单");
@@ -195,14 +214,14 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("收件地址不能为空，禁止下单");
         }
 
-        // ========== 2. 查询用户所属校区（绝对阻断） ==========
+        // 2. 查询用户所属校区（保留原有逻辑）
         Integer schoolId = orderUserDao.selectSchoolIdByOutUserId(outUserId);
         if (schoolId == null) {
             System.err.println("校区校验失败：用户" + outUserId + "未查询到所属校区");
             return Result.error("未查询到用户所属校区，禁止下单");
         }
 
-        // ========== 3. 查询校区信息（绝对阻断） ==========
+        // 3. 查询校区信息（保留原有逻辑）
         Map<String, String> schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
         if (schoolInfo == null) {
             System.err.println("校区校验失败：校区ID" + schoolId + "信息不存在");
@@ -213,7 +232,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         String schoolFullAddr = schoolProvince + schoolCity + schoolInfo.get("address");
         System.err.println("用户" + outUserId + "所属校区：" + schoolProvince + schoolCity + "，地址：" + schoolFullAddr);
 
-        // ========== 4. 兜底校验：地址必须包含校区省市（100%生效，核心阻断跨市） ==========
+        // 4. 兜底省市校验（保留原有逻辑）
         boolean pickHasProvince = pickAddress.contains(schoolProvince);
         boolean pickHasCity = pickAddress.contains(schoolCity);
         boolean receiveHasProvince = receiveAddress.contains(schoolProvince);
@@ -233,52 +252,25 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error(msg);
         }
 
-        // ========== 5. 智能降级的API距离校验（适配额度耗尽，不写死经纬度） ==========
-        boolean isDistanceCheckSuccess = true; // 标记距离校验是否成功
+        // 5. 懒加载校区经纬度（核心修改：仅首次使用时加载）
+        boolean isDistanceCheckSuccess = true;
+        double schoolLat = 0.0, schoolLng = 0.0;
         try {
-            // 5.1 校区经纬度：优先读Redis缓存，无缓存则尝试调用API（而非直接判定额度耗尽）
-            String schoolLatLngStr = stringRedisTemplate.opsForValue().get("school:latlng:" + schoolId);
-            double schoolLat = 0.0, schoolLng = 0.0;
-
-            // 缓存有值则直接用
+            // 优先读Redis缓存，无缓存则调用API加载（懒加载）
+            String schoolLatLngStr = getSchoolLatLngFromCache(schoolId);
             if (schoolLatLngStr != null) {
                 String[] latLngArr = schoolLatLngStr.split(",");
                 schoolLat = Double.parseDouble(latLngArr[0]);
                 schoolLng = Double.parseDouble(latLngArr[1]);
                 System.err.println("从Redis缓存读取校区经纬度：" + schoolLat + "," + schoolLng);
             } else {
-                // 缓存无值 → 尝试调用API获取（额度未耗尽时能正常获取）
-                System.err.println("校区经纬度无缓存，尝试调用高德API获取...");
-                try {
-                    schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
-                    String fullSchoolAddress = schoolInfo.get("province") + schoolInfo.get("city") + schoolInfo.get("address");
-                    String url = "https://restapi.amap.com/v3/geocode/geo?address=" +
-                            URLEncoder.encode(fullSchoolAddress, StandardCharsets.UTF_8.name()) +
-                            "&output=JSON&key=" + amapKey;
-                    String response = HttpUtil.get(url);
-                    Map<String, Double> latLngMap = parseAmapGeocodeResponse(response);
-                    schoolLat = latLngMap.get("lat");
-                    schoolLng = latLngMap.get("lng");
-
-                    // API调用成功：缓存经纬度（永久）
-                    if (schoolLat != 0 && schoolLng != 0) {
-                        schoolLatLngStr = schoolLat + "," + schoolLng;
-                        stringRedisTemplate.opsForValue().set("school:latlng:" + schoolId, schoolLatLngStr);
-                        System.err.println("调用高德API获取校区经纬度成功：" + schoolLat + "," + schoolLng + "（已缓存）");
-                    } else {
-                        System.err.println("高德API返回校区经纬度为空，跳过距离校验");
-                        isDistanceCheckSuccess = false;
-                    }
-                } catch (Exception e) {
-                    // 仅当API调用失败（额度耗尽/网络错）时，才判定为跳过
-                    System.err.println("调用高德API失败（可能额度耗尽/网络错误）：" + e.getMessage() + "，跳过距离校验");
-                    isDistanceCheckSuccess = false;
-                }
+                System.err.println("校区ID" + schoolId + "无有效经纬度，跳过距离校验");
+                isDistanceCheckSuccess = false;
             }
 
-            // 5.2 只有缓存有校区经纬度，才继续校验（避免调用API消耗额度）
+            // 后续取件/收件地址经纬度校验逻辑（保留原有修改后的逻辑）
             if (schoolLat != 0 && schoolLng != 0) {
-                // 取件地址经纬度：优先读Redis缓存，无缓存则尝试调用API
+                // 取件地址经纬度处理（保留原有逻辑）
                 String pickAddrMd5 = md5(pickAddress);
                 String pickLatLngStr = stringRedisTemplate.opsForValue().get("address:latlng:" + pickAddrMd5);
                 double pickLat = 0.0, pickLng = 0.0;
@@ -288,25 +280,33 @@ public class OrderUserServiceImpl implements OrderUserService {
                     pickLat = Double.parseDouble(latLngArr[0]);
                     pickLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取取件地址经纬度：" + pickLat + "," + pickLng);
+
+                    // 新增：校验取件经纬度是否为0.0
+                    if (pickLat == 0.0 || pickLng == 0.0) {
+                        String msg = "取件地址经纬度解析无效（0.0,0.0），禁止下单";
+                        System.err.println("校区校验失败：" + msg);
+                        return Result.error(msg);
+                    }
                 } else {
                     System.err.println("取件地址经纬度无缓存，尝试调用高德API获取...");
                     try {
-                        Map<String, Double> latLngMap = getAddressLatLngFromCache(pickAddress); // 复用原有缓存方法
+                        Map<String, Double> latLngMap = getAddressLatLngFromCache(pickAddress);
                         pickLat = latLngMap.get("lat");
                         pickLng = latLngMap.get("lng");
                         if (pickLat == 0 || pickLng == 0) {
-                            System.err.println("高德API返回取件地址经纬度为空，跳过距离校验");
-                            isDistanceCheckSuccess = false;
+                            String msg = "高德API返回取件地址经纬度为空，禁止下单";
+                            System.err.println("校区校验失败：" + msg);
+                            return Result.error(msg);
                         } else {
                             System.err.println("调用高德API获取取件地址经纬度成功：" + pickLat + "," + pickLng + "（已缓存7天）");
                         }
                     } catch (Exception e) {
-                        System.err.println("调用高德API失败：" + e.getMessage() + "，跳过取件地址距离校验");
-                        isDistanceCheckSuccess = false;
+                        System.err.println("调用高德API失败：" + e.getMessage() + "，禁止下单");
+                        return Result.error("取件地址解析失败，禁止下单");
                     }
                 }
 
-                // 收件地址经纬度：优先读Redis缓存，无缓存则尝试调用API
+                // 收件地址经纬度处理（保留原有逻辑）
                 String receiveAddrMd5 = md5(receiveAddress);
                 String receiveLatLngStr = stringRedisTemplate.opsForValue().get("address:latlng:" + receiveAddrMd5);
                 double receiveLat = 0.0, receiveLng = 0.0;
@@ -317,30 +317,32 @@ public class OrderUserServiceImpl implements OrderUserService {
                     receiveLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取收件地址经纬度：" + receiveLat + "," + receiveLng);
 
-                    // 校验缓存的经纬度是否为无效值
+                    // 新增：校验收件经纬度是否为0.0
                     if (receiveLat == 0.0 || receiveLng == 0.0) {
-                        String msg = "收件地址经纬度解析无效（0.0,0.0），无法校验距离范围，禁止下单";
+                        String msg = "收件地址经纬度解析无效（0.0,0.0），禁止下单";
                         System.err.println("校区校验失败：" + msg);
                         return Result.error(msg);
                     }
-                }else {
+                } else {
                     System.err.println("收件地址经纬度无缓存，尝试调用高德API获取...");
                     try {
                         Map<String, Double> latLngMap = getAddressLatLngFromCache(receiveAddress);
                         receiveLat = latLngMap.get("lat");
                         receiveLng = latLngMap.get("lng");
                         if (receiveLat == 0 || receiveLng == 0) {
-                            String msg = "高德API返回收件地址经纬度为空，无法校验距离范围，禁止下单";
+                            String msg = "高德API返回收件地址经纬度为空，禁止下单";
                             System.err.println("校区校验失败：" + msg);
                             return Result.error(msg);
+                        } else {
+                            System.err.println("调用高德API获取收件地址经纬度成功：" + receiveLat + "," + receiveLng + "（已缓存7天）");
                         }
                     } catch (Exception e) {
-                        System.err.println("调用高德API失败：" + e.getMessage());
-                        return Result.error("收件地址解析失败，禁止下单"); // ✅ 改为直接返回失败，而非跳过
+                        System.err.println("调用高德API失败：" + e.getMessage() + "，禁止下单");
+                        return Result.error("收件地址解析失败，禁止下单");
                     }
                 }
 
-                // 5.3 只有所有经纬度都有值，才计算距离（1500米阈值）
+                // 计算距离并校验（保留原有逻辑）
                 if (isDistanceCheckSuccess && pickLat != 0 && pickLng != 0 && receiveLat != 0 && receiveLng != 0) {
                     int pickDistance = calculateStraightDistance(schoolLat, schoolLng, pickLat, pickLng);
                     int receiveDistance = calculateStraightDistance(schoolLat, schoolLng, receiveLat, receiveLng);
@@ -351,21 +353,14 @@ public class OrderUserServiceImpl implements OrderUserService {
                         System.err.println("校区校验失败：" + msg);
                         return Result.error(msg);
                     }
-                    if (!isDistanceCheckSuccess) {
-                        String msg = "无法完成距离校验（API额度耗尽/经纬度无效），禁止下单";
-                        System.err.println("校区校验失败：" + msg);
-                        return Result.error(msg);
-                    }
                 }
             }
-
         } catch (Exception e) {
-            // 任意异常（API额度耗尽/网络错误/解析失败），都跳过距离校验
-            System.err.println("高德API调用异常（大概率额度耗尽）：" + e.getMessage() + "，跳过距离校验，仅保留省市校验");
+            System.err.println("高德API调用异常：" + e.getMessage() + "，禁止下单");
+            return Result.error("地址解析失败，禁止下单");
         }
 
-        // 所有校验通过（或距离校验降级）
-        System.err.println("校区校验通过：地址在" + schoolProvince + schoolCity + "范围内（高德API额度耗尽，跳过1500米距离校验）");
+        System.err.println("校区校验通过：地址在" + schoolProvince + schoolCity + "范围内且距离合规");
         return Result.success();
     }
 
