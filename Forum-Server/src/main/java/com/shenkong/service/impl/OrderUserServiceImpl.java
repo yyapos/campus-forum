@@ -81,6 +81,9 @@ public class OrderUserServiceImpl implements OrderUserService {
 
         if (lat == 0 && lng == 0) {
             stringRedisTemplate.opsForValue().set("address:invalid:" + addressMd5, "1", 30, TimeUnit.MINUTES);
+            //直接返回error Map（或抛出异常）
+            latLngMap.put("lat", 0.0);
+            latLngMap.put("lng", 0.0);
         }
         return latLngMap;
     }
@@ -177,6 +180,7 @@ public class OrderUserServiceImpl implements OrderUserService {
 
     // ======== 校区范围校验核心方法（完整保留，依赖上述缓存方法） ========
     private Result<Object> checkSchoolRange(Integer outUserId, String pickAddress, String receiveAddress) {
+        System.err.println("===== 开始执行校区校验 =====");
         // ========== 1. 强制空值校验（绝对阻断） ==========
         if (outUserId == null) {
             System.err.println("校区校验失败：用户ID为空");
@@ -312,21 +316,27 @@ public class OrderUserServiceImpl implements OrderUserService {
                     receiveLat = Double.parseDouble(latLngArr[0]);
                     receiveLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取收件地址经纬度：" + receiveLat + "," + receiveLng);
-                } else {
+
+                    // 校验缓存的经纬度是否为无效值
+                    if (receiveLat == 0.0 || receiveLng == 0.0) {
+                        String msg = "收件地址经纬度解析无效（0.0,0.0），无法校验距离范围，禁止下单";
+                        System.err.println("校区校验失败：" + msg);
+                        return Result.error(msg);
+                    }
+                }else {
                     System.err.println("收件地址经纬度无缓存，尝试调用高德API获取...");
                     try {
-                        Map<String, Double> latLngMap = getAddressLatLngFromCache(receiveAddress); // 复用原有缓存方法
+                        Map<String, Double> latLngMap = getAddressLatLngFromCache(receiveAddress);
                         receiveLat = latLngMap.get("lat");
                         receiveLng = latLngMap.get("lng");
                         if (receiveLat == 0 || receiveLng == 0) {
-                            System.err.println("高德API返回收件地址经纬度为空，跳过距离校验");
-                            isDistanceCheckSuccess = false;
-                        } else {
-                            System.err.println("调用高德API获取收件地址经纬度成功：" + receiveLat + "," + receiveLng + "（已缓存7天）");
+                            String msg = "高德API返回收件地址经纬度为空，无法校验距离范围，禁止下单";
+                            System.err.println("校区校验失败：" + msg);
+                            return Result.error(msg);
                         }
                     } catch (Exception e) {
-                        System.err.println("调用高德API失败：" + e.getMessage() + "，跳过收件地址距离校验");
-                        isDistanceCheckSuccess = false;
+                        System.err.println("调用高德API失败：" + e.getMessage());
+                        return Result.error("收件地址解析失败，禁止下单"); // ✅ 改为直接返回失败，而非跳过
                     }
                 }
 
@@ -338,6 +348,11 @@ public class OrderUserServiceImpl implements OrderUserService {
 
                     if (pickDistance > 1500 || receiveDistance > 1500) {
                         String msg = String.format("仅支持校区周边1500米内下单！取件地址距校区%s米，收件地址距校区%s米", pickDistance, receiveDistance);
+                        System.err.println("校区校验失败：" + msg);
+                        return Result.error(msg);
+                    }
+                    if (!isDistanceCheckSuccess) {
+                        String msg = "无法完成距离校验（API额度耗尽/经纬度无效），禁止下单";
                         System.err.println("校区校验失败：" + msg);
                         return Result.error(msg);
                     }
@@ -767,7 +782,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         try {
             // 1. 执行校区范围校验（新增API兜底+缓存）
             Result<Object> schoolCheckResult = checkSchoolRange(dto.getOutUserId(), dto.getPickAddress(), dto.getReceiveAddress());
-            if (schoolCheckResult.getCode() == 0) {
+            if (schoolCheckResult.getCode() != 200) { // ✅ 正确判断：非200即为校验失败
                 System.err.println("【拦截成功】校验不通过，阻止订单创建：" + schoolCheckResult.getMsg());
                 return Result.error(schoolCheckResult.getMsg());
             }
@@ -987,7 +1002,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             Integer outUserId = orderUserDao.selectOutUserIdByOrderId(orderId);
             if (outUserId != null) {
                 Result<Object> schoolCheckResult = checkSchoolRange(outUserId, orderDetail.getPickAddress(), orderDetail.getReceiveAddress());
-                if (schoolCheckResult.getCode() != 0) {
+                if (schoolCheckResult.getCode() != 200) {
                     return Result.error(schoolCheckResult.getMsg());
                 }
             }
