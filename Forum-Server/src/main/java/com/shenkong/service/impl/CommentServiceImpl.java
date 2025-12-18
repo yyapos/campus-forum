@@ -23,12 +23,12 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private CommentDao commentDao;
     @Override
-    public List<Comment> getCommentsWithReplies(Integer postId, Integer userId) {
+    public List<Comment> getCommentsWithReplies(Integer postId, Integer userId,Integer pageNum,Integer pageSize) {
         if (postId == null || postId <= 0 || userId == null || userId <= 0) {
             return Collections.emptyList();
         }
 
-        List<Comment> firstLevelComments = commentDao.selectFirstLevelCommentsByPostId(postId);
+        List<Comment> firstLevelComments = commentDao.selectFirstLevelCommentsByPostId(postId,pageNum,pageSize);
         if (CollectionUtils.isEmpty(firstLevelComments)) {
             return Collections.emptyList();
         }
@@ -160,6 +160,25 @@ public class CommentServiceImpl implements CommentService {
         map.put("data",lists);
         return Result.success(map);
     }
+
+    @Override
+    public String selectCommentName(Integer parentId) {
+        String s = this.commentDao.selectCommentName(parentId);
+        return s;
+    }
+
+    @Override
+    public Integer selectCommentId(Integer parentId) {
+        Integer integer = this.commentDao.selectCommentId(parentId);
+        return integer;
+    }
+
+    @Override
+    public Integer getTotal(Integer postId) {
+        Integer total1 = this.commentDao.getTotal1(postId);
+        return total1;
+    }
+
 
 //    private void loadRepliesRecursively(Comment comment,Integer userId,List<Integer> comm) {
 //

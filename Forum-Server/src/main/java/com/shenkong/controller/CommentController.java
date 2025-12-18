@@ -33,12 +33,32 @@ public class CommentController {
 
 
     @GetMapping("/{postId}/detail")
-    public Map<String, Object> getPostDetailWithComments(@PathVariable Integer postId,@RequestParam Integer userId) {
+    public Map<String, Object> getPostDetailWithComments(@PathVariable Integer postId,
+                                                         @RequestParam Integer userId,
+                                                         @RequestParam(defaultValue = "0") Integer pageNum,
+                                                         @RequestParam(defaultValue = "10") Integer pageSize
+                                                         ) {
         Map<String, Object> result = new HashMap<>();
         Post post = postService.getById(postId,userId);
         String s = this.commentService.selectUserName(post.getUserId());
         post.setUserName(s);
-        List<Comment> comments = commentService.getCommentsWithReplies(postId,userId);
+        List<Comment> comments = commentService.getCommentsWithReplies(postId,userId,pageNum,pageSize);
+        Integer total = this.commentService.getTotal(postId);
+        result.put("total",total);
+        System.out.println(comments);
+        for (Comment comment : comments) {
+            if (comment.getParentId()==0){
+                String s1 = this.commentService.selectUserName(comment.getPostId());
+                comment.setTocommentName(s1);
+                List<Comment> replyList = comment.getReplyList();
+                for (Comment comment1 : replyList) {
+                    Integer id1 = this.commentService.selectCommentId(comment1.getParentId());
+                    String s2 = this.commentService.selectUserName(id1);
+                    comment1.setTocommentName(s2);
+                }
+            }
+
+        }
         result.put("post", post);
         result.put("comments", comments);
 

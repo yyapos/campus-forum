@@ -15,7 +15,7 @@ import java.util.Map;
  */
 @Service
 public interface CommentService {
-    List<Comment> getCommentsWithReplies(Integer postId,Integer userId);
+    List<Comment> getCommentsWithReplies(Integer postId, Integer userId,Integer pageNum,Integer pageSize);
 
     Result<Integer> addComment(Comment comment);
 
@@ -28,4 +28,11 @@ public interface CommentService {
     void unlikeComment(Integer id,Integer userId);
 
     Result<Map<String,Object>> listsMain(Integer id, Integer userId, Integer pageNum, Integer pageSize);
+
+    String selectCommentName(Integer parentId);
+
+
+    Integer selectCommentId(Integer parentId);
+
+    Integer getTotal(Integer postId);
 }
