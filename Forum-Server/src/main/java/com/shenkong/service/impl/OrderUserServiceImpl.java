@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.util.StringUtils;
 
+import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.net.URLEncoder;
@@ -36,13 +37,13 @@ import java.util.stream.Collectors;
 
 @Service
 public class OrderUserServiceImpl implements OrderUserService {
-    //直接注入百度地图key
-    @Value("${baidu.map.key}")
-    private String baiduMapKey;
+    //直接注入高德地图key（保留原有注释格式，仅修改配置项）
+    @Value("${amap.key}")
+    private String amapKey;
     @Resource
     private OrderUserDao orderUserDao;
 
-    // 注入百度地图工具类
+    // 注入百度地图工具类（后续需适配高德解析逻辑，见下方注释）
     @Resource
     private DistanceAndTime distanceAndTime;
     @Resource
@@ -54,7 +55,7 @@ public class OrderUserServiceImpl implements OrderUserService {
      * 从Redis获取地址经纬度（无则调用SDK并缓存，缓存有效期7天）
      * 修改点：set(redisKey, saveStr, 7, TimeUnit.DAYS)
      */
-    private Map<String, Double> getAddressLatLngFromCache(String address) {
+    private Map<String, Double> getAddressLatLngFromCache(String address) throws UnsupportedEncodingException {
         String addressMd5 = md5(address);
         String redisKey = "address:latlng:" + addressMd5;
         Map<String, Double> latLngMap = new HashMap<>();
@@ -67,10 +68,12 @@ public class OrderUserServiceImpl implements OrderUserService {
             return latLngMap;
         }
 
-        // ======== 关键修改：用注入的baiduMapKey替代distanceAndTime.getKey() ========
-        String url = "https://api.map.baidu.com/geocoding/v3/?address=" + address + "&output=json&ak=" + baiduMapKey;
+        // ======== 关键修改：用注入的amapKey替代原百度key ========
+        String url = "https://restapi.amap.com/v3/geocode/geo?address=" +
+                URLEncoder.encode(address, StandardCharsets.UTF_8.name()) +
+                "&output=JSON&key=" + amapKey;
         String response = HttpUtil.get(url);
-        latLngMap = distanceAndTime.getLngAndLat(response);
+        latLngMap = parseAmapGeocodeResponse(response); // 替换为高德解析方法
         double lat = latLngMap.get("lat");
         double lng = latLngMap.get("lng");
 
@@ -99,7 +102,7 @@ public class OrderUserServiceImpl implements OrderUserService {
     }
 
     // ======== 校区经纬度缓存方法（完整保留，永久缓存） ========
-    private String getSchoolLatLngFromCache(Integer schoolId) {
+    private String getSchoolLatLngFromCache(Integer schoolId) throws UnsupportedEncodingException {
         String redisKey = "school:latlng:" + schoolId;
         String latLngStr = stringRedisTemplate.opsForValue().get(redisKey);
         if (latLngStr != null) {
@@ -108,10 +111,12 @@ public class OrderUserServiceImpl implements OrderUserService {
 
         Map<String, String> schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
         String fullSchoolAddress = schoolInfo.get("province") + schoolInfo.get("city") + schoolInfo.get("address");
-        // ======== 关键修改：用注入的baiduMapKey ========
-        String url = "https://api.map.baidu.com/geocoding/v3/?address=" + fullSchoolAddress + "&output=json&ak=" + baiduMapKey;
+        // ======== 关键修改：用注入的amapKey ========
+        String url = "https://restapi.amap.com/v3/geocode/geo?address=" +
+                URLEncoder.encode(fullSchoolAddress, StandardCharsets.UTF_8.name()) +
+                "&output=JSON&key=" + amapKey;
         String response = HttpUtil.get(url);
-        Map<String, Double> latLngMap = distanceAndTime.getLngAndLat(response);
+        Map<String, Double> latLngMap = parseAmapGeocodeResponse(response);
         double lat = latLngMap.get("lat");
         double lng = latLngMap.get("lng");
 
@@ -138,6 +143,36 @@ public class OrderUserServiceImpl implements OrderUserService {
             System.err.println("校区缓存预加载失败：" + e.getMessage());
             e.printStackTrace(); // 打印详细堆栈，方便排查
         }
+    }
+
+    /**
+     * 解析高德地理编码返回结果
+     * 高德返回格式：{"geocodes":[{"location":"经度,纬度"}]}
+     * 关键：高德返回 lng,lat，需转换为 lat,lng 适配原有逻辑
+     */
+    private Map<String, Double> parseAmapGeocodeResponse(String response) {
+        Map<String, Double> latLngMap = new HashMap<>();
+        latLngMap.put("lat", 0.0);
+        latLngMap.put("lng", 0.0);
+
+        try {
+            // 简易JSON解析（也可替换为FastJSON/Jackson）
+            if (response.contains("\"status\":\"1\"") && response.contains("\"location\":\"")) {
+                int locStart = response.indexOf("\"location\":\"") + 11;
+                int locEnd = response.indexOf("\"", locStart);
+                String location = response.substring(locStart, locEnd);
+                if (location.contains(",")) {
+                    String[] lngLat = location.split(",");
+                    double lng = Double.parseDouble(lngLat[0]); // 高德先返回经度
+                    double lat = Double.parseDouble(lngLat[1]); // 高德后返回纬度
+                    latLngMap.put("lat", lat);
+                    latLngMap.put("lng", lng);
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("解析高德地理编码失败：" + e.getMessage());
+        }
+        return latLngMap;
     }
 
     // ======== 校区范围校验核心方法（完整保留，依赖上述缓存方法） ========
@@ -209,15 +244,15 @@ public class OrderUserServiceImpl implements OrderUserService {
                 System.err.println("从Redis缓存读取校区经纬度：" + schoolLat + "," + schoolLng);
             } else {
                 // 缓存无值 → 尝试调用API获取（额度未耗尽时能正常获取）
-                System.err.println("校区经纬度无缓存，尝试调用百度API获取...");
+                System.err.println("校区经纬度无缓存，尝试调用高德API获取...");
                 try {
                     schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
                     String fullSchoolAddress = schoolInfo.get("province") + schoolInfo.get("city") + schoolInfo.get("address");
-                    String url = "https://api.map.baidu.com/geocoding/v3/?address=" +
+                    String url = "https://restapi.amap.com/v3/geocode/geo?address=" +
                             URLEncoder.encode(fullSchoolAddress, StandardCharsets.UTF_8.name()) +
-                            "&output=json&ak=" + baiduMapKey;
+                            "&output=JSON&key=" + amapKey;
                     String response = HttpUtil.get(url);
-                    Map<String, Double> latLngMap = distanceAndTime.getLngAndLat(response);
+                    Map<String, Double> latLngMap = parseAmapGeocodeResponse(response);
                     schoolLat = latLngMap.get("lat");
                     schoolLng = latLngMap.get("lng");
 
@@ -225,14 +260,14 @@ public class OrderUserServiceImpl implements OrderUserService {
                     if (schoolLat != 0 && schoolLng != 0) {
                         schoolLatLngStr = schoolLat + "," + schoolLng;
                         stringRedisTemplate.opsForValue().set("school:latlng:" + schoolId, schoolLatLngStr);
-                        System.err.println("调用百度API获取校区经纬度成功：" + schoolLat + "," + schoolLng + "（已缓存）");
+                        System.err.println("调用高德API获取校区经纬度成功：" + schoolLat + "," + schoolLng + "（已缓存）");
                     } else {
-                        System.err.println("百度API返回校区经纬度为空，跳过距离校验");
+                        System.err.println("高德API返回校区经纬度为空，跳过距离校验");
                         isDistanceCheckSuccess = false;
                     }
                 } catch (Exception e) {
                     // 仅当API调用失败（额度耗尽/网络错）时，才判定为跳过
-                    System.err.println("调用百度API失败（可能额度耗尽/网络错误）：" + e.getMessage() + "，跳过距离校验");
+                    System.err.println("调用高德API失败（可能额度耗尽/网络错误）：" + e.getMessage() + "，跳过距离校验");
                     isDistanceCheckSuccess = false;
                 }
             }
@@ -250,19 +285,19 @@ public class OrderUserServiceImpl implements OrderUserService {
                     pickLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取取件地址经纬度：" + pickLat + "," + pickLng);
                 } else {
-                    System.err.println("取件地址经纬度无缓存，尝试调用百度API获取...");
+                    System.err.println("取件地址经纬度无缓存，尝试调用高德API获取...");
                     try {
                         Map<String, Double> latLngMap = getAddressLatLngFromCache(pickAddress); // 复用原有缓存方法
                         pickLat = latLngMap.get("lat");
                         pickLng = latLngMap.get("lng");
                         if (pickLat == 0 || pickLng == 0) {
-                            System.err.println("百度API返回取件地址经纬度为空，跳过距离校验");
+                            System.err.println("高德API返回取件地址经纬度为空，跳过距离校验");
                             isDistanceCheckSuccess = false;
                         } else {
-                            System.err.println("调用百度API获取取件地址经纬度成功：" + pickLat + "," + pickLng + "（已缓存7天）");
+                            System.err.println("调用高德API获取取件地址经纬度成功：" + pickLat + "," + pickLng + "（已缓存7天）");
                         }
                     } catch (Exception e) {
-                        System.err.println("调用百度API失败：" + e.getMessage() + "，跳过取件地址距离校验");
+                        System.err.println("调用高德API失败：" + e.getMessage() + "，跳过取件地址距离校验");
                         isDistanceCheckSuccess = false;
                     }
                 }
@@ -278,24 +313,24 @@ public class OrderUserServiceImpl implements OrderUserService {
                     receiveLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取收件地址经纬度：" + receiveLat + "," + receiveLng);
                 } else {
-                    System.err.println("收件地址经纬度无缓存，尝试调用百度API获取...");
+                    System.err.println("收件地址经纬度无缓存，尝试调用高德API获取...");
                     try {
                         Map<String, Double> latLngMap = getAddressLatLngFromCache(receiveAddress); // 复用原有缓存方法
                         receiveLat = latLngMap.get("lat");
                         receiveLng = latLngMap.get("lng");
                         if (receiveLat == 0 || receiveLng == 0) {
-                            System.err.println("百度API返回收件地址经纬度为空，跳过距离校验");
+                            System.err.println("高德API返回收件地址经纬度为空，跳过距离校验");
                             isDistanceCheckSuccess = false;
                         } else {
-                            System.err.println("调用百度API获取收件地址经纬度成功：" + receiveLat + "," + receiveLng + "（已缓存7天）");
+                            System.err.println("调用高德API获取收件地址经纬度成功：" + receiveLat + "," + receiveLng + "（已缓存7天）");
                         }
                     } catch (Exception e) {
-                        System.err.println("调用百度API失败：" + e.getMessage() + "，跳过收件地址距离校验");
+                        System.err.println("调用高德API失败：" + e.getMessage() + "，跳过收件地址距离校验");
                         isDistanceCheckSuccess = false;
                     }
                 }
 
-                // 5.3 只有所有经纬度都有值，才计算距离（1000米阈值）
+                // 5.3 只有所有经纬度都有值，才计算距离（1500米阈值）
                 if (isDistanceCheckSuccess && pickLat != 0 && pickLng != 0 && receiveLat != 0 && receiveLng != 0) {
                     int pickDistance = calculateStraightDistance(schoolLat, schoolLng, pickLat, pickLng);
                     int receiveDistance = calculateStraightDistance(schoolLat, schoolLng, receiveLat, receiveLng);
@@ -311,11 +346,11 @@ public class OrderUserServiceImpl implements OrderUserService {
 
         } catch (Exception e) {
             // 任意异常（API额度耗尽/网络错误/解析失败），都跳过距离校验
-            System.err.println("百度API调用异常（大概率额度耗尽）：" + e.getMessage() + "，跳过距离校验，仅保留省市校验");
+            System.err.println("高德API调用异常（大概率额度耗尽）：" + e.getMessage() + "，跳过距离校验，仅保留省市校验");
         }
 
         // 所有校验通过（或距离校验降级）
-        System.err.println("校区校验通过：地址在" + schoolProvince + schoolCity + "范围内（百度API额度耗尽，跳过1500米距离校验）");
+        System.err.println("校区校验通过：地址在" + schoolProvince + schoolCity + "范围内（高德API额度耗尽，跳过1500米距离校验）");
         return Result.success();
     }
 
@@ -376,8 +411,8 @@ public class OrderUserServiceImpl implements OrderUserService {
         }
 
         try {
-            // 1. 调用百度地图工具类，获取骑行时间和距离
-            Map<String, String> baiduResult = distanceAndTime.generateOrderId(pickAddress, receiveAddress);
+            // 1. 调用高德地图工具类，获取骑行时间和距离（已适配高德）
+            Map<String, String> baiduResult = distanceAndTime.generateOrderId(pickAddress, receiveAddress); // 工具类已适配高德
             String totalDurationStr = baiduResult.get("totalDuration"); // 格式："XXX秒"
             String totalDistanceStr = baiduResult.get("totalDistance"); // 格式："XXX米"
 
@@ -399,7 +434,7 @@ public class OrderUserServiceImpl implements OrderUserService {
                 return resultMap;
             }
 
-            // 3. 处理距离（直接返回百度结果）
+            // 3. 处理距离（直接返回高德结果）
             resultMap.put("distance", totalDistanceStr);
 
             // 4. 处理时间范围（骑行时间+5分钟）
