@@ -45,6 +45,9 @@ public class CommentController {
         List<Comment> comments = commentService.getCommentsWithReplies(postId,userId,pageNum,pageSize);
         Integer total = this.commentService.getTotal(postId);
         result.put("total",total);
+        result.put("current",pageNum+1);
+        result.put("page",pageSize);
+
         System.out.println(comments);
         for (Comment comment : comments) {
             if (comment.getParentId()==0){
