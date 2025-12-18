@@ -29,4 +29,7 @@ public interface MenuService extends IService<Menu> {
     Menu insertMenu(MenuUpdateDTO menuUpdateDTO) throws IOException;
 
     Result deleteMenu(MenuDTO menuDTO);
+
+    List<String> getPermByRequestUrl(String requestUrl);
+
 }

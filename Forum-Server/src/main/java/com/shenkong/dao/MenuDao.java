@@ -25,7 +25,8 @@ public interface MenuDao extends BaseMapper<Menu> {
 //            "AND status = '正常' " +
 //            "AND delflag = '0'")
 //    String selectPermByAccessPath(@Param("url") String url);
-
+        List<String> seelctPermByRoutingAddress(@Param("cleanUrl") String cleanUrl,
+                                                @Param("urlPrefix")String urlPerfix);
 
 
 }

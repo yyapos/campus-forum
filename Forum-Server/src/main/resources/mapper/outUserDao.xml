@@ -111,4 +111,7 @@
     <select id="getAllSchool" resultType="com.shenkong.entity.School">
         select * from t_school;
     </select>
+    <select id="selectStatusById" resultType="java.lang.String">
+        select IFNULL(t_outuser.isBlack, '') from t_outuser where outUserId = #{outUserId}
+    </select>
 </mapper>

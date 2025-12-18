@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -264,6 +265,22 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         return Result.success(deleteMenu);
 
     }
+
+    @Override
+    public List<String> getPermByRequestUrl(String requestUrl) {
+        if(Objects.isNull(requestUrl)||requestUrl.isBlank()){
+            return List.of();
+        }
+        String cleanUrl = requestUrl.trim().split("\\?")[0];
+        String urlPrefix = cleanUrl.substring(0, cleanUrl.lastIndexOf("/") + 1);
+        List<String> permissions = menuDao.seelctPermByRoutingAddress(cleanUrl, urlPrefix);
+        return permissions.stream()
+                .filter(perm -> perm != null && !perm.trim().isBlank())
+                .map(String::trim)
+                .distinct() // 去重
+                .toList();
+    }
+
     /**
      * 递归方法：将Menu转为MenuVO，并查询所有子菜单（支持无限层级）
      */

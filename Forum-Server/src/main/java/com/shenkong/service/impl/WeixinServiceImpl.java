@@ -13,6 +13,7 @@ import com.shenkong.service.IWeixinService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
 import com.shenkong.util.WxAesDecryptUtil;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,7 +48,6 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
     private FileUploadUtil fileUploadUtil;
     @Autowired
     private OutUserDao outUserDao;
-
     @Override
     public String getSessionId(String code) {
       String url = String.format(WX_JSCODE2SESSION_URL,appid,secret,code);
@@ -116,7 +116,11 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
         JSONObject data  = new JSONObject();
         data.put("token",token);
         data.put("userInfo",existUser);
-        return Result.success(data);
+        Result result = new Result();
+        result.setCode(200);
+        result.setMsg("登录成功");
+        result.setData(data);
+        return result;
     }
 
     @Override

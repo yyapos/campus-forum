@@ -34,7 +34,7 @@ public class WithdrawalServiceImpl extends ServiceImpl<WithdrawalDao, Withdrawal
             int start = (pageIndex - 1) * pageSize;
             Long total = withdrawalDao.getListCount();
             List<WithdrawalVO> list = withdrawalDao.getList(start, pageSize);
-            PageResult<WithdrawalVO> voPageResult = PageResult.build(start, pageSize, total, list);
+            PageResult<WithdrawalVO> voPageResult = PageResult.build(pageIndex, pageSize, total, list);
             return Result.success(voPageResult);
         }catch (Exception e){
             log.error("查询提现记录失败"+e.getMessage());
@@ -85,7 +85,7 @@ public class WithdrawalServiceImpl extends ServiceImpl<WithdrawalDao, Withdrawal
             int start = (pageIndex - 1) * pageSize;
             Long total = withdrawalDao.getqueryListCount(name);
             List<WithdrawalVO> withdrawalVOS = withdrawalDao.queryList(start, pageSize, name);
-            PageResult<WithdrawalVO> voPageResult = PageResult.build(start, pageSize, total, withdrawalVOS);
+            PageResult<WithdrawalVO> voPageResult = PageResult.build(pageIndex, pageSize, total, withdrawalVOS);
             return Result.success(voPageResult);
         }catch (Exception e){
             log.error("根据姓名查询提现记录失败"+e.getMessage());

@@ -39,8 +39,10 @@ import java.util.Collections;
 public class SecurityConfig {
     @Autowired
     private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
+//    @Autowired
+//    private PermissionService permissionService;
     @Autowired
-    private PermissionService permissionService;
+    private DynamicAuthorizationManager dynamicAuthorizationManager;
     @Bean
     public PasswordEncoder passwordEncoder(){
         return NoOpPasswordEncoder.getInstance();
@@ -56,7 +58,7 @@ public class SecurityConfig {
                                 auth
                                         .requestMatchers("/user/login").permitAll()
                                         .requestMatchers("/images/partners/**").permitAll()
-                                        .anyRequest().permitAll()
+                                        .anyRequest().access(dynamicAuthorizationManager)
 
                 )
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))

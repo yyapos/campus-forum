@@ -40,4 +40,7 @@ public interface OutUserDao extends BaseMapper<Outuser> {
     Integer selectSchoolIdBySchoolName(@Param("schoolName")String schoolName);
     Boolean insertSchool(@Param("schoolName")String schoolName);
     List<School> getAllSchool();
+
+    //0---------------------------
+    String selectStatusById(@Param("outUserId") Integer outUserId);
 }

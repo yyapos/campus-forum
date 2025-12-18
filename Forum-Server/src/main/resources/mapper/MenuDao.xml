@@ -13,4 +13,9 @@
             #{roleId}
         </foreach>
     </select>
+    <select id="seelctPermByRoutingAddress" resultType="java.lang.String">
+        select t_menu.permissions from t_menu where delflag='0'
+        and menuType in ('目录','菜单')
+        and (routingAddress = #{cleanUrl} or routingAddress like concat(#{urlPrefix},'%'))
+    </select>
 </mapper>
