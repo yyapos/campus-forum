@@ -68,5 +68,7 @@ public class Comment {
     @TableField(exist = false)
     private Integer isLike;
 
+    private LocalDateTime commentTime;
+
 
 }
