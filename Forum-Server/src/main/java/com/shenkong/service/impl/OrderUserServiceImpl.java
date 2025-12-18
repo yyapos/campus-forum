@@ -315,7 +315,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         }
 
         // 所有校验通过（或距离校验降级）
-        System.err.println("校区校验通过：地址在" + schoolProvince + schoolCity + "范围内（百度API额度耗尽，跳过1000米距离校验）");
+        System.err.println("校区校验通过：地址在" + schoolProvince + schoolCity + "范围内（百度API额度耗尽，跳过1500米距离校验）");
         return Result.success();
     }
 
