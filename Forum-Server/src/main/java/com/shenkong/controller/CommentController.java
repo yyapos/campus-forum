@@ -33,14 +33,16 @@ public class CommentController {
 
 
     @GetMapping("/{postId}/detail")
-    public Map<String, Object> getPostDetailWithComments(@PathVariable Integer postId) {
+    public Map<String, Object> getPostDetailWithComments(@PathVariable Integer postId,@RequestParam Integer userId) {
         Map<String, Object> result = new HashMap<>();
-        Post post = postService.getById(postId);
-        String s = this.commentService.selectUserName(postId);
+        Post post = postService.getById(postId,userId);
+        String s = this.commentService.selectUserName(post.getUserId());
         post.setUserName(s);
-        List<Comment> comments = commentService.getCommentsWithReplies(postId);
+        List<Comment> comments = commentService.getCommentsWithReplies(postId,userId);
         result.put("post", post);
         result.put("comments", comments);
+
+
         return result;
     }
 
@@ -52,14 +54,24 @@ public class CommentController {
     }
 
     @RequestMapping("/likeComment")
-    public Integer likeComment(@RequestParam Integer id){
-        this.commentService.likeComment(id);
+    public Integer likeComment(@RequestParam Integer id,@RequestParam Integer userId){
+        this.commentService.likeComment(id,userId);
         return 1;
     }
 
     @RequestMapping("/unlikeComment")
-    public Integer unlikeComment(@RequestParam Integer id){
-        this.commentService.unlikeComment(id);
+    public Integer unlikeComment(@RequestParam Integer id,@RequestParam Integer userId){
+        this.commentService.unlikeComment(id,userId);
         return 1;
+    }
+
+    @RequestMapping("/listsMain")
+    public Result<Map<String,Object>> listsMain(@RequestParam Integer id,
+                                   @RequestParam Integer userId,
+                                   @RequestParam(defaultValue = "0") Integer  pageNum,
+                                   @RequestParam(defaultValue = "10") Integer pageSize
+                                   ){
+        Result<Map<String, Object>> mapResult = this.commentService.listsMain(id, userId, pageNum, pageSize);
+        return mapResult;
     }
 }

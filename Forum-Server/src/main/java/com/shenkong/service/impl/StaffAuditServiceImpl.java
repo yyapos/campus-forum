@@ -3,7 +3,6 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.shenkong.dao.StaffAuditDao;
 import com.shenkong.dto.StaffAuditDTO;
-import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
 import com.shenkong.service.StaffAuditService;
 import com.shenkong.util.Result;
@@ -46,19 +45,9 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         List<Integer> ids = staffAuditDTO.getIds();
         Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
         int insert = this.staffAuditDao.insert(staffAudit);
-        return Result.success(11);
+        return insert > 0 ? Result.success(insert) : Result.error("添加失败");
     }
-    /**
-     * 根据区域查询商户
-     *
-     * @param area 区域
-     * @return
-     */
-    @Override
-    public Result<List<Merchant>> selectMerchantByArea(String area) {
-        List<Merchant> integers = this.staffAuditDao.selectMerchantByArea(area);
-        return Result.success(integers);
-    }
+
     /**
      * 获取所有服务人员审核信息
      *
@@ -78,6 +67,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
 
         // 3. 为每个员工单独处理学校名称（核心修复：把列表定义在循环内）
         for (StaffAudit staffAudit : staffAudits) {
+
             // 每个员工新建独立的学校名称列表，避免数据叠加
             List<String> schoolNames = new ArrayList<>();
 
@@ -87,6 +77,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 staffAudit.setSchoolName(schoolNames);
                 continue;
             }
+            String outUserName = staffAuditDao.selectOutUserName(outUserId);
 
             // 查询当前用户的学校ID列表（防护空值）
             List<Integer> schoolIds = staffAuditDao.getIdByUserId(outUserId);
@@ -105,6 +96,8 @@ public class StaffAuditServiceImpl implements StaffAuditService {
 
             // 为当前员工设置独立的学校名称列表
             staffAudit.setSchoolName(schoolNames);
+            // 为当前员工设置用户名称
+            staffAudit.setOutUserName(outUserName);
         }
 
         // 4. 封装返回结果
@@ -114,6 +107,12 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         return Result.success(map);
     }
 
+    /**
+     * 更新服务人员审核信息
+     *
+     * @param staffAudit 服务人员审核信息
+     * @return
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<Integer> updateStaffAudit(StaffAudit staffAudit){
@@ -122,10 +121,8 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 .set(StringUtils.hasText(staffAudit.getDelflag()),StaffAudit::getDelflag,staffAudit.getDelflag())
                 .eq(StaffAudit::getStaffauditId,staffAudit.getStaffauditId());
         if (staffAudit.getStatus().equals("2")){
-//            String area = staffAudit.getArea();
-
             Integer outUserId = staffAudit.getOutUserId();
-//            this.staffAuditDao.updateOutUser(area, paymentAccount, merchantId, outUserId);
+            this.staffAuditDao.updateUserType(outUserId);
         }
         int update = this.staffAuditDao.update(staffAudit, lambdaUpdateWrapper);
         return update > 0 ? Result.success(update) : Result.error("更新失败");

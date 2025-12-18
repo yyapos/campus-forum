@@ -10,31 +10,29 @@ import java.util.Map;
 
 @Mapper
 public interface StaffAuditDao extends BaseMapper<StaffAudit> {
+    // 查询当前用户是否已经是服务人员
     @Select("select outUserTypeId from t_outuser where outUserId = #{outUserId}")
     Integer selectOutUser(Integer outUserId);
-
-    @Select("select merchantId from t_merchant where area = #{area}")
-    List<Merchant> selectMerchantByArea(String area);
-
+    // 查询所有服务人员审核信息
     @Select("select * from t_staffaudit where delflag = '0' limit #{pageNum},#{pageSize}")
     List<StaffAudit> selectAll(Integer pageNum, Integer pageSize);
-
+    // 查询总记录数
     @Select("select count(*) from t_staffaudit where delflag = '0'")
     Long  selectCount();
 
-    @Update("update t_outuser set area = #{area},paymentAccount = #{paymentAccount},merchantId=#{merchantId} where outUserId = #{outUserId}")
-    Integer updateOutUser(String  area, String paymentAccount, Integer merchantId, Integer outUserId);
-
-    @Select("select merchantName from t_merchant WHERE merchantId = #{merchantId}")
-    String getName(Integer merchantId);
-
-
-
+    // 添加服务人员学校
     Integer addStaffSchool(@Param("outUserId") Integer outUserId, @Param("ids") List<Integer> ids);
-
+    // 查询学校名称
     @Select("select schoolName from t_school where schoolId = #{staffauditId}")
     String selectSchoolName(Integer staffauditId);
-
+    // 查询学校名称
     @Select("select serviceSchoolId from t_outuser_serviceschool where outUserId = #{outUserId}")
     List<Integer> getIdByUserId(Integer outUserId);
+    // 查询外部用户姓名
+    @Select("select outUserName from t_outuser where outUserId = #{outUserId}")
+    String selectOutUserName(Integer outUserId);
+
+    // 通过服务人员审核后，更改用户表中该用户的用户类型
+    @Update("update t_outuser set outUserTypeId = '2' where outUserId = #{outUserId}")
+    Integer updateUserType(Integer outUserId);
 }

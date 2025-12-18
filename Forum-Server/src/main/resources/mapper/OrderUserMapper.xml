@@ -170,9 +170,9 @@
           AND o.delflag = '0' -- 仅查未删除订单
     </select>
     <!--支付订单 -->
-    <update id="updateOrderStatusTo2">
+    <update id="updateOrderStatusTo3">
         UPDATE t_order
-        SET orderStatus = '2'
+        SET orderStatus = '3'
         WHERE orderId = #{orderId}
           AND orderStatus = '1'
           AND delflag = '0'
@@ -273,5 +273,19 @@
         WHERE o.outUserId = #{outUserId}
         AND o.orderStatus = '4'  <!-- 仅查状态为4的订单 -->
         AND o.delflag = '0'
+    </select>
+    <!--根据orderId查询outUserId -->
+    <select id="selectOutUserIdByOrderId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT outUserId FROM t_order WHERE orderId = #{orderId}
+    </select>
+    <!--根据outUserId查询schoolId -->
+    <select id="selectSchoolIdByOutUserId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT schoolId FROM t_outuser WHERE outUserId = #{outUserId}
+    </select>
+    <!--根据schoolId查询校区信息 -->
+    <select id="selectSchoolInfoBySchoolId" parameterType="java.lang.Integer" resultType="java.util.Map">
+        SELECT schoolName, province, city, address
+        FROM t_school
+        WHERE schoolId = #{schoolId} AND delflag = '0'
     </select>
 </mapper>

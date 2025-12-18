@@ -24,7 +24,7 @@ public class OrderStaffVO {
     private String orderDetailsTypeDesc;// 订单类型描述（帮我送/帮我取）
     private String orderStatus;         // 订单状态
     private String orderStatusName;     // 订单状态名称（关联t_dictionary获取）
-    private String sendTime;            // 配送时间（orderStatus=2时返回：HH:mm-HH:mm）
+//    private String sendTime;            // 配送时间（orderStatus=2时返回：HH:mm-HH:mm）
 
     // 格式化订单时间（含时分秒）
     public void setOrderTimeStr() {
@@ -32,7 +32,7 @@ public class OrderStaffVO {
             this.orderTimeStr = null;
             return;
         }
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm:ss");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm");
         this.orderTimeStr = this.orderTime.format(formatter);
     }
 
@@ -47,13 +47,13 @@ public class OrderStaffVO {
         }
     }
 
-    // 生成sendTime（orderStatus=2时调用）
-    public void generateSendTime() {
-        if ("2".equals(this.orderStatus) && this.orderTime != null) {
-            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
-            String startTime = this.orderTime.format(timeFormatter);
-            String endTime = this.orderTime.plusMinutes(30).format(timeFormatter);
-            this.sendTime = startTime + "-" + endTime;
-        }
-    }
+//    // 生成sendTime（orderStatus=2时调用）
+//    public void generateSendTime() {
+//        if ("2".equals(this.orderStatus) && this.orderTime != null) {
+//            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+//            String startTime = this.orderTime.format(timeFormatter);
+//            String endTime = this.orderTime.plusMinutes(30).format(timeFormatter);
+//            this.sendTime = startTime + "-" + endTime;
+//        }
+//    }
 }

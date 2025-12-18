@@ -60,4 +60,15 @@ public class Comment {
 
     @TableField(exist = false)
     private String userName;
+
+
+    @TableField(exist = false)
+    private String avatar;
+
+    @TableField(exist = false)
+    private Integer isLike;
+
+    private LocalDateTime commentTime;
+
+
 }

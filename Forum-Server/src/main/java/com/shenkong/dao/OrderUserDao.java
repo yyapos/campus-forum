@@ -83,9 +83,9 @@ public interface OrderUserDao {
      */
     OrderDetailVO selectOrderDetailByOrderId(@Param("orderId") Integer orderId);
     /**
-     * 更新订单状态：1→2（支付订单）
+     * 更新订单状态：1→3（支付订单）
      */
-    int updateOrderStatusTo2(@Param("orderId") Integer orderId);
+    int updateOrderStatusTo3(@Param("orderId") Integer orderId);
 
     /**
      * 根据orderId查询订单详情
@@ -112,4 +112,19 @@ public interface OrderUserDao {
             IPage<OrderListByOutUserIdVO> page,
             @Param("outUserId") Integer outUserId
     );
+    //根据outUserId查询schoolId
+    Integer selectSchoolIdByOutUserId(@Param("outUserId") Integer outUserId);
+
+    //根据schoolId查询校区名称/范围
+    Map<String, String> selectSchoolInfoBySchoolId(@Param("schoolId") Integer schoolId);
+    /**
+     * 根据订单ID查询所属用户ID
+     */
+    Integer selectOutUserIdByOrderId(@Param("orderId") Integer orderId);
+    /**
+     * 查询所有有效校区（delflag=0）
+     */
+    @Select("SELECT schoolId, province, city, address FROM t_school WHERE delflag = '0'")
+    List<Map<String, Object>> selectAllValidSchool();
+
 }

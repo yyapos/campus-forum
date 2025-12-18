@@ -2,11 +2,9 @@ package com.shenkong.controller;
 
 import com.shenkong.service.ShopCarService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.ShopCarListResponseVO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigInteger;
 
@@ -29,5 +27,13 @@ public class ShopCarController {
             @RequestParam Integer merchantId
     ) {
         return shopCarService.ensureSubCartExists(outUserId, merchantId);
+    }
+
+    /**
+     * 接口 F: 查询购物车列表 (GET)
+     */
+    @GetMapping("/list")
+    public Result<ShopCarListResponseVO> getCartList(@RequestParam Integer outUserId) {
+        return shopCarService.getCartList(outUserId);
     }
 }

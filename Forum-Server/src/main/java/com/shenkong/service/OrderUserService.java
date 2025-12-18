@@ -6,11 +6,9 @@ import com.shenkong.dto.OrderUserDTO;
 import com.shenkong.util.Result;
 import com.shenkong.vo.OrderCreateVO;
 import com.shenkong.vo.OrderDetailVO;
-import com.shenkong.vo.OrderStaffPageVO;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import java.util.List;
 import java.util.Map;
 
 public interface OrderUserService {
@@ -55,7 +53,7 @@ public interface OrderUserService {
     /**
      * 支付订单
      */
-    Result<OrderDetailVO> updateStatusTo2AndQuery(@Param("orderId") Integer orderId);
+    Result<OrderDetailVO> updateStatusTo3AndQuery(@Param("orderId") Integer orderId);
     /**
      * 查询待支付的订单
      */

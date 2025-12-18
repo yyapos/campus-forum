@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -29,16 +30,19 @@ public class MerchantController {
      * @return 添加结果
      */
     @RequestMapping("/addReviewMerchant")
-    public Result<Integer> addReviewMerchant(@RequestBody MerchantDTO merchantDTO) {
-        String province = merchantDTO.getProvince().trim();
-        String city = merchantDTO.getCity().trim();
-        String district = merchantDTO.getDistrict().trim();
+    public Result<Integer> addReviewMerchant(
+            MerchantDTO merchantDTO,
+            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile // 接收文件
+    ) {
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
         String area = province + "|" + city + "|" + district;
 
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(merchantDTO, merchant);
         merchant.setArea(area);
-        return merchantService.addReviewMerchant(merchant);
+        return merchantService.addReviewMerchant(merchant,logoFile);
     }
 
     /**
@@ -127,16 +131,19 @@ public class MerchantController {
      * @return 添加结果
      */
     @RequestMapping("/addMerchant")
-    public Result<Integer> addMerchant(@RequestBody MerchantDTO merchantDTO) {
-        String province = merchantDTO.getProvince().trim();
-        String city = merchantDTO.getCity().trim();
-        String district = merchantDTO.getDistrict().trim();
+    public Result<Integer> addMerchant(
+            MerchantDTO merchantDTO,
+            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile
+    ) {
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
         String area = province + "|" + city + "|" + district;
 
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(merchantDTO, merchant);
         merchant.setArea(area);
-        return merchantService.addMerchant(merchant);
+        return merchantService.addMerchant(merchant, logoFile);
     }
 
     /**
@@ -187,16 +194,19 @@ public class MerchantController {
      * @return 修改结果
      */
     @RequestMapping("/updateMerchant")
-    public Result<Integer> updateMerchant(@RequestBody MerchantDTO merchantDTO) {
-        String province = merchantDTO.getProvince().trim();
-        String city = merchantDTO.getCity().trim();
-        String district = merchantDTO.getDistrict().trim();
+    public Result<Integer> updateMerchant(
+            MerchantDTO merchantDTO,
+            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile
+    ) {
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
         String area = province + "|" + city + "|" + district;
 
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(merchantDTO, merchant);
         merchant.setArea(area);
-        return merchantService.updateMerchant(merchant);
+        return merchantService.updateMerchant(merchant, logoFile);
     }
 
     /**

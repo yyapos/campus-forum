@@ -30,10 +30,14 @@ file:
     base-path: D:/images/campus/   # 本地存储路径
 
 
-    access-path: /images/partners/ # 前端访问的URL前缀
+    access-path: /images/partners/   # 前端访问的URL前缀
     default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
 
 wechat:
   appId: wxe19a2aa70a311b15
   appSecret: cc3f525a591d53cdd3c8003c9abdc2dd
+
+# 高德地图配置
+amap:
+  key: 72783bee317310be3422181c1400c740
 

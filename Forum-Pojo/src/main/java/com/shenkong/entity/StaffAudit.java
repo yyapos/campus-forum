@@ -22,20 +22,19 @@ public class StaffAudit {
     private Integer staffauditId;
     // 外部用户id
     private Integer outUserId;
-    // 外部用户姓名
-    private String outUserName;
-    // 联系方式
-    private String tel;
+    // 申请原因
+    private String applyreason;
 
-    // 审核状态（0否1是）
+    // 审核状态（1未审核，2审核通过，3审核不通过）
     private String status;
-
-
+    // 删除标志（0否1是）
     private String delflag;
 
 
     @TableField(exist = false)
     private List<String> schoolName;
+    @TableField(exist = false)
+    private String outUserName;
 
 
 }
