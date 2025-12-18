@@ -11,7 +11,7 @@
     <select id="selectFirstLevelCommentsByPostId" resultType="com.shenkong.entity.Comment">
         SELECT * FROM t_comment
         WHERE postId = #{postId} AND parentId = 0
-        ORDER BY commentId DESC
+        ORDER BY commentId DESC limit #{pageNum},#{pageSize}
     </select>
 
     <!-- 查询指定评论的回复 -->
