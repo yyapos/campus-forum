@@ -197,24 +197,49 @@ public class OrderUserServiceImpl implements OrderUserService {
         // ========== 5. 智能降级的API距离校验（适配额度耗尽，不写死经纬度） ==========
         boolean isDistanceCheckSuccess = true; // 标记距离校验是否成功
         try {
-            // 5.1 校区经纬度：优先读Redis缓存（额度耗尽前已缓存的仍可用，不写死）
+            // 5.1 校区经纬度：优先读Redis缓存，无缓存则尝试调用API（而非直接判定额度耗尽）
             String schoolLatLngStr = stringRedisTemplate.opsForValue().get("school:latlng:" + schoolId);
             double schoolLat = 0.0, schoolLng = 0.0;
 
-            // 缓存有值则直接用，无值则跳过（不调用API，避免消耗额度）
+            // 缓存有值则直接用
             if (schoolLatLngStr != null) {
                 String[] latLngArr = schoolLatLngStr.split(",");
                 schoolLat = Double.parseDouble(latLngArr[0]);
                 schoolLng = Double.parseDouble(latLngArr[1]);
                 System.err.println("从Redis缓存读取校区经纬度：" + schoolLat + "," + schoolLng);
             } else {
-                System.err.println("校区经纬度无缓存，且百度API额度耗尽，跳过距离校验");
-                isDistanceCheckSuccess = false; // 跳过距离校验
+                // 缓存无值 → 尝试调用API获取（额度未耗尽时能正常获取）
+                System.err.println("校区经纬度无缓存，尝试调用百度API获取...");
+                try {
+                    schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
+                    String fullSchoolAddress = schoolInfo.get("province") + schoolInfo.get("city") + schoolInfo.get("address");
+                    String url = "https://api.map.baidu.com/geocoding/v3/?address=" +
+                            URLEncoder.encode(fullSchoolAddress, StandardCharsets.UTF_8.name()) +
+                            "&output=json&ak=" + baiduMapKey;
+                    String response = HttpUtil.get(url);
+                    Map<String, Double> latLngMap = distanceAndTime.getLngAndLat(response);
+                    schoolLat = latLngMap.get("lat");
+                    schoolLng = latLngMap.get("lng");
+
+                    // API调用成功：缓存经纬度（永久）
+                    if (schoolLat != 0 && schoolLng != 0) {
+                        schoolLatLngStr = schoolLat + "," + schoolLng;
+                        stringRedisTemplate.opsForValue().set("school:latlng:" + schoolId, schoolLatLngStr);
+                        System.err.println("调用百度API获取校区经纬度成功：" + schoolLat + "," + schoolLng + "（已缓存）");
+                    } else {
+                        System.err.println("百度API返回校区经纬度为空，跳过距离校验");
+                        isDistanceCheckSuccess = false;
+                    }
+                } catch (Exception e) {
+                    // 仅当API调用失败（额度耗尽/网络错）时，才判定为跳过
+                    System.err.println("调用百度API失败（可能额度耗尽/网络错误）：" + e.getMessage() + "，跳过距离校验");
+                    isDistanceCheckSuccess = false;
+                }
             }
 
             // 5.2 只有缓存有校区经纬度，才继续校验（避免调用API消耗额度）
             if (schoolLat != 0 && schoolLng != 0) {
-                // 取件地址经纬度：优先读Redis缓存（7天有效期，避免重复调用API）
+                // 取件地址经纬度：优先读Redis缓存，无缓存则尝试调用API
                 String pickAddrMd5 = md5(pickAddress);
                 String pickLatLngStr = stringRedisTemplate.opsForValue().get("address:latlng:" + pickAddrMd5);
                 double pickLat = 0.0, pickLng = 0.0;
@@ -225,11 +250,24 @@ public class OrderUserServiceImpl implements OrderUserService {
                     pickLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取取件地址经纬度：" + pickLat + "," + pickLng);
                 } else {
-                    System.err.println("取件地址经纬度无缓存，且百度API额度耗尽，跳过距离校验");
-                    isDistanceCheckSuccess = false;
+                    System.err.println("取件地址经纬度无缓存，尝试调用百度API获取...");
+                    try {
+                        Map<String, Double> latLngMap = getAddressLatLngFromCache(pickAddress); // 复用原有缓存方法
+                        pickLat = latLngMap.get("lat");
+                        pickLng = latLngMap.get("lng");
+                        if (pickLat == 0 || pickLng == 0) {
+                            System.err.println("百度API返回取件地址经纬度为空，跳过距离校验");
+                            isDistanceCheckSuccess = false;
+                        } else {
+                            System.err.println("调用百度API获取取件地址经纬度成功：" + pickLat + "," + pickLng + "（已缓存7天）");
+                        }
+                    } catch (Exception e) {
+                        System.err.println("调用百度API失败：" + e.getMessage() + "，跳过取件地址距离校验");
+                        isDistanceCheckSuccess = false;
+                    }
                 }
 
-                // 收件地址经纬度：优先读Redis缓存
+                // 收件地址经纬度：优先读Redis缓存，无缓存则尝试调用API
                 String receiveAddrMd5 = md5(receiveAddress);
                 String receiveLatLngStr = stringRedisTemplate.opsForValue().get("address:latlng:" + receiveAddrMd5);
                 double receiveLat = 0.0, receiveLng = 0.0;
@@ -240,8 +278,21 @@ public class OrderUserServiceImpl implements OrderUserService {
                     receiveLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取收件地址经纬度：" + receiveLat + "," + receiveLng);
                 } else {
-                    System.err.println("收件地址经纬度无缓存，且百度API额度耗尽，跳过距离校验");
-                    isDistanceCheckSuccess = false;
+                    System.err.println("收件地址经纬度无缓存，尝试调用百度API获取...");
+                    try {
+                        Map<String, Double> latLngMap = getAddressLatLngFromCache(receiveAddress); // 复用原有缓存方法
+                        receiveLat = latLngMap.get("lat");
+                        receiveLng = latLngMap.get("lng");
+                        if (receiveLat == 0 || receiveLng == 0) {
+                            System.err.println("百度API返回收件地址经纬度为空，跳过距离校验");
+                            isDistanceCheckSuccess = false;
+                        } else {
+                            System.err.println("调用百度API获取收件地址经纬度成功：" + receiveLat + "," + receiveLng + "（已缓存7天）");
+                        }
+                    } catch (Exception e) {
+                        System.err.println("调用百度API失败：" + e.getMessage() + "，跳过收件地址距离校验");
+                        isDistanceCheckSuccess = false;
+                    }
                 }
 
                 // 5.3 只有所有经纬度都有值，才计算距离（1000米阈值）
@@ -250,8 +301,8 @@ public class OrderUserServiceImpl implements OrderUserService {
                     int receiveDistance = calculateStraightDistance(schoolLat, schoolLng, receiveLat, receiveLng);
                     System.err.println("取件地址距校区：" + pickDistance + "米，收件地址距校区：" + receiveDistance + "米");
 
-                    if (pickDistance > 1000 || receiveDistance > 1000) {
-                        String msg = String.format("仅支持校区周边1000米内下单！取件地址距校区%s米，收件地址距校区%s米", pickDistance, receiveDistance);
+                    if (pickDistance > 1500 || receiveDistance > 1500) {
+                        String msg = String.format("仅支持校区周边1500米内下单！取件地址距校区%s米，收件地址距校区%s米", pickDistance, receiveDistance);
                         System.err.println("校区校验失败：" + msg);
                         return Result.error(msg);
                     }
