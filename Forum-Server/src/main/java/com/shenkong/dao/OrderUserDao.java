@@ -83,7 +83,7 @@ public interface OrderUserDao {
      */
     OrderDetailVO selectOrderDetailByOrderId(@Param("orderId") Integer orderId);
     /**
-     * 更新订单状态：1→2（支付订单）
+     * 更新订单状态：1→3（支付订单）
      */
     int updateOrderStatusTo3(@Param("orderId") Integer orderId);
 
