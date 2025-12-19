@@ -26,7 +26,7 @@ public class CommentServiceImpl implements CommentService {
     public List<Comment> getCommentsWithReplies(Integer postId, Integer userId,Integer pageNum,Integer pageSize) {
 
         if (pageNum>0){
-            pageNum = (pageNum-1) * 3;
+            pageNum = (pageNum-1) * pageSize;
         }
         if (postId == null || postId <= 0 || userId == null || userId <= 0) {
             return Collections.emptyList();
