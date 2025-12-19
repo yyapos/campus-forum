@@ -24,6 +24,10 @@ public class CommentServiceImpl implements CommentService {
     private CommentDao commentDao;
     @Override
     public List<Comment> getCommentsWithReplies(Integer postId, Integer userId,Integer pageNum,Integer pageSize) {
+
+        if (pageNum>0){
+            pageNum = (pageNum-1) * 3;
+        }
         if (postId == null || postId <= 0 || userId == null || userId <= 0) {
             return Collections.emptyList();
         }
