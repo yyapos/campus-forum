@@ -75,7 +75,6 @@ public class RoleServiceImpl implements RoleService {
             List<Integer> menuIds = roleMenuMap.getOrDefault(role.getRoleId(), List.of());
             role.setMenuIds(menuIds);
         }
-
         rolePage.setRecords(roleList);
 
         return Result.success(rolePage);

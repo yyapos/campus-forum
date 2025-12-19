@@ -127,7 +127,12 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
     public Result updatePersonal(WxDTO wxDTO, MultipartFile avatar) {
         Integer  outUserId = wxDTO.getOutUserId();
         if(outUserId==null){
-            throw new RuntimeException("用户id为空");
+            log.error("用户id为空，用户id传参错误");
+            return Result.error("用户id为空");
+        }
+        Outuser origin = getById(outUserId);
+        if("1".equals(origin.getIsBlack())){
+            return Result.error("用户已被拉黑");
         }
         Outuser outuser = new Outuser();
         outuser.setOutUserId(outUserId);

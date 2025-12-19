@@ -16,5 +16,5 @@ public class WxDTO {
     private String sex;
     private String schoolName;
     private String outUserTypeName;
-    private MultipartFile avatar;
+
 }

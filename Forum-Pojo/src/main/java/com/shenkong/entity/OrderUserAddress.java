@@ -18,7 +18,6 @@ public class OrderUserAddress {
      * 用户Id
      */
     private Integer outUserId;
-
     /**
      * 联系人姓名
      */
