@@ -60,6 +60,6 @@ public interface CommentDao extends BaseMapper<Comment> {
     @Select("select userId from t_comment where commentId = #{parentId}")
     Integer selectCommentId(Integer parentId);
 
-    @Select("select count(*) from t_comment where parentId = 0")
+    @Select("select count(*) from t_comment where parentId = 0 and postId = #{postId}")
     Integer getTotal1(Integer postId);
 }
