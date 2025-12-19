@@ -47,7 +47,6 @@ public class PostServiceimpl implements PostService {
         List<Post> postList = postPage.getRecords();
 
         if (CollectionUtils.isNotEmpty(postList)) {
-            // 1. 收集所有用户ID，批量查询用户信息（避免逐个查询）
             Set<Integer> userIds = postList.stream()
                     .map(Post::getUserId)
                     .filter(Objects::nonNull)

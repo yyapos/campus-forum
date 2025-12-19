@@ -17,7 +17,7 @@ import java.util.List;
  */
 @Mapper
 public interface CommentDao extends BaseMapper<Comment> {
-    List<Comment> selectFirstLevelCommentsByPostId(@Param("postId") Integer postId);
+    List<Comment> selectFirstLevelCommentsByPostId(@Param("postId") Integer postId,Integer pageNum,Integer pageSize);
 
     @Select("select outUserName from t_outuser where outUserId = #{id}")
     String selectUserName( Integer id);
@@ -53,4 +53,13 @@ public interface CommentDao extends BaseMapper<Comment> {
     Integer getTotal();
 
     List<Comment> getList(Integer id, Integer userId, Integer pageNum, Integer pageSize);
+
+    @Select("select outUserName from t_outuser where outUserId = #{parentId}")
+    String selectCommentName(Integer parentId);
+
+    @Select("select userId from t_comment where commentId = #{parentId}")
+    Integer selectCommentId(Integer parentId);
+
+    @Select("select count(*) from t_comment where parentId = 0 and postId = #{postId}")
+    Integer getTotal1(Integer postId);
 }

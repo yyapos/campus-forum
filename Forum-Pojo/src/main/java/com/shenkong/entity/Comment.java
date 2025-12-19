@@ -70,5 +70,8 @@ public class Comment {
 
     private LocalDateTime commentTime;
 
+    @TableField(exist = false)
+    private String tocommentName;
+
 
 }
