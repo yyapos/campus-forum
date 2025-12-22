@@ -84,17 +84,22 @@
     </insert>
 
     <select id="selectOrderAddress" resultType="com.shenkong.entity.OrderUserAddress">
-        SELECT contactName, contactAddress, doorNumber
+        SELECT contactName, contactAddress, doorNumber, outUserAddressId
         FROM t_outuser_address
-        WHERE outUserId = #{outUserId} AND delflag = '0'
-        <choose>
-            <when test="addressId != null">
-                AND outUserAddressId = #{addressId}
-            </when>
-            <otherwise>
-                AND defaultFlag = '1'
-            </otherwise>
-        </choose>
+        <where>
+            <if test="outUserId != null">
+                AND outUserId = #{outUserId}
+            </if>
+            AND delflag = '0'
+            <choose>
+                <when test="addressId != null">
+                    AND outUserAddressId = #{addressId}
+                </when>
+                <otherwise>
+                    AND defaultFlag = '1'
+                </otherwise>
+            </choose>
+        </where>
         LIMIT 1
     </select>
 

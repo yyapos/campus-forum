@@ -37,7 +37,7 @@ public interface ShopCarAndGoodsService {
     Result<Map<String, Object>> initOrder(Integer outUserId, Integer merchantId);
 
     // 2. 计费预览（仅供前端切换地址时回显金额，不改数据库）
-    Result<BigDecimal> previewDeliveryFee(Integer merchantId, Integer addressId);
+    Result<BigDecimal> previewDeliveryFee(Integer outUserId,Integer merchantId, Integer addressId);
 
     // 3. 确认提交（最终同步地址和金额到数据库，改变订单状态）
     Result<String> updateOrderInfo(Integer outUserId, Integer orderId, Integer addressId, String remark);

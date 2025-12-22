@@ -243,4 +243,70 @@
           AND o.delflag = '0'
           AND o.serviceStaffName IS NULL
     </select>
+
+
+
+
+    <select id="selectWaitingOrdersBySchoolId" resultType="com.shenkong.dto.ServiceOrderDTO">
+        SELECT
+            o.orderId,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.serviceProfit,
+            o.serviceName,
+
+            -- 详情表字段
+            od.pickName,
+            od.pickAddress,
+            od.pickTel,
+            od.receiveName,
+            od.receiveAddress,
+            od.receiveTel,
+            od.orderDetailsType,
+            od.weight,
+            od.dlength,
+            od.width,
+            od.height
+
+        FROM t_order o
+                 -- 关联详情表 (注意外键拼写是 oredrId)
+                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+            -- 关联用户表 (用于确定订单所属校区)
+                 LEFT JOIN t_outuser u ON o.outUserId = u.outUserId
+
+        WHERE o.delflag = '0'
+          AND o.orderStatus = '3'          -- 状态必须是待接单
+          AND o.serviceStaffId IS NULL     -- 必须没人接
+          AND o.merchantId IS NULL         -- 必须不是商家订单
+          AND u.schoolId = #{schoolId}     -- 核心过滤：下单人必须属于当前校区
+
+        ORDER BY o.orderTime DESC
+    </select>
+
+    <update id="acceptOrder">
+        UPDATE t_order o
+            INNER JOIN t_outuser u ON u.outUserId = #{staffId}
+            SET
+                o.orderStatus = '2',
+                o.serviceStaffId = u.outUserId,
+                o.serviceStaffName = u.outUserName
+        WHERE
+            o.orderId = #{orderId}
+          AND o.orderStatus = '3'
+          AND o.serviceStaffId IS NULL
+          AND o.delflag = '0'
+          AND u.outUserTypeId = 2
+    </update>
+
+    <update id="completeOrderAndSettlement">
+        UPDATE t_order o
+            INNER JOIN t_outuser u ON o.serviceStaffId = u.outUserId
+            SET
+                o.orderStatus = '4',
+                u.totalMoney = u.totalMoney + o.serviceProfit
+        WHERE
+            o.orderId = #{orderId}
+          AND o.serviceStaffId = #{staffId}
+          AND o.orderStatus = '2'
+          AND o.delflag = '0'
+    </update>
 </mapper>
