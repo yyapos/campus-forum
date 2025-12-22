@@ -206,4 +206,60 @@ public class ShopCarServiceImpl implements ShopCarService {
 
         return Result.success(response);
     }
+
+    /**
+     * 获取指定商家的购物车信息
+     */
+    @Override
+    public Result<ShopCarListResponseVO> getMerchantCart(Integer outUserId, Integer merchantId) {
+        if (outUserId == null || merchantId == null) {
+            return Result.error("参数不能为空");
+        }
+
+        ShopCarListResponseVO response = new ShopCarListResponseVO();
+        response.setTotalAmount(BigDecimal.ZERO);
+        response.setMerchantCarts(new ArrayList<>());
+
+        // 1. 获取主购物车 ID
+        Long mainCartId = shopCarDao.selectMainCartId(outUserId);
+        if (mainCartId == null) {
+            return Result.success(response);
+        }
+
+        // 2. 获取子购物车 ID (校验是否存在)
+        Long subCartId = shopCarDao.selectSubCartId(mainCartId, merchantId);
+        if (subCartId == null) {
+            return Result.success(response);
+        }
+
+        // 3. 获取商家维度的购物车信息 (复用现有查询，并在内存中过滤出当前商家)
+        // 这样可以拿到商家名称、起送价、是否达标等信息
+        List<ShopCarVO> allSubCarts = shopCarDao.selectSubCartsByMainId(mainCartId);
+        ShopCarVO targetMerchantCart = null;
+
+        if (allSubCarts != null) {
+            for (ShopCarVO cart : allSubCarts) {
+                if (cart.getMerchantId().equals(merchantId)) {
+                    targetMerchantCart = cart;
+                    break;
+                }
+            }
+        }
+
+        if (targetMerchantCart != null) {
+            // 4. 填充商品明细
+            List<ShopCarItemVO> items = shopCarAndGoodsDao.selectDetailedItemsByCartId(subCartId);
+            targetMerchantCart.setItems(items != null ? items : new ArrayList<>());
+
+            // 5. 组装返回结果
+            // 在单商家结算场景下，外层的 TotalAmount 等于该商家的 GoodsTotal
+            response.setTotalAmount(targetMerchantCart.getGoodsTotal());
+
+            List<ShopCarVO> singleList = new ArrayList<>();
+            singleList.add(targetMerchantCart);
+            response.setMerchantCarts(singleList);
+        }
+
+        return Result.success(response);
+    }
 }

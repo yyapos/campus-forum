@@ -45,4 +45,8 @@ public interface ShopCarDao extends BaseMapper<ShopCar> {
      */
     Long selectSubCartIdByUniqueKey(@Param("outUserId") Integer outUserId, @Param("merchantId") Integer merchantId);
 
+    /**
+     * 根据商家ID查询商家详细地址
+     */
+    String selectMerchantAddressById(@Param("merchantId") Integer merchantId);
 }

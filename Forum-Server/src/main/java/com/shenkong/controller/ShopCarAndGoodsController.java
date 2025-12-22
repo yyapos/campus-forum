@@ -8,7 +8,9 @@ import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/shopCarAndGoods")
@@ -64,5 +66,42 @@ public class ShopCarAndGoodsController {
         return shopCarAndGoodsService.clearMerchantCart(outUserId, merchantId);
     }
 
+
+    /**
+     * 第一阶段：点击“去结算”
+     * 功能：创建待支付订单，并返回订单ID及基于默认地址计算的【初始运费】。
+     */
+    @PostMapping("/initOrder")
+    public Result<Map<String, Object>> initOrder(@RequestParam Integer outUserId, @RequestParam Integer merchantId) {
+        // 返回包含 orderId 和 initialDeliveryFee 的 Map
+        return shopCarAndGoodsService.initOrder(outUserId, merchantId);
+    }
+
+    /**
+     * 第二阶段：运费计费预览
+     * 功能：当用户在结算页【切换收货地址】时调用。仅重算运费并返回，不操作数据库。
+     * 配合前端实现：实付金额 = 商品总价 (前端已知) + 此接口返回的新运费。
+     */
+    @GetMapping("/previewDeliveryFee")
+    public Result<BigDecimal> previewDeliveryFee(
+            @RequestParam Integer merchantId,
+            @RequestParam Integer addressId
+    ) {
+        return shopCarAndGoodsService.previewDeliveryFee(merchantId, addressId);
+    }
+
+    /**
+     * 第三阶段：确认提交订单
+     * 功能：用户核对金额无误后点击“提交”，持久化最终地址和金额，更改订单状态为 2 (待配送)。
+     */
+    @PostMapping("/updateOrderInfo")
+    public Result<String> updateOrderInfo(
+            @RequestParam Integer outUserId,
+            @RequestParam Integer orderId,
+            @RequestParam Integer addressId,
+            @RequestParam(required = false) String remark
+    ) {
+        return shopCarAndGoodsService.updateOrderInfo(outUserId, orderId, addressId, remark);
+    }
 
 }
