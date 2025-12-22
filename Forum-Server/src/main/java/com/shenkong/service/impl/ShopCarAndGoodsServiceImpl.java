@@ -309,9 +309,9 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     // --- 第二阶段：计费预览 (仅回显，不改库) ---
 
     @Override
-    public Result<BigDecimal> previewDeliveryFee(Integer merchantId, Integer addressId) {
+    public Result<BigDecimal> previewDeliveryFee(Integer outUserId,Integer merchantId, Integer addressId) {
         String merchantAddr = shopCarDao.selectMerchantAddressById(merchantId);
-        OrderUserAddress userAddrObj = shopCarAndGoodsDao.selectOrderAddress(null, addressId);
+        OrderUserAddress userAddrObj = shopCarAndGoodsDao.selectOrderAddress(outUserId, addressId);
         if (userAddrObj == null) return Result.error("地址不存在");
 
         String userFullAddr = userAddrObj.getContactAddress() + (userAddrObj.getDoorNumber() != null ? userAddrObj.getDoorNumber() : "");
@@ -343,7 +343,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         BigDecimal finalAmount = goodsTotal.add(finalDeliveryFee);
 
         int rows = shopCarAndGoodsDao.updateOrderFinalInfo(
-                orderId, fullAddress, finalAddress.getContactName(), remark, "2", finalAmount
+                orderId, fullAddress, finalAddress.getContactName(), remark, "3", finalAmount
         );
 
         return rows > 0 ? Result.success("订单提交成功") : Result.error("更新失败");

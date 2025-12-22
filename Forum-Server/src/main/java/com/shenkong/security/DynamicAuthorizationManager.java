@@ -45,6 +45,7 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
         String requestUrl = request.getRequestURI();
         List<String> requiredPerms = menuService.getPermByRequestUrl(requestUrl);
 
+
         // 5. 数据库未配置权限的接口：直接放行（无需权限控制）
         if (requiredPerms.isEmpty()) {
             return new AuthorizationDecision(true);

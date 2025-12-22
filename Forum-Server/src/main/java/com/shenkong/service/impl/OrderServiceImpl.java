@@ -5,12 +5,15 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.OrderDao;
 import com.shenkong.dto.OrderStatusDTO;
+import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -169,6 +172,103 @@ public class OrderServiceImpl implements OrderService {
             return Result.success(order);
         } else {
             return Result.error("未查询到orderId=" + orderId + "的有效商家订单（订单可能已删除、不存在或关联商家/用户角色不合理）");
+        }
+    }
+
+
+
+
+
+    /**
+     * 获取所有待服务订单
+     * @param currentSchoolId 当前服务人员选中的校区ID
+     * @return
+     */
+    @Override
+    public Result<List<ServiceOrderDTO>> getWaitingServiceOrders(Integer currentSchoolId) {
+        // 1. 参数校验
+        if (currentSchoolId == null) {
+            return Result.error("校区ID不能为空");
+        }
+
+        // 2. 调用DAO查询原始数据 (不分页)
+        List<ServiceOrderDTO> dtoList = orderDao.selectWaitingOrdersBySchoolId(currentSchoolId);
+
+        // 3. 业务数据处理 (遍历列表进行格式化)
+        if (dtoList != null && !dtoList.isEmpty()) {
+            for (ServiceOrderDTO dto : dtoList) {
+                // 处理订单类型文本
+                if (dto.getOrderDetailsType() != null) {
+                    // 假设 0:帮我送, 1:帮我取 (根据您之前截图推断)
+                    // 如果逻辑相反，请在此处互换
+                    if (dto.getOrderDetailsType() == 0) {
+                        dto.setTypeText("帮我送");
+                    } else if (dto.getOrderDetailsType() == 1) {
+                        dto.setTypeText("帮我取");
+                    }
+                } else {
+                    dto.setTypeText("未知类型");
+                }
+
+                // 处理体积字符串拼接 (格式: 长cm*宽cm*高cm)
+                // 判空防止空指针
+                BigDecimal len = dto.getDlength() != null ? dto.getDlength() : BigDecimal.ZERO;
+                BigDecimal wid = dto.getWidth() != null ? dto.getWidth() : BigDecimal.ZERO;
+                BigDecimal hei = dto.getHeight() != null ? dto.getHeight() : BigDecimal.ZERO;
+
+                // 去除多余的0 (可选，如 10.00 -> 10)，这里直接拼接
+                String volStr = len + "cm*" + wid + "cm*" + hei + "cm";
+                dto.setVolumeString(volStr);
+            }
+        }
+
+        // 4. 返回结果
+        return Result.success(dtoList);
+    }
+    /**
+     * 接单
+     * @param orderId 订单ID
+     * @param staffId 服务人员ID
+     * @return
+     */
+    @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    public Result<String> acceptOrder(Integer orderId, Integer staffId) {
+        if (orderId == null || staffId == null) {
+            return Result.error("参数不完整");
+        }
+
+        // 执行 SQL 原子更新
+        int rows = orderDao.acceptOrder(orderId, staffId);
+
+        if (rows > 0) {
+            return Result.success("接单成功");
+        } else {
+            return Result.error("接单失败：订单可能已被接走或您的账号权限不足");
+        }
+    }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<String> finishOrder(Integer orderId, Integer staffId) {
+        // 1. 基础参数校验
+        if (orderId == null || staffId == null) {
+            return Result.error("确认送达失败：订单ID或人员ID缺失");
+        }
+
+        // 2. 执行核心业务 SQL
+        // 此处调用的是之前为您排版好的 completeOrderAndSettlement 方法
+        int rows = orderDao.completeOrderAndSettlement(orderId, staffId);
+
+        // 3. 结果判定
+        if (rows > 0) {
+            // 更新成功，说明该单确实属于该人员，且状态为 2
+            return Result.success("订单已送达，服务收益已自动转入您的余额");
+        } else {
+            // 更新失败的原因可能包括：
+            // - 订单状态已经不是 2 (可能已被其他管理员修改或已完成)
+            // - 操作人 staffId 与订单绑定的 serviceStaffId 不一致（越权操作）
+            // - 订单已被逻辑删除 (delflag = '1')
+            return Result.error("确认送达失败：订单状态异常或您无权操作此订单");
         }
     }
 }

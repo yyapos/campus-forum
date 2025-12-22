@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.OrderStatusDTO;
+import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.util.Result;
 
@@ -36,4 +37,32 @@ public interface OrderService {
                                                                 String merchantName, String orderStatusName);
     // 根据orderId查询商家订单详情
     Result<Order> getMerchantOrderById(Integer orderId);
+
+
+
+
+
+
+
+    /**
+     * 获取服务大厅待接单列表
+     * @param currentSchoolId 当前服务人员选中的校区ID
+     * @return 封装好的列表数据
+     */
+    Result<List<ServiceOrderDTO>> getWaitingServiceOrders(Integer currentSchoolId);
+    /**
+     * 执行接单业务
+     * @param orderId 订单ID
+     * @param staffId 服务人员的用户ID
+     * @return 统一结果封装
+     */
+    Result<String> acceptOrder(Integer orderId, Integer staffId);
+    /**
+     * 服务人员确认送达订单
+     * 逻辑：状态由 2(待收货) 变为 4(已完成)，并自动结算收益
+     * @param orderId 订单ID
+     * @param staffId 当前操作的服务人员ID
+     * @return 业务处理结果
+     */
+    Result<String> finishOrder(Integer orderId, Integer staffId);
 }
