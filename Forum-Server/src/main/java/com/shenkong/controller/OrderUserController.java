@@ -8,11 +8,17 @@ import com.shenkong.util.Result;
 import com.shenkong.vo.OrderCreateVO;
 import com.shenkong.vo.OrderDetailVO;
 import com.shenkong.vo.OrderStaffPageVO;
+import com.shenkong.vo.PayOrderResultVO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.Map;
 
 @RestController
@@ -97,19 +103,39 @@ public class OrderUserController {
         return orderUserService.getOrderDetailByOrderId(orderId);
     }
     /**
-     * 更新订单状态为2，并查询详情
-     * 请求体：{"orderId": 155}
+     * 获取支付参数（仅调Service，无业务逻辑）
+     * 请求体：{"orderId": 155, "outUserId": 1}
      */
-    @RequestMapping("/payOrder")
-    public Result<OrderDetailVO> updateStatusTo2AndQuery(@RequestBody Map<String, Object> paramMap) {
-        // 解析orderId参数
-        Integer orderId = null;
-        if (paramMap.get("orderId") != null) {
-            orderId = paramMap.get("orderId") instanceof Integer
-                    ? (Integer) paramMap.get("orderId")
-                    : Integer.parseInt(paramMap.get("orderId").toString());
+    @RequestMapping("/getPayParams")
+    public Result<Map<String, String>> getPayParams(@RequestBody Map<String, Object> paramMap) {
+        // 仅调用Service，所有逻辑下沉，完全符合Result类规范
+        return orderUserService.getPayParams(paramMap);
+    }
+
+    /**
+     * 微信支付回调（仅调Service，无业务逻辑）
+     * 注意：回调接口返回的是字符串（微信要求的格式），不是Result
+     */
+    @PostMapping("/wechatPayNotify")
+    public String wechatPayNotify(HttpServletRequest request) {
+        // 新增：校验是否是微信的真实回调请求（通过请求头）
+        String wechatPaySignature = request.getHeader("Wechatpay-Signature");
+        if (wechatPaySignature == null || wechatPaySignature.trim().isEmpty()) {
+            // 非微信请求，返回SUCCESS，避免日志干扰
+            return "{\"code\":\"SUCCESS\",\"message\":\"非微信回调，忽略\"}";
         }
-        return orderUserService.updateStatusTo3AndQuery(orderId);
+
+        // 以下是原有逻辑，仅处理微信的真实请求
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(request.getInputStream(), "UTF-8"))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+        } catch (IOException e) {
+            return "{\"code\":\"FAIL\",\"message\":\"读取回调数据失败\"}";
+        }
+        return orderUserService.handleWechatPayNotify(sb.toString());
     }
     /**
      * 查询待付款的订单
@@ -131,5 +157,16 @@ public class OrderUserController {
     @RequestMapping("/getOrderSuccess")
     public Result<Map<String, Object>> getOrderListByOutUserIdAndStatus4(@RequestBody Map<String, Object> paramMap) {
         return orderUserService.getOrderListByOutUserIdAndStatus4(paramMap);
+    }
+    /**
+     * 手动更新订单状态（待付款→待派送）
+     */
+    @PostMapping("/payOrder")
+    public Result<OrderDetailVO> updateOrderStatusToPaid(@RequestBody Map<String, Object> paramMap) {
+        // 解析参数
+        Integer outUserId = (Integer) paramMap.get("outUserId");
+        Integer orderId = (Integer) paramMap.get("orderId");
+        // 调用service方法
+        return orderUserService.updateOrderStatusToPaid(outUserId, orderId);
     }
 }

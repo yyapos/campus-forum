@@ -24,7 +24,8 @@ public class PayServiceImpl implements PayService {
     private String serialNo;
     @Value("${wechat.key}")
     private String key;
-
+    @Value("${wechat.privateKeyPath}")
+    private String privateKeyPath;
 
 
 
@@ -38,7 +39,7 @@ public class PayServiceImpl implements PayService {
         try{
             Config config = new RSAAutoCertificateConfig.Builder()
                     .merchantId(mchid)
-                    .privateKeyFromPath("D:\\202507\\10.SpringBoot\\Spring-weChatGrantLogin\\src\\main\\resources\\apiclient_key.pem")
+                    .privateKeyFromPath(privateKeyPath)
                     .merchantSerialNumber(serialNo)
                     .apiV3Key(key)
                     .build();

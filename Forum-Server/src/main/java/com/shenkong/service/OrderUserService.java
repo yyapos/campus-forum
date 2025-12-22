@@ -6,6 +6,7 @@ import com.shenkong.dto.OrderUserDTO;
 import com.shenkong.util.Result;
 import com.shenkong.vo.OrderCreateVO;
 import com.shenkong.vo.OrderDetailVO;
+import com.shenkong.vo.PayOrderResultVO;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -53,7 +54,11 @@ public interface OrderUserService {
     /**
      * 支付订单
      */
-    Result<OrderDetailVO> updateStatusTo3AndQuery(@Param("orderId") Integer orderId);
+    // 获取支付参数（返回Result<PayOrderResultVO>，完全匹配Result类）
+    Result<Map<String, String>> getPayParams(Map<String, Object> paramMap);
+
+    // 微信回调（返回字符串，微信要求的响应格式）
+    String handleWechatPayNotify(String notifyData);
     /**
      * 查询待支付的订单
      */
@@ -66,4 +71,6 @@ public interface OrderUserService {
      * 查询已完成的订单
      */
     Result<Map<String, Object>> getOrderListByOutUserIdAndStatus4(Map<String, Object> paramMap);
+    //手动更新订单状态（待付款→待派送）
+    Result<OrderDetailVO> updateOrderStatusToPaid(Integer outUserId, Integer orderId);
 }

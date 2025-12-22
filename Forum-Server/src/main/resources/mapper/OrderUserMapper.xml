@@ -248,7 +248,7 @@
         ON o.orderStatus = td.dkey
         AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
         WHERE o.outUserId = #{outUserId}
-        AND o.orderStatus = '2'  <!-- 仅查状态为2的订单 -->
+        AND o.orderStatus IN ('2','3')  <!-- 仅查状态为2的订单 -->
         AND o.delflag = '0'
     </select>
     <!--查询已完成的订单列表 -->
@@ -288,4 +288,47 @@
         FROM t_school
         WHERE schoolId = #{schoolId} AND delflag = '0'
     </select>
+    <!-- 根据outUserId和orderId查询订单 -->
+    <select id="selectOrderByOutUserIdAndOrderId" resultType="com.shenkong.vo.OrderDetailVO">
+        SELECT
+            -- t_order表字段（驼峰，直接映射）
+            o.orderId,
+            o.orderNum,
+            o.orderTime,
+            o.paymentAmount,
+            o.address AS orderAddress, -- 区分t_order的address和详情表地址
+            o.orderStatus,
+            o.serviceStaffName,
+            o.outUserName,
+            o.serviceName,
+            -- t_order_details表字段（关联后查询）
+            od.pickName,
+            od.pickAddress,
+            od.pickTel,
+            od.receiveName,
+            od.receiveAddress,
+            od.receiveTel,
+            od.serviceStaffTel,
+            od.payWay,
+            -- 补充状态名称（根据orderStatus映射，或从字典表查，这里临时硬编码示例）
+            CASE o.orderStatus
+                WHEN '1' THEN '待付款'
+                WHEN '3' THEN '待派送'
+                WHEN '4' THEN '已完成'
+                ELSE '其他'
+                END AS orderStatusName
+        FROM t_order o
+                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId -- 注意建表笔误oredrId
+        WHERE o.outUserId = #{outUserId} AND o.orderId = #{orderId}
+          AND o.delflag = '0' -- 过滤已删除订单
+    </select>
+
+    <!-- 更新订单状态 -->
+    <update id="updateOrderStatus">
+        UPDATE t_order
+        SET
+            orderStatus = #{orderStatus} -- 仅更新订单状态（表中唯一存在的状态字段）
+        WHERE orderId = #{orderId}       -- 修正：orderId（驼峰）而非order_id
+          AND delflag = '0'                -- 过滤已删除订单
+    </update>
 </mapper>

@@ -126,5 +126,15 @@ public interface OrderUserDao {
      */
     @Select("SELECT schoolId, province, city, address FROM t_school WHERE delflag = '0'")
     List<Map<String, Object>> selectAllValidSchool();
+    // ========== 新增：根据「用户ID+待支付状态+金额」匹配订单ID（数据库零改动） ==========
+    @Select("SELECT orderId FROM t_order WHERE outUserId = #{outUserId} AND orderStatus = '1' AND paymentAmount = #{amount} AND delflag = '0' LIMIT 1")
+    Integer selectOrderIdByUserIdAndStatusAndAmount(
+            @Param("outUserId") Integer outUserId,
+            @Param("amount") BigDecimal amount
+    );
+    //根据outUserId和orderId查询订单（校验归属）
+    OrderDetailVO selectOrderByOutUserIdAndOrderId(Integer outUserId, Integer orderId);
 
+    //更新订单状态
+    int updateOrderStatus(Integer orderId, String orderStatus, String orderStatusName);
 }
