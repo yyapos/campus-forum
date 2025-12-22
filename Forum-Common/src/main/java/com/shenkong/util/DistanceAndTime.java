@@ -28,6 +28,7 @@ public class DistanceAndTime {
         // 1. 高德地理编码API：解析起点/终点地址为经纬度
         String url1 = "https://restapi.amap.com/v3/geocode/geo?address="+StartLocation+"&output=JSON&key="+key;
         String url2 =  "https://restapi.amap.com/v3/geocode/geo?address="+EndLocation+"&output=JSON&key="+key;
+        System.out.println(key);
         String response = HttpUtil.get(url1);
         String response2 = HttpUtil.get(url2);
 
@@ -40,7 +41,7 @@ public class DistanceAndTime {
         String Endpoint = lngAndLat2.get("lng")+","+lngAndLat2.get("lat");
 
         // 3. 高德骑行路线规划API
-        String url3 ="https://restapi.amap.com/v3/direction/bicycling?origin="+Startingpoint+"&destination="+Endpoint+"&key="+key;
+        String url3 ="https://restapi.amap.com/v5/direction/bicycling?origin="+Startingpoint+"&destination="+Endpoint+"&key="+key;
         String response3 = HttpUtil.get(url3);
 
         int totalDistance = 0;

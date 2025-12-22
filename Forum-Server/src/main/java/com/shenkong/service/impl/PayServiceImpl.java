@@ -1,86 +1,82 @@
 package com.shenkong.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dao.PayDao;
-import com.shenkong.dto.PayDTO;
-import com.shenkong.entity.Pay;
+import cn.hutool.core.util.RandomUtil;
 import com.shenkong.service.PayService;
 import com.shenkong.util.Result;
-import org.springframework.beans.factory.annotation.Autowired;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.wechat.pay.java.core.Config;
+import com.wechat.pay.java.core.RSAAutoCertificateConfig;
+import com.wechat.pay.java.service.payments.jsapi.JsapiService;
+import com.wechat.pay.java.service.payments.jsapi.JsapiServiceExtension;
+import com.wechat.pay.java.service.payments.jsapi.model.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestParam;
-import java.time.LocalDate;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * @Author: shenkong_wang
- * @Description: TODO
- * @Date: 2025/12/2  11:18
- * @Version: 1.0
- */
 @Service
 public class PayServiceImpl implements PayService {
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    @Autowired
-    private PayDao payDao;
-    @Override
-    public Result<Integer> insertPay(Pay pay) {
-        int insert = this.payDao.insert(pay);
-        return Result.success(insert);
-    }
+    @Value("${wechat.appid}")
+    private String appid;
+    @Value("${wechat.mchId}")
+    private String mchid;
+    @Value("${wechat.serialNo}")
+    private String serialNo;
+    @Value("${wechat.key}")
+    private String key;
 
-    @Override
-    public Result<IPage<Pay>> getAllPay(int pageNum, int pageSize) {
-        Page<Pay> page = new Page<>(pageNum,pageSize);
-        LambdaQueryWrapper<Pay> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(Pay::getDelflag,"0");
-        Page<Pay> payPage = this.payDao.selectPage(page, lambdaQueryWrapper);
-        return Result.success(payPage);
-    }
 
-    @Override
-    public Result<Integer> deletePay(int id) {
-        int i = this.payDao.deletePay(id);
-        return Result.success(i);
-    }
 
-    @Override
-    public Result<Integer> updatePay(Pay pay) {
-        LambdaUpdateWrapper<Pay> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(pay.getPayName()!=null,Pay::getPayName,pay.getPayName())
-                .set(pay.getTel()!=null,Pay::getTel,pay.getTel())
-                .set(pay.getPaymentAccount()!=null,Pay::getPaymentAccount,pay.getPaymentAccount())
-                .set(pay.getOpenName()!=null,Pay::getOpenName,pay.getOpenName())
-                .set(pay.getPayTime()!=null,Pay::getPayTime,pay.getPayTime())
-                .eq(Pay::getPayId,pay.getPayId());
-        int update = this.payDao.update(lambdaUpdateWrapper);
-        return Result.success(update);
-    }
 
 
     @Override
-    public Result<IPage<Pay>> getByCondition(PayDTO payDTO) {
-        Page<Pay> page = new Page<>(
-                payDTO.getPageNum(),payDTO.getPageSize()
-        );
-        LambdaQueryWrapper<Pay> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        if(payDTO.getPayTime()!=null){
-            String time = payDTO.getPayTime().format(DATE_FORMATTER);
-            lambdaQueryWrapper.likeRight(Pay::getPayTime,time);
+    public Result<PrepayWithRequestPaymentResponse> getPayInfo2(Integer userId) {
+        System.out.println("开始支付.....");
+        String openid = "oOYcH7TG7AJmFWCpLYAiDYnAPzXU";
+        //TODO 创建订单 生成out_trade_no  goods+6位随机数+时间戳+userId
+        String out_trade_no = "goods"+ RandomUtil.randomNumbers(6)+System.currentTimeMillis()+1;
+        try{
+            Config config = new RSAAutoCertificateConfig.Builder()
+                    .merchantId(mchid)
+                    .privateKeyFromPath("D:\\202507\\10.SpringBoot\\Spring-weChatGrantLogin\\src\\main\\resources\\apiclient_key.pem")
+                    .merchantSerialNumber(serialNo)
+                    .apiV3Key(key)
+                    .build();
+            JsapiService jsapiService = new JsapiService.Builder()
+                    .config(config)
+                    .build();
+
+            PrepayRequest request = new PrepayRequest();
+            request.setAppid(appid);
+            request.setMchid(mchid);
+            request.setDescription("想吃外卖");
+            request.setOutTradeNo(out_trade_no);
+            request.setTimeExpire("2023-03-01T16:04:05+08:00");
+            request.setNotifyUrl("https://oa.baoerkeji.com.cn/school/api/notifyurl");
+            Amount amount = new Amount();
+            amount.setTotal(1000);
+            request.setAmount(amount);
+            Payer payer = new Payer();
+            payer.setOpenid(openid);
+            request.setPayer(payer);
+
+            PrepayResponse prepay = jsapiService.prepay(request);
+            // 5. 获取前端调起支付的参数（SDK已封装签名逻辑）
+            JsapiServiceExtension jsapiServiceExtension = new JsapiServiceExtension.Builder().config(config).build();
+            PrepayWithRequestPaymentResponse response = jsapiServiceExtension.prepayWithRequestPayment(request);
+
+            System.out.println("前端调起支付参数：");
+            System.out.println("appId: " + response.getAppId());
+            System.out.println("timeStamp: " + response.getTimeStamp());
+            System.out.println("nonceStr: " + response.getNonceStr());
+            System.out.println("package: prepay_id=" + prepay.getPrepayId());
+            System.out.println("signType: RSA");
+            System.out.println("paySign: " + response.getPaySign());
+            return Result.success(response);
+        }catch(Exception ex){
+            ex.printStackTrace();
+            return Result.error("支付失败");
         }
-        if (payDTO.getPaymentAccount()!=null&&!payDTO.getPaymentAccount().equals("")){
-            lambdaQueryWrapper.like(Pay::getPaymentAccount,payDTO.getPaymentAccount());
-        }
-        if (payDTO.getPayName()!=null&&!payDTO.getPayName().equals("")){
-            lambdaQueryWrapper.like(Pay::getPayName,payDTO.getPayName());
-        }
-        lambdaQueryWrapper.eq(Pay::getDelflag,"0");
-        Page<Pay> payPage = this.payDao.selectPage(page, lambdaQueryWrapper);
-        return Result.success(payPage);
+
     }
 }

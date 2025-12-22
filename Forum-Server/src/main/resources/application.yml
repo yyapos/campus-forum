@@ -5,7 +5,7 @@ spring:
   #banner:
   #location: classpath:banner.txt
   profiles:
-    active: prod
+    active: dev
   servlet:
     multipart:
       max-file-size: 10MB        # 单个文件最大大小（根据需求改，如20MB、50MB）
@@ -36,6 +36,11 @@ file:
 wechat:
   appId: wxe19a2aa70a311b15
   appSecret: cc3f525a591d53cdd3c8003c9abdc2dd
+
+  mchId: 1677587420
+  serialNo: 3BF6917E1943B4E5E1C690A4DA7C83200042BA31
+  key: Abcdefghijklmnopqrstuvwxyz105581
+  notifyUrl: https://oa.baoerkeji.com.cn/school/api/notifyurl
 
 # 高德地图配置
 amap:
