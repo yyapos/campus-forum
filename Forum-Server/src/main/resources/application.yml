@@ -5,7 +5,7 @@ spring:
   #banner:
   #location: classpath:banner.txt
   profiles:
-    active: dev
+    active: prod
   servlet:
     multipart:
       max-file-size: 10MB        # 单个文件最大大小（根据需求改，如20MB、50MB）
@@ -41,7 +41,7 @@ wechat:
   serialNo: 3BF6917E1943B4E5E1C690A4DA7C83200042BA31
   key: Abcdefghijklmnopqrstuvwxyz105581
   notifyUrl: https://oa.baoerkeji.com.cn/school/api/notifyurl
-
+  privateKeyPath: D:/GitMvnrepository/git-school/Forum-Server/src/main/resources/apiclient_key.pem
 # 高德地图配置
 amap:
   key: 72783bee317310be3422181c1400c740
