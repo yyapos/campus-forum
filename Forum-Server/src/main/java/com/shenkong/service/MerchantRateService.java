@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.MerchantRate;
 import com.shenkong.util.Result;
 
+import java.math.BigDecimal;
+
 public interface MerchantRateService {
 
     /**
@@ -31,4 +33,17 @@ public interface MerchantRateService {
      */
     Result<Integer> delMerchantRate(Integer merchantRateId);
 
+
+    /**
+     * 获取商家默认分佣比例
+     * @return 获取结果
+     */
+    Result<BigDecimal> getDefaultCommissionRate();
+
+    /**
+     * 更新商家默认分佣比例
+     * @param commissionRate 分佣比例
+     * @return 更新结果
+     */
+    Result<Integer> updateDefaultCommissionRate(BigDecimal commissionRate);
 }
