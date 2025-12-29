@@ -10,6 +10,9 @@ import com.shenkong.service.MerchantRateService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 
 @Service
 public class MerchantRateServiceImpl implements MerchantRateService {
@@ -66,6 +69,41 @@ public class MerchantRateServiceImpl implements MerchantRateService {
         int row = merchantRateDao.update(null, updateWrapper);
         return row > 0 ? Result.success(row) : Result.error("删除失败");
     }
+
+    /**
+     * 获取商家默认比例
+     *
+     * @return 商家默认比例
+     */
+    @Override
+    public Result<BigDecimal> getDefaultCommissionRate() {
+        BigDecimal defaultCommissionRate = merchantRateDao.getDefaultCommissionRate();
+        return defaultCommissionRate != null ? Result.success(defaultCommissionRate) : Result.error("获取失败");
+    }
+
+    /**
+     * 更新商家默认比例
+     *
+     * @param commissionRate 新的商家默认比例
+     * @return 更新结果
+     */
+    @Override
+    @Transactional
+    public Result<Integer> updateDefaultCommissionRate(BigDecimal commissionRate) {
+        // 获取商家默认比例
+        BigDecimal defaultCommissionRate = merchantRateDao.getDefaultCommissionRate();
+        // 更新正在使用该默认比例的商家分佣比例
+        LambdaUpdateWrapper<MerchantRate> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(MerchantRate::getCommissionRate, defaultCommissionRate)
+                .eq(MerchantRate::getDelFlag, "0")
+                .set(MerchantRate::getCommissionRate, commissionRate);
+        merchantRateDao.update(null, updateWrapper);
+        // 更新商家默认比例
+        int row = merchantRateDao.updateDefaultCommissionRate(commissionRate);
+        return row > 0 ? Result.success(row) : Result.error("更新失败");
+    }
+
+
 }
 
 

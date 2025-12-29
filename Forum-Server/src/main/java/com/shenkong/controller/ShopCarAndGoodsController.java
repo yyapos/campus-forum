@@ -84,22 +84,23 @@ public class ShopCarAndGoodsController {
      */
     @GetMapping("/previewDeliveryFee")
     public Result<BigDecimal> previewDeliveryFee(
+            @RequestParam Integer outUserId,
             @RequestParam Integer merchantId,
             @RequestParam Integer addressId
     ) {
-        return shopCarAndGoodsService.previewDeliveryFee(merchantId, addressId);
+        return shopCarAndGoodsService.previewDeliveryFee(outUserId,merchantId, addressId);
     }
 
     /**
      * 第三阶段：确认提交订单
-     * 功能：用户核对金额无误后点击“提交”，持久化最终地址和金额，更改订单状态为 2 (待配送)。
+     * 功能：用户核对金额无误后点击“提交”，持久化最终地址和金额，更改订单状态为 3 (待配送)。
      */
     @PostMapping("/updateOrderInfo")
     public Result<String> updateOrderInfo(
             @RequestParam Integer outUserId,
             @RequestParam Integer orderId,
             @RequestParam Integer addressId,
-            @RequestParam(required = false) String remark
+            @RequestParam(required = false) String remark // 备注
     ) {
         return shopCarAndGoodsService.updateOrderInfo(outUserId, orderId, addressId, remark);
     }

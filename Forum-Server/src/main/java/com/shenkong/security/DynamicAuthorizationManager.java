@@ -26,8 +26,7 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
     @Override
     public AuthorizationDecision check(Supplier<Authentication> authenticationSupplier, RequestAuthorizationContext context) {
         // 1. 获取当前请求和认证信息
-        HttpServletRequest request = context.getRequest();
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Authentication authentication = authenticationSupplier.get();
         // 2. 未认证用户（匿名用户/未登录）：拒绝访问
         if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
             return new AuthorizationDecision(false);
@@ -42,8 +41,10 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
         }
 
         // 4. 获取请求路径对应的权限标识
+        HttpServletRequest request = context.getRequest();
         String requestUrl = request.getRequestURI();
         List<String> requiredPerms = menuService.getPermByRequestUrl(requestUrl);
+
 
         // 5. 数据库未配置权限的接口：直接放行（无需权限控制）
         if (requiredPerms.isEmpty()) {

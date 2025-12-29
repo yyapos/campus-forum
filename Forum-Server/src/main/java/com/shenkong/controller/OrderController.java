@@ -2,6 +2,7 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.OrderStatusDTO;
+import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
@@ -88,5 +89,46 @@ public class OrderController {
     public Result<Order> getMerchantOrderByPost(@RequestBody Map<String, Object> paramMap) {
         Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
         return orderService.getMerchantOrderById(orderId);
+    }
+
+
+
+    /**
+     * 服务大厅 - 获取待接单列表
+     * 场景：微信小程序端，根据当前定位/选择的校区加载列表
+     */
+    @RequestMapping("/getWaitingServiceOrders")
+    public Result<List<ServiceOrderDTO>> getWaitingServiceOrders(@RequestBody Map<String, Object> paramMap) {
+        // 提取校区ID
+        Integer currentSchoolId = paramMap.get("currentSchoolId") != null ? (Integer) paramMap.get("currentSchoolId") : null;
+
+        // 调用 Service
+        return orderService.getWaitingServiceOrders(currentSchoolId);
+    }
+    /**
+     * 服务大厅 - 接单
+     * 场景：微信小程序端，服务人员点击接单按钮
+     */
+    @RequestMapping("/acceptOrder")
+    public Result<String> acceptOrder(@RequestBody Map<String, Object> paramMap) {
+        Integer orderId = (Integer) paramMap.get("orderId");
+        Integer staffId = (Integer) paramMap.get("staffId");
+        return orderService.acceptOrder(orderId, staffId);
+    }
+
+    /**
+     * 服务人员确认送达接口
+     * 场景：服务人员送达目的地后点击按钮，触发订单完成及收益结算
+     * 请求参数：{"orderId": 155, "staffId": 2}
+     */
+    @RequestMapping("/finishOrder")
+    public Result<String> finishOrder(@RequestBody Map<String, Object> paramMap) {
+        // 1. 从参数 Map 中提取数据
+        // 使用 Integer 强转，并进行非空安全处理
+        Integer orderId = paramMap.get("orderId") != null ? (Integer) paramMap.get("orderId") : null;
+        Integer staffId = paramMap.get("staffId") != null ? (Integer) paramMap.get("staffId") : null;
+
+        // 2. 调用 Service 层执行逻辑 (状态 2 -> 4 及资金结算)
+        return orderService.finishOrder(orderId, staffId);
     }
 }
