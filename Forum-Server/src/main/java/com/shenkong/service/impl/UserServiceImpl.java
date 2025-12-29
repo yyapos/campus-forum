@@ -90,6 +90,12 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
 
         //处理密码
         String tel = userDTO.getTel();
+        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(User::getDelflag,"0").eq(User::getTel,tel);
+        User user1 = getOne(queryWrapper);
+        if(user1!=null){
+            throw new IllegalArgumentException("手机号已重复");
+        }
         if(tel.length()<6){
             throw new IllegalArgumentException("手机号长度不足6位无法生成初始密码");
         }
