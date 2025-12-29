@@ -92,4 +92,18 @@ public class RiderController {
         }
         return riderService.deleteRider(riderId);
     }
+    //修改骑手信息
+    @RequestMapping("/updateRiderInfo")
+    public Result<?> updateRiderInfo(@RequestBody Rider rider) {
+        return riderService.updateRiderInfo(rider);
+    }
+    //根据骑手姓名/手机号查询提现申请列表
+    @RequestMapping("/getRiderApplyListByCondition")
+    public Result<IPage<RiderApplyVO>> getRiderApplyListByCondition(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        String riderName = (String) paramMap.get("riderName");
+        String tel = (String) paramMap.get("tel");
+        return riderApplyService.getRiderApplyListByCondition(riderName, tel, pageNum, pageSize);
+    }
 }

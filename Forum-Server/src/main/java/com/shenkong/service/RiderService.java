@@ -3,6 +3,7 @@ package com.shenkong.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Rider;
 import com.shenkong.util.Result;
+import com.shenkong.vo.RiderApplyVO;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -24,4 +25,6 @@ public interface RiderService {
     Result<?> auditApply(Map<String, Object> paramMap);
     //删除骑手（逻辑删除）
     Result<?> deleteRider(Integer riderId);
+    //修改骑手基础信息（支持改一个或多个字段）
+    Result<?> updateRiderInfo(Rider rider);
 }

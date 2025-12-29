@@ -9,7 +9,6 @@
         r.riderName,
         ra.withdrawal,
         ra.applyMoney,
-        r.address,
         p.platformName,
         IFNULL(d.dictionaryName, '未知状态') AS auditStatus
     </sql>
@@ -34,6 +33,37 @@
         AND d.delflag = '0'
         WHERE r.delflag = '0'
         -- 倒序排序：最新的提现记录在最上面
+        ORDER BY ra.riderApplyId DESC
+    </select>
+    <!--带骑手姓名/手机号条件的提现申请列表查询 -->
+    <select id="selectRiderApplyListByCondition" resultType="com.shenkong.vo.RiderApplyVO">
+        SELECT <include refid="applyColumns"/>
+        FROM t_rider_apply ra
+        -- 关联骑手表（取姓名、住址）
+        LEFT JOIN t_rider r ON ra.riderId = r.riderId AND r.delflag = '0'
+        -- 关联平台表（取平台名称）
+        LEFT JOIN t_platform p ON ra.platformId = p.platformId
+        -- 关联字典表（取提现审核状态名称）
+        LEFT JOIN t_dictionary d
+        ON ra.applyStatus = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
+        )
+        AND d.delflag = '0'
+        <where>
+            r.delflag = '0'
+            <!-- 动态条件：骑手姓名模糊查询 -->
+            <if test="riderName != null and riderName.trim() != ''">
+                AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
+            </if>
+            <!-- 动态条件：骑手手机号模糊查询 -->
+            <if test="tel != null and tel.trim() != ''">
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
+            </if>
+        </where>
         ORDER BY ra.riderApplyId DESC
     </select>
 </mapper>

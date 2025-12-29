@@ -31,7 +31,6 @@
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
-        <!-- 关联字典表 -->
         LEFT JOIN t_dictionary d ON r.status = d.dkey
         AND d.preId = (
         SELECT dictionaryId
@@ -43,13 +42,12 @@
         AND d.delflag = '0'
         <where>
             r.delflag = '0'
-            <!-- 动态条件：骑手姓名（模糊查询） -->
             <if test="riderName != null and riderName.trim() != ''">
                 AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
             </if>
-            <!-- 动态条件：手机号（精确查询） -->
+            <!-- 关键修改：手机号从精确匹配改为模糊匹配 -->
             <if test="tel != null and tel.trim() != ''">
-                AND r.tel = #{tel}
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
             </if>
         </where>
     </select>
@@ -85,7 +83,6 @@
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
-        <!-- 添加字典表连接 -->
         LEFT JOIN t_dictionary d ON r.status = d.dkey
         AND d.preId = (
         SELECT dictionaryId
@@ -100,8 +97,9 @@
             <if test="riderName != null and riderName.trim() != ''">
                 AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
             </if>
+            <!-- 关键修改：手机号从精确匹配改为模糊匹配 -->
             <if test="tel != null and tel.trim() != ''">
-                AND r.tel = #{tel}
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
             </if>
         </where>
     </select>
@@ -111,4 +109,30 @@
         SET status = #{status}
         WHERE riderId = #{riderId} AND delflag = '0'
     </update>
+    <!--动态更新骑手基础信息-->
+    <update id="updateRiderInfo" parameterType="com.shenkong.entity.Rider">
+        UPDATE t_rider
+        <set>
+            <if test="riderName != null and riderName.trim() != ''">
+                riderName = #{riderName},
+            </if>
+            <if test="tel != null and tel.trim() != ''">
+                tel = #{tel},
+            </if>
+            <if test="pwd != null and pwd.trim() != ''">
+                pwd = #{pwd},
+            </if>
+            <if test="sex != null and sex.trim() != ''">
+                sex = #{sex},
+            </if>
+            <if test="address != null and address.trim() != ''">
+                address = #{address},
+            </if>
+            <if test="emergencyContact != null and emergencyContact.trim() != ''">
+                emergencyContact = #{emergencyContact},
+            </if>
+        </set>
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+
 </mapper>

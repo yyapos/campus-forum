@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Rider;
 import com.shenkong.util.Result;
+import com.shenkong.vo.RiderApplyVO;
 import org.apache.ibatis.annotations.*;
 
 import java.math.BigDecimal;
@@ -73,4 +74,7 @@ public interface RiderDao {
     //校验骑手是否存在（未删除）
     @Select("SELECT COUNT(1) FROM t_rider WHERE riderId = #{riderId} AND delflag = '0'")
     Integer checkRiderExists(@Param("riderId") Integer riderId);
+    //动态更新骑手基础信息
+    int updateRiderInfo(Rider rider);
+
 }

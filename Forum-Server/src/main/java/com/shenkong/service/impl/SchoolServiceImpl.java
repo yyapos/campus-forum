@@ -104,6 +104,13 @@ public class SchoolServiceImpl implements SchoolService {
         if (!StringUtils.hasText(school.getSchoolName())) {
             return Result.error("校区名称不能为空");
         }
+
+        // 新增核心逻辑：校验校区名称是否已存在（未删除）
+        Integer nameCount = schoolDao.checkSchoolNameExists(school.getSchoolName().trim());
+        if (nameCount != null && nameCount > 0) {
+            return Result.error("校区名称【" + school.getSchoolName() + "】已存在，请勿重复添加");
+        }
+
         if (school.getPartnerIds() == null || school.getPartnerIds().isEmpty()) {
             return Result.error("至少选择一个合伙人");
         }
@@ -111,7 +118,7 @@ public class SchoolServiceImpl implements SchoolService {
             return Result.error("省份和城市不能为空");
         }
 
-        // 校验所有合伙人ID：仅审核通过的会返回有效（依赖DAO层status=2条件）
+        // 原有合伙人ID校验、插入校区、关联合伙人等逻辑保持不变
         for (Integer partnerId : school.getPartnerIds()) {
             Integer count = schoolDao.checkPartnerIdExists(partnerId);
             if (count == null || count == 0) {
@@ -119,13 +126,11 @@ public class SchoolServiceImpl implements SchoolService {
             }
         }
 
-        // 第一步：插入校区
         int insertCount = schoolDao.insert(school);
         if (insertCount <= 0) {
             return Result.error("校区插入失败");
         }
 
-        // 第二步：批量插入中间表关联（Map列表，无中间表实体）
         List<Map<String, Integer>> partnerSchoolMapList = new ArrayList<>();
         for (Integer partnerId : school.getPartnerIds()) {
             Map<String, Integer> map = new HashMap<>();
