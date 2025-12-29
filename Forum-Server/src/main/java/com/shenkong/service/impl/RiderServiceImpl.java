@@ -54,7 +54,7 @@ public class RiderServiceImpl implements RiderService {
         return Result.success(resultPage);
     }
     /**
-     * 根据手机号/姓名查询骑手列表
+     * 新增骑手
      * @param没有参数
      * @return返回成功或失败信息
      */
