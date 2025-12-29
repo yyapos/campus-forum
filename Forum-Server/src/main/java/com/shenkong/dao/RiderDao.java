@@ -4,16 +4,17 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Rider;
 import com.shenkong.util.Result;
 import com.shenkong.vo.RiderApplyVO;
+import com.shenkong.vo.RiderListVO;
 import org.apache.ibatis.annotations.*;
 
 import java.math.BigDecimal;
 import java.util.List;
 @Mapper
 public interface RiderDao {
-    //查询骑手列表
-    IPage<Rider> selectRiderWithBalance(IPage<Rider> page);
-    //根据姓名/手机号查询骑手列表
-    IPage<Rider> selectRiderWithBalanceByCondition(IPage<Rider> page, @Param("riderName") String riderName, @Param("tel") String tel);
+    // 查询骑手列表
+    IPage<RiderListVO> selectRiderWithBalance(IPage<RiderListVO> page);
+    // 根据姓名/手机号查询骑手列表
+    IPage<RiderListVO> selectRiderWithBalanceByCondition(IPage<RiderListVO> page, @Param("riderName") String riderName, @Param("tel") String tel);
     //插入骑手基础信息
     int insertRider(Rider rider);
     //查询审核通过（status=2）的骑手

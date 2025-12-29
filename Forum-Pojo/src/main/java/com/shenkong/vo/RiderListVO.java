@@ -1,4 +1,16 @@
 package com.shenkong.vo;
 
+import lombok.Data;
+
+/**
+ * 骑手列表查询VO（仅返回指定字段）
+ */
+@Data
 public class RiderListVO {
+    private Integer riderId;          // 骑手ID
+    private String tel;               // 手机号
+    private String idCard;            // 身份证号
+    private String idCardFrontUrl;    // 身份证正面图片
+    private String idCardBackUrl;     // 身份证反面图片
+    private String statusName;        // 审核状态名称
 }

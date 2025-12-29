@@ -6,6 +6,7 @@ import com.shenkong.service.RiderApplyService;
 import com.shenkong.service.RiderService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.RiderApplyVO;
+import com.shenkong.vo.RiderListVO;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,14 +25,14 @@ public class RiderController {
     private RiderApplyService riderApplyService;
     //查询骑手列表
     @RequestMapping("/getAllRider")
-    public Result<IPage<Rider>> getRiderWithBalancePage(@RequestBody Map<String, Object> paramMap) {
+    public Result<IPage<RiderListVO>> getRiderWithBalancePage(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return riderService.getRiderWithBalancePage(pageNum, pageSize);
     }
     //根据姓名/手机号查询骑手列表
     @RequestMapping("/getRiderByCondition")
-    public Result<IPage<Rider>> getRiderWithBalanceByCondition(@RequestBody Map<String, Object> paramMap) {
+    public Result<IPage<RiderListVO>> getRiderWithBalanceByCondition(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         String riderName = (String) paramMap.get("riderName");

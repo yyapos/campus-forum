@@ -8,6 +8,7 @@ import com.shenkong.entity.RiderOrder;
 import com.shenkong.service.RiderService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.RiderApplyVO;
+import com.shenkong.vo.RiderListVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,25 +28,22 @@ public class RiderServiceImpl implements RiderService {
     // 已通过状态常量
     private static final String APPLY_STATUS_PASSED = "2";
     /**
-     * 查询骑手列表
-     * @param没有参数
-     * @return返回成功或失败信息
+     * 查询骑手列表（仅返回riderId/tel/身份证号/两张图片/statusName）
      */
     @Override
-    public Result<IPage<Rider>> getRiderWithBalancePage(Integer pageNum, Integer pageSize) {
-        IPage<Rider> page = new Page<>(pageNum, pageSize);
-        IPage<Rider> resultPage = riderDao.selectRiderWithBalance(page);
+    public Result<IPage<RiderListVO>> getRiderWithBalancePage(Integer pageNum, Integer pageSize) {
+        IPage<RiderListVO> page = new Page<>(pageNum, pageSize);
+        IPage<RiderListVO> resultPage = riderDao.selectRiderWithBalance(page);
         return Result.success(resultPage);
     }
+
     /**
-     * 根据手机号/姓名查询骑手列表
-     * @param没有参数
-     * @return返回成功或失败信息
+     * 根据姓名/手机号查询骑手列表（仅返回指定字段）
      */
     @Override
-    public Result<IPage<Rider>> getRiderWithBalanceByCondition(String riderName, String tel, Integer pageNum, Integer pageSize) {
-        IPage<Rider> page = new Page<>(pageNum, pageSize);
-        IPage<Rider> resultPage = riderDao.selectRiderWithBalanceByCondition(page, riderName, tel);
+    public Result<IPage<RiderListVO>> getRiderWithBalanceByCondition(String riderName, String tel, Integer pageNum, Integer pageSize) {
+        IPage<RiderListVO> page = new Page<>(pageNum, pageSize);
+        IPage<RiderListVO> resultPage = riderDao.selectRiderWithBalanceByCondition(page, riderName, tel);
         boolean hasCondition = (riderName != null && !riderName.isEmpty())
                 || (tel != null && !tel.isEmpty());
         if (hasCondition && resultPage.getRecords().isEmpty()) {
