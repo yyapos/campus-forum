@@ -32,7 +32,7 @@ public class OutUserController{
     public Result queryOutuser(@RequestBody OutUserDTO outuser){
         return outUserService.queryOutUser(outuser);
     }
-    @PostMapping("/queryById")
+    @GetMapping("/queryById")
     public Result queryId(@RequestParam Integer outUserId){
         LambdaQueryWrapper<Outuser> outUser = new LambdaQueryWrapper<>();
         outUser.eq(Outuser::getIsBlack,"0").eq(Outuser::getOutUserId,outUserId);
