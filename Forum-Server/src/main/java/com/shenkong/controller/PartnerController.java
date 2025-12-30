@@ -76,4 +76,13 @@ public class PartnerController {
     public Result<?> updatePartnerStatus(@RequestBody PartnerDTO partnerDTO) {
         return partnerService.updatePartnerStatus(partnerDTO);
     }
+    // 根据 partnerId 查询合伙人详情
+    @RequestMapping("/getPartnerById")
+    public Result<PartnerDTO> getPartnerById(@RequestBody Map<String, Object> paramMap) {
+        Integer partnerId = paramMap.get("partnerId") != null ? (Integer) paramMap.get("partnerId") : null;
+        if (partnerId == null) {
+            return Result.error("合伙人ID不能为空");
+        }
+        return partnerService.getPartnerById(partnerId);
+    }
 }

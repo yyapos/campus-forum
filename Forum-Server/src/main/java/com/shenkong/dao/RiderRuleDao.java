@@ -9,18 +9,25 @@ import java.util.List;
 
 @Mapper
 public interface RiderRuleDao {
-    //查询所有已设置的配送费规则
+    // 1. 分页查询规则（实际仅返回1条）
     IPage<TRiderRule> selectRiderRuleByPage(Page<TRiderRule> page);
-    // 新增规则
-    @Insert("INSERT INTO t_rider_rule (ruleType, perKmFee, dayFee, nightFee, dayStart, dayEnd, isDefault) " +
-            "VALUES (#{ruleType}, #{perKmFee}, #{dayFee}, #{nightFee}, #{dayStart}, #{dayEnd}, #{isDefault})")
+
+    // 2. 新增规则
+    @Insert("INSERT INTO t_rider_rule (perKmFee, dayFee, nightFee) VALUES (#{perKmFee}, #{dayFee}, #{nightFee})")
     Integer addRiderRule(TRiderRule riderRule);
 
-    // 修改规则
+    // 3. 动态修改规则（仅更新非空字段）
     Integer updateRiderRule(TRiderRule riderRule);
 
-    // 根据ruleId查询单条规则（新增）
-    @Select("SELECT ruleId, ruleType, perKmFee, dayFee, nightFee, dayStart, dayEnd, isDefault " +
-            "FROM t_rider_rule WHERE ruleId = #{ruleId}")
+    // 4. 根据ID查询规则
+    @Select("SELECT ruleId, perKmFee, dayFee, nightFee FROM t_rider_rule WHERE ruleId = #{ruleId}")
     TRiderRule selectRiderRuleById(Integer ruleId);
+
+    // 5. 查询规则总数（判断是否已存在）
+    @Select("SELECT COUNT(1) FROM t_rider_rule")
+    Integer countRiderRule();
+
+    // 6. 查询唯一的规则（非分页）
+    @Select("SELECT ruleId, perKmFee, dayFee, nightFee FROM t_rider_rule LIMIT 1")
+    TRiderRule selectOnlyRiderRule();
 }

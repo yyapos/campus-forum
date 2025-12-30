@@ -23,13 +23,13 @@ public class RiderRuleController {
         return riderRuleService.getRiderRuleByPage(pageNum, pageSize);
     }
     //新增配送费规则
-    @RequestMapping("/addRule")
-    public Result<?> addRiderRule(@RequestBody TRiderRule riderRule) {
-        return riderRuleService.addRiderRule(riderRule);
+    @RequestMapping("/saveRule")
+    public Result<?> saveRiderRule(@RequestBody TRiderRule riderRule) {
+        return riderRuleService.saveRiderRule(riderRule);
     }
-    // 修改配送费规则
-    @RequestMapping(value = "/updateRule")
-    public Result<?> updateRiderRule(@RequestBody TRiderRule riderRule) {
-        return riderRuleService.updateRiderRule(riderRule);
+    // 3. 查询唯一规则
+    @RequestMapping("/getOnly")
+    public Result<TRiderRule> getOnlyRiderRule() {
+        return riderRuleService.getOnlyRiderRule();
     }
 }

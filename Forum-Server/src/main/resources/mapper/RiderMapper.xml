@@ -8,51 +8,49 @@
         r.riderId, r.riderName, r.pwd,r.tel, r.sex, r.address, r.emergencyContact,
         ra.withdrawal, ra.applyMoney, r.status, d.dictionaryName AS statusName, r.delflag
     </sql>
+    <sql id="riderListColumns">
+        r.riderId,
+        r.tel,
+        r.idCard,
+        -- 身份证正面图片（子查询）
+        (SELECT imageUrl FROM t_rider_image ti WHERE ti.riderId = r.riderId AND ti.imageType = 1 AND ti.delflag = '0' LIMIT 1) AS idCardFrontUrl,
+        -- 身份证反面图片（子查询）
+        (SELECT imageUrl FROM t_rider_image ti WHERE ti.riderId = r.riderId AND ti.imageType = 2 AND ti.delflag = '0' LIMIT 1) AS idCardBackUrl,
+        d.dictionaryName AS statusName
+    </sql>
 
     <!-- 分页联查：MyBatis-Plus会自动拼接LIMIT分页条件 -->
-    <select id="selectRiderWithBalance" resultType="com.shenkong.entity.Rider">
-        SELECT <include refid="riderColumns"/>
+    <select id="selectRiderWithBalance" resultType="com.shenkong.vo.RiderListVO">
+        SELECT <include refid="riderListColumns"/>
         FROM t_rider r
-        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
-        <!-- 关联字典表：匹配骑手审核状态 -->
+        -- 关联字典表：匹配审核状态名称
         LEFT JOIN t_dictionary d ON r.status = d.dkey
         AND d.preId = (
-        SELECT dictionaryId
-        FROM t_dictionary
-        WHERE dictionaryName = '审核组'  -- 需与字典表中父组名称一致
-        AND delflag = '0'
-        LIMIT 1  -- 避免父组多条，保证关联唯一
+        SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
         )
         AND d.delflag = '0'
         WHERE r.delflag = '0'
     </select>
     <!--根据姓名/手机号查询骑手列表 -->
-    <select id="selectRiderWithBalanceByCondition" resultType="com.shenkong.entity.Rider">
-        SELECT <include refid="riderColumns"/>
+    <select id="selectRiderWithBalanceByCondition" resultType="com.shenkong.vo.RiderListVO">
+        SELECT <include refid="riderListColumns"/>
         FROM t_rider r
-        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
-        <!-- 关联字典表 -->
         LEFT JOIN t_dictionary d ON r.status = d.dkey
         AND d.preId = (
-        SELECT dictionaryId
-        FROM t_dictionary
-        WHERE dictionaryName = '审核组'
-        AND delflag = '0'
-        LIMIT 1
+        SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
         )
         AND d.delflag = '0'
         <where>
             r.delflag = '0'
-            <!-- 动态条件：骑手姓名（模糊查询） -->
             <if test="riderName != null and riderName.trim() != ''">
                 AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
             </if>
-            <!-- 动态条件：手机号（精确查询） -->
             <if test="tel != null and tel.trim() != ''">
-                AND r.tel = #{tel}
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
             </if>
         </where>
     </select>
+
     <!--新增骑手 -->
     <insert id="insertRider" parameterType="com.shenkong.entity.Rider">
         INSERT INTO t_rider (
@@ -85,7 +83,6 @@
         SELECT <include refid="riderColumns"/>
         FROM t_rider r
         LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
-        <!-- 添加字典表连接 -->
         LEFT JOIN t_dictionary d ON r.status = d.dkey
         AND d.preId = (
         SELECT dictionaryId
@@ -100,8 +97,9 @@
             <if test="riderName != null and riderName.trim() != ''">
                 AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
             </if>
+            <!-- 关键修改：手机号从精确匹配改为模糊匹配 -->
             <if test="tel != null and tel.trim() != ''">
-                AND r.tel = #{tel}
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
             </if>
         </where>
     </select>
@@ -111,4 +109,34 @@
         SET status = #{status}
         WHERE riderId = #{riderId} AND delflag = '0'
     </update>
+    <!--动态更新骑手基础信息-->
+    <update id="updateRiderInfo" parameterType="com.shenkong.entity.Rider">
+        UPDATE t_rider
+        <set>
+            <if test="riderName != null and riderName.trim() != ''">
+                riderName = #{riderName},
+            </if>
+            <if test="tel != null and tel.trim() != ''">
+                tel = #{tel},
+            </if>
+            <if test="pwd != null and pwd.trim() != ''">
+                pwd = #{pwd},
+            </if>
+            <if test="sex != null and sex.trim() != ''">
+                sex = #{sex},
+            </if>
+            <if test="address != null and address.trim() != ''">
+                address = #{address},
+            </if>
+            <if test="emergencyContact != null and emergencyContact.trim() != ''">
+                emergencyContact = #{emergencyContact},
+            </if>
+        </set>
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <select id="selectByRiderId" resultType="com.shenkong.entity.RiderImage">
+        SELECT imageId, riderId, imageType, imageUrl, delflag
+        FROM t_rider_image
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </select>
 </mapper>
