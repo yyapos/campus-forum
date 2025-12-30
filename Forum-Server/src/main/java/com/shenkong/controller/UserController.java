@@ -24,7 +24,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @Author 写你的名字
@@ -101,7 +105,15 @@ public class UserController {
         LambdaQueryWrapper<User> outUser = new LambdaQueryWrapper<>();
         outUser.eq(User::getDelflag,"0").eq(User::getUserId,userId);
         User one = userService.getOne(outUser);
-        return Result.success(one);
+        List<Integer> uses = new ArrayList<>();
+        uses.add(userId);
+        List<UserRole> userRoles = userRoleDao.selectRoleIdByUserIds(uses);
+        Map<Integer, List<Integer>> listMap = userRoles.stream().collect(Collectors.groupingBy(UserRole::getUserId, Collectors.mapping(UserRole::getRoleId, Collectors.toList())));
+
+        UserVo user = new UserVo();
+        BeanUtils.copyProperties(one,user);
+        user.setRoleId(listMap.getOrDefault(user.getUserId(), Collections.emptyList()));
+        return Result.success(user);
     }
     @PutMapping("/update")
 //    @PreAuthorize("@ss.hasPermissions('btn:user:update')")

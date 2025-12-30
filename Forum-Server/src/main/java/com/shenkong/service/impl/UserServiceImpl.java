@@ -142,11 +142,12 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
     public IPage<UserVo> queryUser(Integer pageIndex, Integer pageSize, String keyword) {
         Page<User> page = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(User::getDelflag, "0");
         String likeKeyWord = "%" + keyword.trim() + "%";
         if(keyword!=null && !keyword.trim().isEmpty()) {
 
-            wrapper.eq(User::getDelflag, "0")
-                    .like(User::getTel, likeKeyWord)
+
+                    wrapper.like(User::getTel, likeKeyWord)
                     .or()
                     .like(User::getAccount, likeKeyWord);
         }
