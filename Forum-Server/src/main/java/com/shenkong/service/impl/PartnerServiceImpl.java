@@ -401,4 +401,56 @@ public class PartnerServiceImpl implements PartnerService {
         // 5. 返回结果
         return updateCount > 0 ? Result.success("合伙人审核状态修改成功") : Result.error("合伙人审核状态修改失败（数据已最新）");
     }
+    // 根据ID查询合伙人详情
+    @Override
+    public Result<PartnerDTO> getPartnerById(Integer partnerId) {
+        if (partnerId == null || partnerId <= 0) {
+            return Result.error("合伙人ID不合法");
+        }
+
+        // 1. 校验合伙人是否存在
+        Integer partnerCount = partnerDao.checkPartnerIdExists(partnerId);
+        if (partnerCount == null || partnerCount == 0) {
+            return Result.error("合伙人不存在或已删除");
+        }
+
+        // 2. 查询合伙人详情
+        PartnerDTO partnerDetail = partnerDao.selectPartnerDetailById(partnerId);
+        if (partnerDetail == null) {
+            return Result.error("未找到合伙人信息");
+        }
+
+        // 3. 处理校区ID字符串和二维码URL
+        processPartnerDetail(partnerDetail);
+
+        return Result.success(partnerDetail);
+    }
+
+    /**
+     * 处理合伙人详情数据
+     */
+    private void processPartnerDetail(PartnerDTO partnerDetail) {
+        // 处理校区ID字符串
+        String schoolIdsStr = partnerDetail.getSchoolIdsStr();
+        if (StringUtils.hasText(schoolIdsStr)) {
+            List<Integer> schoolIds = Arrays.stream(schoolIdsStr.split(","))
+                    .map(Integer::valueOf)
+                    .collect(Collectors.toList());
+            partnerDetail.setSchoolIds(schoolIds);
+        } else {
+            partnerDetail.setSchoolIds(new ArrayList<>());
+        }
+        partnerDetail.setSchoolIdsStr(null); // 清空临时字段
+
+        // 设置二维码URL
+        String referralCode = partnerDetail.getReferralCode();
+        if (StringUtils.hasText(referralCode)) {
+            partnerDetail.setQrCodeUrl(referralCode);
+        }
+
+        // 设置parentPartnerName（如果为空或null，设置为"无"）
+        if (!StringUtils.hasText(partnerDetail.getParentPartnerName())) {
+            partnerDetail.setParentPartnerName("无");
+        }
+    }
 }

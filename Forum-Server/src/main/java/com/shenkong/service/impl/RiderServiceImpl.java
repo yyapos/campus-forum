@@ -7,6 +7,8 @@ import com.shenkong.entity.Rider;
 import com.shenkong.entity.RiderOrder;
 import com.shenkong.service.RiderService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.RiderApplyVO;
+import com.shenkong.vo.RiderListVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,25 +28,22 @@ public class RiderServiceImpl implements RiderService {
     // 已通过状态常量
     private static final String APPLY_STATUS_PASSED = "2";
     /**
-     * 查询骑手列表
-     * @param没有参数
-     * @return返回成功或失败信息
+     * 查询骑手列表（仅返回riderId/tel/身份证号/两张图片/statusName）
      */
     @Override
-    public Result<IPage<Rider>> getRiderWithBalancePage(Integer pageNum, Integer pageSize) {
-        IPage<Rider> page = new Page<>(pageNum, pageSize);
-        IPage<Rider> resultPage = riderDao.selectRiderWithBalance(page);
+    public Result<IPage<RiderListVO>> getRiderWithBalancePage(Integer pageNum, Integer pageSize) {
+        IPage<RiderListVO> page = new Page<>(pageNum, pageSize);
+        IPage<RiderListVO> resultPage = riderDao.selectRiderWithBalance(page);
         return Result.success(resultPage);
     }
+
     /**
-     * 根据手机号/姓名查询骑手列表
-     * @param没有参数
-     * @return返回成功或失败信息
+     * 根据姓名/手机号查询骑手列表（仅返回指定字段）
      */
     @Override
-    public Result<IPage<Rider>> getRiderWithBalanceByCondition(String riderName, String tel, Integer pageNum, Integer pageSize) {
-        IPage<Rider> page = new Page<>(pageNum, pageSize);
-        IPage<Rider> resultPage = riderDao.selectRiderWithBalanceByCondition(page, riderName, tel);
+    public Result<IPage<RiderListVO>> getRiderWithBalanceByCondition(String riderName, String tel, Integer pageNum, Integer pageSize) {
+        IPage<RiderListVO> page = new Page<>(pageNum, pageSize);
+        IPage<RiderListVO> resultPage = riderDao.selectRiderWithBalanceByCondition(page, riderName, tel);
         boolean hasCondition = (riderName != null && !riderName.isEmpty())
                 || (tel != null && !tel.isEmpty());
         if (hasCondition && resultPage.getRecords().isEmpty()) {
@@ -53,7 +52,7 @@ public class RiderServiceImpl implements RiderService {
         return Result.success(resultPage);
     }
     /**
-     * 根据手机号/姓名查询骑手列表
+     * 新增骑手
      * @param没有参数
      * @return返回成功或失败信息
      */
@@ -220,7 +219,7 @@ public class RiderServiceImpl implements RiderService {
         }
 
         String statusDesc = "1".equals(auditStatus) ? "待审批" : (APPLY_STATUS_PASSED.equals(auditStatus) ? "审核通过" : "审核失败");
-        return Result.success("提现记录审批完成，状态：" + statusDesc + "，记录已留存");
+        return Result.success("提现记录审批完成，状态：" + statusDesc);
     }
     //删除骑手（逻辑删除）
     @Override
@@ -245,6 +244,42 @@ public class RiderServiceImpl implements RiderService {
             return Result.success("骑手删除成功");
         } else {
             return Result.error("骑手删除失败，请重试");
+        }
+    }
+    //修改骑手信息
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> updateRiderInfo(Rider rider) {
+        // 1. 核心参数校验：riderId必须传且合法
+        if (rider.getRiderId() == null || rider.getRiderId() < 1) {
+            return Result.error("骑手ID不能为空且必须为正整数");
+        }
+
+        // 2. 校验骑手是否存在（未删除）
+        Integer existCount = riderDao.checkRiderExists(rider.getRiderId());
+        if (existCount == null || existCount == 0) {
+            return Result.error("骑手ID不存在或已被删除，无法修改");
+        }
+
+        // 3. 校验手机号（如果传了手机号，需验证格式）
+        if (StringUtils.hasText(rider.getTel())) {
+            if (rider.getTel().length() != 11) {
+                return Result.error("手机号必须为11位数字");
+            }
+            // 可选：校验手机号是否为纯数字（避免字母/符号）
+            if (!rider.getTel().matches("^[0-9]{11}$")) {
+                return Result.error("手机号只能包含数字");
+            }
+        }
+
+        // 4. 执行动态更新（只更新有值的字段）
+        int updateCount = riderDao.updateRiderInfo(rider);
+
+        // 5. 返回结果
+        if (updateCount > 0) {
+            return Result.success("骑手信息修改成功");
+        } else {
+            return Result.error("骑手信息修改失败（无字段需要更新或数据无变化）");
         }
     }
 }

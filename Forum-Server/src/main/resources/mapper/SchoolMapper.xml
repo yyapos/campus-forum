@@ -68,6 +68,13 @@
         WHERE schoolId = #{schoolId}
           AND delflag = 0;
     </select>
+    <!--校验校区名称是否存在（未删除） -->
+    <select id="checkSchoolNameExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_school
+        WHERE schoolName = #{schoolName}
+        AND delflag = 0; <!-- 只校验未被逻辑删除的校区 -->
+    </select>
     <!--批量插入校区-合伙人关联 -->
     <insert id="insertPartnerSchoolBatch">
         INSERT INTO t_partner_school (partnerId, schoolId)

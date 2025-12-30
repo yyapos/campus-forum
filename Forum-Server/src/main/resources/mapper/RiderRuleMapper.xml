@@ -4,26 +4,23 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.shenkong.dao.RiderRuleDao">
     <sql id="ruleColumns">
-        ruleId, ruleType, perKmFee, dayFee, nightFee, dayStart, dayEnd, isDefault
+        ruleId, perKmFee, dayFee, nightFee
     </sql>
 
-    <!-- 分页查询配送费规则 -->
+    <!-- 分页查询规则 -->
     <select id="selectRiderRuleByPage" resultType="com.shenkong.entity.TRiderRule">
         SELECT <include refid="ruleColumns"/>
         FROM t_rider_rule
         ORDER BY ruleId DESC
     </select>
-    <!-- 动态更新：只更新非空字段 -->
+
+    <!-- 动态修改规则（仅更新传入的非空字段） -->
     <update id="updateRiderRule">
         UPDATE t_rider_rule
         <set>
-            <if test="ruleType != null">ruleType = #{ruleType},</if>
             <if test="perKmFee != null">perKmFee = #{perKmFee},</if>
             <if test="dayFee != null">dayFee = #{dayFee},</if>
-            <if test="nightFee != null">nightFee = #{nightFee},</if>
-            <if test="dayStart != null">dayStart = #{dayStart},</if>
-            <if test="dayEnd != null">dayEnd = #{dayEnd},</if>
-            <if test="isDefault != null">isDefault = #{isDefault}</if>
+            <if test="nightFee != null">nightFee = #{nightFee}</if>
         </set>
         WHERE ruleId = #{ruleId}
     </update>
