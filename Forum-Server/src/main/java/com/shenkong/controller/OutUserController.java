@@ -1,5 +1,6 @@
 package com.shenkong.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.shenkong.vo.PageResult;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.OutUserDTO;
@@ -30,6 +31,13 @@ public class OutUserController{
     @PostMapping("/query")
     public Result queryOutuser(@RequestBody OutUserDTO outuser){
         return outUserService.queryOutUser(outuser);
+    }
+    @PostMapping("/queryById")
+    public Result queryId(@RequestParam Integer outUserId){
+        LambdaQueryWrapper<Outuser> outUser = new LambdaQueryWrapper<>();
+        outUser.eq(Outuser::getIsBlack,"0").eq(Outuser::getOutUserId,outUserId);
+        Outuser one = outUserService.getOne(outUser);
+        return Result.success(one);
     }
     @PutMapping("/update")
     public Result updateOutuser(@RequestBody Outuser outuser){
