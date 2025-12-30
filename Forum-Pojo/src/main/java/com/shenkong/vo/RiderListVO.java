@@ -8,6 +8,7 @@ import lombok.Data;
 @Data
 public class RiderListVO {
     private Integer riderId;          // 骑手ID
+    private String riderName;         // 骑手姓名
     private String tel;               // 手机号
     private String idCard;            // 身份证号
     private String idCardFrontUrl;    // 身份证正面图片

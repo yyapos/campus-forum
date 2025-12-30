@@ -10,6 +10,7 @@
     </sql>
     <sql id="riderListColumns">
         r.riderId,
+        r.riderName,
         r.tel,
         r.idCard,
         -- 身份证正面图片（子查询）
