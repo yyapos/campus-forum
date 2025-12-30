@@ -7,6 +7,7 @@ import com.shenkong.dao.RoleDao;
 import com.shenkong.dao.UserRoleDao;
 import com.shenkong.dto.UserDTO;
 import com.shenkong.dto.UserUpdateDTO;
+import com.shenkong.entity.Outuser;
 import com.shenkong.entity.Role;
 import com.shenkong.entity.User;
 import com.shenkong.entity.UserRole;
@@ -94,6 +95,13 @@ public class UserController {
                             @RequestParam(value = "keyword" ,required = false) String keyword){
         IPage<UserVo> userVoIPage = userService.queryUser(pageIndex, pageSize, keyword);
         return Result.success(userVoIPage);
+    }
+    @GetMapping("/queryById")
+    public Result queryId(@RequestParam Integer userId){
+        LambdaQueryWrapper<User> outUser = new LambdaQueryWrapper<>();
+        outUser.eq(User::getDelflag,"0").eq(User::getUserId,userId);
+        User one = userService.getOne(outUser);
+        return Result.success(one);
     }
     @PutMapping("/update")
 //    @PreAuthorize("@ss.hasPermissions('btn:user:update')")
