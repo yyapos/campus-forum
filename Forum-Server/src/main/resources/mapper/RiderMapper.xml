@@ -63,34 +63,63 @@
 
     <!--查询审核通过（status=2）的骑手 -->
     <select id="selectAuditPassedRider" resultType="com.shenkong.entity.Rider">
-        SELECT <include refid="riderColumns"/>
+        SELECT
+            r.riderId,
+            r.riderName,
+            r.pwd,
+            r.tel,
+            r.sex,
+            r.address,
+            r.emergencyContact,
+            r.idCard,
+            r.status,
+            r.delflag,
+            r.withdrawal,
+            -- 子查询取最新提现申请金额
+            (SELECT IFNULL(ra.applyMoney, 0.00)
+             FROM t_rider_apply ra
+             WHERE ra.riderId = r.riderId
+             ORDER BY ra.riderApplyId DESC
+                LIMIT 1) AS applyMoney,
+        -- 用MAX聚合字典名称（兼容严格模式，结果不变）
+        MAX(d.dictionaryName) AS statusName
         FROM t_rider r
-        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
-        LEFT JOIN t_dictionary d ON r.status = d.dkey
-        AND d.preId = (
-        SELECT dictionaryId
-        FROM t_dictionary
-        WHERE dictionaryName = '审核组'
-        AND delflag = '0'
-        LIMIT 1
-        )
-        AND d.delflag = '0'
+            LEFT JOIN t_dictionary d ON r.status = d.dkey
+            AND d.preId = (
+            SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+            )
+            AND d.delflag = '0'
         WHERE r.delflag = '0' AND r.status = '2'
+        -- GROUP BY 包含所有非聚合的主表字段（riderId是主键，其他字段由主键唯一确定）
+        GROUP BY r.riderId, r.riderName, r.pwd, r.tel, r.sex, r.address,
+            r.emergencyContact, r.idCard, r.status, r.delflag, r.withdrawal
     </select>
 
 
     <!--根据姓名/手机号查询审核通过（status=2）的骑手 -->
     <select id="selectAuditPassedRiderByCondition" resultType="com.shenkong.entity.Rider">
-        SELECT <include refid="riderColumns"/>
+        SELECT
+        r.riderId,
+        r.riderName,
+        r.pwd,
+        r.tel,
+        r.sex,
+        r.address,
+        r.emergencyContact,
+        r.idCard,
+        r.status,
+        r.delflag,
+        r.withdrawal,
+        (SELECT IFNULL(ra.applyMoney, 0.00)
+        FROM t_rider_apply ra
+        WHERE ra.riderId = r.riderId
+        ORDER BY ra.riderApplyId DESC
+        LIMIT 1) AS applyMoney,
+        MAX(d.dictionaryName) AS statusName
         FROM t_rider r
-        LEFT JOIN t_rider_apply ra ON r.riderId = ra.riderId
         LEFT JOIN t_dictionary d ON r.status = d.dkey
         AND d.preId = (
-        SELECT dictionaryId
-        FROM t_dictionary
-        WHERE dictionaryName = '审核组'
-        AND delflag = '0'
-        LIMIT 1
+        SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
         )
         AND d.delflag = '0'
         <where>
@@ -98,11 +127,12 @@
             <if test="riderName != null and riderName.trim() != ''">
                 AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
             </if>
-            <!-- 关键修改：手机号从精确匹配改为模糊匹配 -->
             <if test="tel != null and tel.trim() != ''">
                 AND r.tel LIKE CONCAT('%', #{tel}, '%')
             </if>
         </where>
+        GROUP BY r.riderId, r.riderName, r.pwd, r.tel, r.sex, r.address,
+        r.emergencyContact, r.idCard, r.status, r.delflag, r.withdrawal
     </select>
     <!--修改骑手审核状态 -->
     <update id="updateRiderStatus">
