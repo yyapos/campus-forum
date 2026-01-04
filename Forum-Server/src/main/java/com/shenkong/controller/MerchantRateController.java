@@ -72,7 +72,7 @@ public class MerchantRateController {
      * @return 修改结果
      */
     @RequestMapping("/updateDefualtMerchantRate")
-    public Result<Integer> updateDefualtcommissionRate(@RequestParam BigDecimal commissionRate) {
+    public Result<Integer> updateDefualtcommissionRate(@RequestParam String commissionRate) {
         return merchantRateService.updateDefaultCommissionRate(commissionRate);
     }
 }

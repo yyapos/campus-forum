@@ -45,5 +45,5 @@ public interface MerchantRateService {
      * @param commissionRate 分佣比例
      * @return 更新结果
      */
-    Result<Integer> updateDefaultCommissionRate(BigDecimal commissionRate);
+    Result<Integer> updateDefaultCommissionRate(String commissionRate);
 }

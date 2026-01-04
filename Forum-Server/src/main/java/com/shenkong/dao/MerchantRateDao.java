@@ -14,4 +14,7 @@ public interface MerchantRateDao extends BaseMapper<MerchantRate> {
 
     // 更改商家默认分佣比例
     int updateDefaultCommissionRate(BigDecimal commissionRate);
+
+    // 获取合伙人分佣比例
+    BigDecimal getPartnerCommissionRate();
 }

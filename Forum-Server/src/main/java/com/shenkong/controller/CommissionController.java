@@ -79,7 +79,7 @@ public class CommissionController {
      * @return 修改结果
      */
     @RequestMapping("/updateAllPartnerCommissionRate")
-    public Result<Integer> updateAllPartnerCommissionRate(@RequestParam BigDecimal commissionRate) {
+    public Result<Integer> updateAllPartnerCommissionRate(@RequestParam String commissionRate) {
         return commissionService.updateAllPartnerCommissionRate(commissionRate);
     }
 }

@@ -12,4 +12,7 @@
         update t_commissionrate set rateValue = #{commissionRate} where rateName = '商家'
     </update>
 
+    <select id="getPartnerCommissionRate" resultType="decimal">
+        select rateValue from t_commissionrate where rateName = '合伙人'
+    </select>
 </mapper>
