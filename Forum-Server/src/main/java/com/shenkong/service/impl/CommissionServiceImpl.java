@@ -226,10 +226,33 @@ public class CommissionServiceImpl implements CommissionService {
      * @return 修改结果
      */
     @Override
-    public Result<Integer> updateAllPartnerCommissionRate(BigDecimal commissionRate) {
-        if(commissionRate != null){
-            int row = commissionDao.updateAllPartnerCommissionRate(commissionRate);
-            return row > 0 ? Result.success(row) : Result.error("修改失败");
+    @Transactional (rollbackFor = Exception.class)
+    public Result<Integer> updateAllPartnerCommissionRate(String commissionRate) {
+        if(commissionRate != null && !commissionRate.trim().isEmpty()){ // 补空字符串校验
+            // 获取默认商家分佣比例
+            BigDecimal DefaultCommissionRate = commissionDao.selectDefaultCommissionRate();
+            if(DefaultCommissionRate == null){
+                return Result.error("请先设置默认商家分佣比例");
+            }else{
+                try { // 2. 加异常捕获，定位具体错误
+                    // 转换为BigDecimal，避免String直接传入MyBatis的类型转换异常
+                    BigDecimal commissionRateBig = new BigDecimal(commissionRate.trim()).setScale(2);
+                    // 计算总的分佣比例
+                    BigDecimal sum = DefaultCommissionRate.add(commissionRateBig);
+
+                    // 可选：校验sum上限（比如不能超过0.9）
+                    if(sum.compareTo(new BigDecimal("0.9")) > 0){
+                        return Result.error("商家默认比例+合伙人新比例之和不能超过0.9（当前合计：" + sum + "）");
+                    }
+
+                    // 3. 传入BigDecimal给DAO，避免String转decimal的隐性异常
+                    int row = commissionDao.updateAllPartnerCommissionRate(commissionRateBig);
+                    return row > 0 ? Result.success(row) : Result.error("修改失败");
+                } catch (Exception e) { // 捕获所有异常，打印具体原因
+                    e.printStackTrace(); // 关键！打印完整异常栈，定位具体错误
+                    return Result.error("修改失败：" + e.getMessage());
+                }
+            }
         }
         return Result.error("不能为空");
     }

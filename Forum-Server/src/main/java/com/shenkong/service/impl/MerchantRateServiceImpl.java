@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 public class MerchantRateServiceImpl implements MerchantRateService {
@@ -89,17 +90,50 @@ public class MerchantRateServiceImpl implements MerchantRateService {
      */
     @Override
     @Transactional
-    public Result<Integer> updateDefaultCommissionRate(BigDecimal commissionRate) {
-        // 获取商家默认比例
+    public Result<Integer> updateDefaultCommissionRate(String commissionRate) {
+        // 1. 空值校验
+        if(commissionRate==null){
+            return Result.error("比例不能为空");
+        }
+
+        // 字符串转BigDecimal + 格式校验
+        BigDecimal commissionRateBig;
+        try {
+            commissionRateBig = new BigDecimal(commissionRate.trim()).setScale(2, RoundingMode.HALF_UP);
+        } catch (NumberFormatException e) {
+            return Result.error("比例格式错误，请输入有效数字（如0.8）");
+        }
+
+        // 2. 比例不能小于0（替换为转换后的BigDecimal比较）
+        if(commissionRateBig.compareTo(BigDecimal.ZERO)<=0){
+            return Result.error("比例不能小于0");
+        }
+
+        // 3. 获取合作方比例 + 空值兜底
+        BigDecimal partnerCommissionRate = merchantRateDao.getPartnerCommissionRate();
+        if (partnerCommissionRate == null) {
+            partnerCommissionRate = BigDecimal.ZERO;
+        }
+        System.out.println("partnerCommissionRate = " + partnerCommissionRate);
+
+        // 4. 计算合计值（使用转换后的BigDecimal）
+        BigDecimal sum = partnerCommissionRate.add(commissionRateBig);
+        // 核心：sum必须满足 0 ≤ sum ≤ 0.9，超出则返回错误
+        if (sum.compareTo(BigDecimal.ZERO) < 0 || sum.compareTo(new BigDecimal("0.9")) > 0) {
+            return Result.error("商家默认比例与合作方比例之和必须在0到0.9之间（当前合计：" + sum + "）");
+        }
+
+        // 5. 获取商家默认比例
         BigDecimal defaultCommissionRate = merchantRateDao.getDefaultCommissionRate();
         // 更新正在使用该默认比例的商家分佣比例
         LambdaUpdateWrapper<MerchantRate> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(MerchantRate::getCommissionRate, defaultCommissionRate)
                 .eq(MerchantRate::getDelFlag, "0")
-                .set(MerchantRate::getCommissionRate, commissionRate);
+                .set(MerchantRate::getCommissionRate, commissionRateBig); // 替换为转换后的BigDecimal
         merchantRateDao.update(null, updateWrapper);
-        // 更新商家默认比例
-        int row = merchantRateDao.updateDefaultCommissionRate(commissionRate);
+
+        // 6. 更新商家默认比例（使用转换后的BigDecimal）
+        int row = merchantRateDao.updateDefaultCommissionRate(commissionRateBig);
         return row > 0 ? Result.success(row) : Result.error("更新失败");
     }
 
