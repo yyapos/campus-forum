@@ -70,15 +70,19 @@ public class MerchantServiceImpl implements MerchantService {
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         // 验证列表中是否有相同的用户
         queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName())
-                .eq(Merchant::getTel, merchant.getTel())
-                .eq(Merchant::getArea, merchant.getArea())
-                .eq(Merchant::getPaymentAccount, merchant.getPaymentAccount())
-                .eq(Merchant::getAddress, merchant.getAddress())
                 .eq(Merchant::getDelflag, "0")
                 .eq(Merchant::getDel, "0")
                 .eq(Merchant::getStatus, "2");
         if (merchantDao.selectCount(queryWrapper) > 0) {
-            return Result.error("相同商户已存在，请更换商户申请");
+            return Result.error("同名商户申请已存在，请更换商户申请");
+        }
+        LambdaQueryWrapper<Merchant> queryWrapper2 = new LambdaQueryWrapper<>();
+        // 验证列表中是否有相同的商户
+        queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName())
+                .eq(Merchant::getDelflag, "0")
+                .eq(Merchant::getStatus, "2");
+        if (merchantDao.selectCount(queryWrapper2) > 0) {
+            return Result.error("同名商户已存在，请更换商户申请");
         }
 
         int row = merchantDao.insert(merchant);
@@ -383,7 +387,6 @@ public class MerchantServiceImpl implements MerchantService {
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         // 验证列表中是否有相同的商户
         queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName())
-                .eq(Merchant::getTel, merchant.getTel())
                 .eq(Merchant::getDelflag, "0")
                 .eq(Merchant::getStatus, "2");
         if (merchantDao.selectCount(queryWrapper) > 0) {
