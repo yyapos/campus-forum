@@ -77,6 +77,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     int updateOrderFinalInfo(@Param("orderId") Integer orderId,
                              @Param("address") String address,
                              @Param("outUserName") String outUserName,
+                             @Param("contactTel") String contactTel, // 增加此参数
                              @Param("remark") String remark,
                              @Param("status") String status,
                              @Param("newAmount") BigDecimal newAmount);
