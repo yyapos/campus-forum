@@ -213,7 +213,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<Map<String, Object>> initOrder(Integer outUserId, Integer merchantId) {
-        // 1. 获取预览数据
+        // 1. 获取预览数据（购物车中的商品及商家信息）
         Result<ShopCarListResponseVO> preview = shopCarService.getMerchantCart(outUserId, merchantId);
         if (preview.getCode() != 200 || preview.getData().getMerchantCarts().isEmpty()) {
             return Result.error("获取结算数据失败");
@@ -230,7 +230,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         String initialFullAddress = defaultAddress.getContactAddress() +
                 (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
 
-        // 3. 收益费率与分账计算 (保持原有逻辑)
+        // 3. 收益费率与分账计算
         BigDecimal merchantRate = shopCarAndGoodsDao.selectMerchantRateByName(cart.getMerchantName());
         BigDecimal partnerRate = shopCarAndGoodsDao.selectPartnerRate();
         BigDecimal sumMerchant = BigDecimal.ZERO;
@@ -262,27 +262,43 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                 initialFullAddress
         );
 
-        // 5. 生成主订单
+        // 5. 生成主订单实体并入库
         Order order = new Order();
         order.setOutUserId(outUserId);
         order.setMerchantId(merchantId);
         order.setMerchantName(cart.getMerchantName());
-        order.setPaymentAmount(goodsTotal.add(initialDeliveryFee)); // 总额 = 商品 + 运费
+        order.setPaymentAmount(goodsTotal.add(initialDeliveryFee)); // 总额 = 商品合计 + 初始运费
         order.setMerchantProfit(sumMerchant);
         order.setPartnerProfit(sumPartner);
         order.setPlatformProfit(sumPlatform);
-        order.setOrderStatus("1"); // 待付款
+        order.setOrderStatus("1"); // 状态设定为 1:待付款
         order.setOrderTime(LocalDateTime.now());
-        order.setOrderNum(System.currentTimeMillis() + "" + (int)((Math.random() * 9 + 1) * 1000));
+        // 生成唯一订单号
+        String orderNum = System.currentTimeMillis() + "" + (int)((Math.random() * 9 + 1) * 1000);
+        order.setOrderNum(orderNum);
         order.setAddress(initialFullAddress);
         order.setOutUserName(defaultAddress.getContactName());
+        order.setContactTel(defaultAddress.getContactTel()); // 存储下单时刻的电话快照
 
         shopCarAndGoodsDao.insertMerchantOrder(order);
         Integer orderId = order.getOrderId();
 
-        // 6. 写入 Redis 超时监控（15分钟）并迁移明细、清空购物车
+        // 6. 写入 Redis 业务逻辑
+        // A. 写入订单超时自动取消监控（15分钟）
         redisUtil.setValueEx("ORDER_CONFIRM:" + orderId, orderId, 900);
 
+        // B. 【新增核心逻辑】：同步预估时间到 Redis
+        // 采用与查询接口一致的 Key 前缀 "ORDER_ESTIMATE:"
+        LocalDateTime now = LocalDateTime.now();
+        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+        String startTime = now.plusMinutes(30).format(formatter);
+        String endTime = now.plusMinutes(60).format(formatter);
+        String estimateRange = startTime + "-" + endTime;
+
+        // 将预估范围存入 Redis，有效期设为 2 小时 (7200秒)
+        redisUtil.setValueEx("ORDER_ESTIMATE:" + orderNum, estimateRange, 7200);
+
+        // 7. 迁移订单明细并清空购物车
         List<OrderItemDTO> orderItems = new ArrayList<>();
         for (ShopCarItemVO item : items) {
             orderItems.add(OrderItemDTO.builder()
@@ -294,15 +310,16 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         shopCarAndGoodsDao.batchInsertOrderItems(orderItems);
         this.clearMerchantCart(outUserId, merchantId);
 
-        // 7. 返回结果给前端，用于回显金额
+        // 8. 封装返回结果，用于前端 UI 渲染
         Map<String, Object> resultMap = new HashMap<>();
         resultMap.put("orderId", orderId);
-        resultMap.put("goodsTotal", goodsTotal);           // 商品总额（固定值，用于前端加总）
-        resultMap.put("initialDeliveryFee", initialDeliveryFee); // 初始运费（变化值）
+        resultMap.put("orderNum", orderNum);
+        resultMap.put("goodsTotal", goodsTotal);
+        resultMap.put("initialDeliveryFee", initialDeliveryFee);
+        resultMap.put("merchantName", cart.getMerchantName());
+        resultMap.put("items", items);
+        resultMap.put("estimateTime", estimateRange); // 返回此时计算的预估时间范围
 
-        // 额外增加以下内容以渲染 UI
-        resultMap.put("merchantName", cart.getMerchantName()); // 商家名称
-        resultMap.put("items", items); // 商品列表快照（包含图片、规格、单价、数量）
         return Result.success(resultMap);
     }
 
@@ -343,7 +360,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         BigDecimal finalAmount = goodsTotal.add(finalDeliveryFee);
 
         int rows = shopCarAndGoodsDao.updateOrderFinalInfo(
-                orderId, fullAddress, finalAddress.getContactName(), remark, "3", finalAmount
+                orderId, fullAddress, finalAddress.getContactName(),finalAddress.getContactTel(), remark, "3", finalAmount
         );
 
         return rows > 0 ? Result.success("订单提交成功") : Result.error("更新失败");

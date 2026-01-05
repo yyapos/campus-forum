@@ -309,4 +309,61 @@
           AND o.orderStatus = '2'
           AND o.delflag = '0'
     </update>
+
+
+    <!-- 用户端-->
+    <select id="selectTakeoutDictionary" resultType="com.shenkong.dto.OrderStatusDTO">
+        SELECT dkey, dictionaryName AS dictionaryName
+        FROM t_dictionary
+        WHERE preId = 15 AND delflag = '0'
+    </select>
+
+    <select id="selectTakeoutOrders" resultType="com.shenkong.entity.Order">
+        SELECT
+        orderId, orderNum, orderTime, paymentAmount,
+        address, orderStatus, outUserName, merchantName,
+        serviceName, serviceStaffName, outUserId
+        FROM t_order
+        WHERE outUserId = #{outUserId}
+        AND delflag = '0'
+        AND serviceStaffId IS NULL
+        AND orderStatus IN
+        <foreach collection="statusList" item="s" open="(" separator="," close=")">
+            #{s}
+        </foreach>
+        ORDER BY orderTime DESC
+    </select>
+    <select id="selectTakeoutOrderItems" resultType="com.shenkong.vo.TakeoutOrderItemVO">
+        SELECT
+            oi.goodsId,
+            oi.goodsName,
+            oi.goodsNum,
+            g.goodsPicture,
+            m.modelName AS specInfo,
+            CASE
+                WHEN oi.modelId > 0 THEN m.modelPrice
+                ELSE g.price
+                END AS goodsPrice
+        FROM t_order_item oi
+                 LEFT JOIN t_goods g ON oi.goodsId = g.goodsId
+                 LEFT JOIN t_model m ON oi.modelId = m.modelId
+        WHERE oi.orderId = #{orderId}
+    </select>
+    <select id="selectOrderById" resultType="com.shenkong.entity.Order">
+        SELECT
+            orderId, orderNum, orderTime, paymentAmount,
+            address, orderStatus, serviceProfit, partnerProfit,
+            platformProfit, merchantProfit, serviceStaffName,
+            outUserName, serviceName, merchantName, delflag,
+            merchantId, serviceStaffId, outUserId,
+            contactTel
+        FROM t_order
+        WHERE orderId = #{orderId} AND delflag = '0'
+    </select>
+    <select id="selectRiderInfoByOrderNum" resultType="com.shenkong.dto.TakeoutRiderDTO">
+        SELECT riderName, riderTel
+        FROM t_rider_order
+        WHERE riderOrderNum = #{orderNum}
+            LIMIT 1
+    </select>
 </mapper>
