@@ -170,4 +170,35 @@
         FROM t_rider_image
         WHERE riderId = #{riderId} AND delflag = '0'
     </select>
+    <!-- 根据骑手ID查询骑手详细信息 -->
+    <select id="selectRiderById" resultType="com.shenkong.entity.Rider">
+        SELECT
+            r.riderId,
+            r.riderName,
+            r.pwd,
+            r.tel,
+            r.sex,
+            r.address,
+            r.emergencyContact,
+            r.idCard,
+            r.status,
+            r.delflag,
+            r.withdrawal, -- 实时余额（最新）
+            -- 子查询：最新提现申请金额（无则返回0.00）
+            IFNULL((SELECT ra.applyMoney
+                    FROM t_rider_apply ra
+                    WHERE ra.riderId = r.riderId
+                    ORDER BY ra.riderApplyId DESC
+                LIMIT 1), 0.00) AS applyMoney,
+            MAX(d.dictionaryName) AS statusName
+        FROM t_rider r
+                 LEFT JOIN t_dictionary d ON r.status = d.dkey
+            AND d.preId = (
+                SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+            )
+            AND d.delflag = '0'
+        WHERE r.riderId = #{riderId} AND r.delflag = '0'
+        GROUP BY r.riderId, r.riderName, r.pwd, r.tel, r.sex, r.address,
+            r.emergencyContact, r.idCard, r.status, r.delflag, r.withdrawal
+    </select>
 </mapper>
