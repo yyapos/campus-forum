@@ -77,5 +77,6 @@ public interface RiderDao {
     Integer checkRiderExists(@Param("riderId") Integer riderId);
     //动态更新骑手基础信息
     int updateRiderInfo(Rider rider);
-
+    // 根据骑手ID查询骑手详细信息
+    Rider selectRiderById(@Param("riderId") Integer riderId);
 }
