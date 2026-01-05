@@ -11,6 +11,7 @@ import com.shenkong.service.MenuService;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
 import com.shenkong.vo.MenuVO;
+import com.shenkong.vo.RefreshVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -46,10 +47,10 @@ public class PermissionsRefreshService {
         List<Integer> roleIds = userRoles.stream().map(UserRole::getRoleId).filter(Objects::nonNull).collect(Collectors.toList());
         List<Integer> menuIds = menuDao.selectMenuIdsByRoleIds(roleIds);
         List<String> allPermissions = new ArrayList<>();
-        List<MenuVO> menuVOList = new ArrayList<>();
+        List<RefreshVO> menuVOList = new ArrayList<>();
         if(!CollectionUtils.isEmpty(menuIds)){
             List<String> menuPermissions = menuService.selectMenuPermsByMenuId(menuIds);
-            List<MenuVO> menuListBymenuIds = menuDao.getMenuListBymenuIds(menuIds);
+            List<RefreshVO> menuListBymenuIds = menuDao.getMenuNameByIds(menuIds);
             menuVOList.addAll(menuListBymenuIds);
             allPermissions.addAll(menuPermissions);
         }

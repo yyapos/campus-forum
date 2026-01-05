@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Menu;
 import com.shenkong.vo.MenuVO;
+import com.shenkong.vo.RefreshVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -28,8 +29,7 @@ public interface MenuDao extends BaseMapper<Menu> {
 //    String selectPermByAccessPath(@Param("url") String url);
         List<String> seelctPermByRoutingAddress(@Param("cleanUrl") String cleanUrl,
                                                 @Param("urlPrefix")String urlPerfix);
-
-
+        List<RefreshVO> getMenuNameByIds(@Param("menuIds")List<Integer> menuIds);
 }
 
 

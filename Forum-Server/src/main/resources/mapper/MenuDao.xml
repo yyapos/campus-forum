@@ -26,4 +26,13 @@
         </foreach>
         and delflag = '0' order by t.sort ASC
     </select>
+    <select id="getMenuNameByIds" resultType="com.shenkong.vo.RefreshVO">
+        select menuName ,permissions from t_menu
+        where menuId in
+        <foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+            #{menuId}
+        </foreach>
+        and delflag = '0' order by sort ASC
+    </select>
+
 </mapper>
