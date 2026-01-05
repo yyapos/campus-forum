@@ -99,4 +99,7 @@ public class Order {
      * 用户ID（数据库表t_order的outUserId字段）
      */
     private Integer outUserId;
+
+    // 下单的联系方式快照
+    private String contactTel;
 }

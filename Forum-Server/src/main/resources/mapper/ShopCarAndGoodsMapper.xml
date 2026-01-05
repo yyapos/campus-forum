@@ -60,14 +60,14 @@
             paymentAmount, serviceProfit, merchantProfit,
             partnerProfit, platformProfit, orderStatus,
             orderTime, serviceName, delflag,
-            orderNum, address, outUserName
-        ) VALUES (
-                     #{order.outUserId}, #{order.merchantId}, #{order.merchantName},
-                     #{order.paymentAmount}, #{order.serviceProfit}, #{order.merchantProfit},
-                     #{order.partnerProfit}, #{order.platformProfit}, #{order.orderStatus},
-                     #{order.orderTime}, #{order.serviceName}, '0',
-                     #{order.orderNum}, #{order.address}, #{order.outUserName}
-                 )
+            orderNum, address, outUserName,
+            contactTel  ) VALUES (
+                                     #{order.outUserId}, #{order.merchantId}, #{order.merchantName},
+                                     #{order.paymentAmount}, #{order.serviceProfit}, #{order.merchantProfit},
+                                     #{order.partnerProfit}, #{order.platformProfit}, #{order.orderStatus},
+                                     #{order.orderTime}, #{order.serviceName}, '0',
+                                     #{order.orderNum}, #{order.address}, #{order.outUserName},
+                                     #{order.contactTel} )
     </insert>
 
     <insert id="batchInsertOrderItems">
@@ -84,7 +84,12 @@
     </insert>
 
     <select id="selectOrderAddress" resultType="com.shenkong.entity.OrderUserAddress">
-        SELECT contactName, contactAddress, doorNumber, outUserAddressId
+        SELECT
+        contactName,
+        contactAddress,
+        doorNumber,
+        outUserAddressId,
+        contactTel
         FROM t_outuser_address
         <where>
             <if test="outUserId != null">
@@ -107,7 +112,7 @@
         UPDATE t_order
         SET address = #{address},
             outUserName = #{outUserName},
-            serviceName = #{remark},
+            contactTel = #{contactTel},  serviceName = #{remark},
             orderStatus = #{status},
             paymentAmount = #{newAmount}
         WHERE orderId = #{orderId}

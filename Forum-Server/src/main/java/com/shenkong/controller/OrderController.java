@@ -6,10 +6,10 @@ import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.TakeoutOrderDetailVO;
+import com.shenkong.vo.TakeoutOrderListVO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -130,5 +130,31 @@ public class OrderController {
 
         // 2. 调用 Service 层执行逻辑 (状态 2 -> 4 及资金结算)
         return orderService.finishOrder(orderId, staffId);
+    }
+
+
+    /**
+     * 获取当前用户的外卖订单列表
+     * @param outUserId 当前登录用户ID
+     * @param type 订单分类 (0:全部, 1:待付款, 2:待收货, 3:已完成)
+     * @return 返回 TakeoutOrderListVO 集合，包含商家名、金额及商品预览
+     */
+    @GetMapping("/getTakeoutList")
+    public Result<List<TakeoutOrderListVO>> getTakeoutList(
+            @RequestParam Integer outUserId,
+            @RequestParam Integer type) {
+        // 调用 Service 层处理状态映射与 serviceStaffId IS NULL 的过滤逻辑
+        return orderService.getTakeoutOrderList(outUserId, type);
+    }
+
+    /**
+     * 获取外卖订单详细回显信息
+     * @param orderId 订单主键ID
+     * @return 返回 TakeoutOrderDetailVO，包含收货地址、联系电话、备注及费用明细
+     */
+    @GetMapping("/getTakeoutDetail")
+    public Result<TakeoutOrderDetailVO> getTakeoutDetail(@RequestParam Integer orderId) {
+        // 调用 Service 层组装主表信息、字典状态、地址电话及商品快照
+        return orderService.getTakeoutOrderDetail(orderId);
     }
 }

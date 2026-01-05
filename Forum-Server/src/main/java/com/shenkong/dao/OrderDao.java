@@ -5,11 +5,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.dto.ServiceOrderDTO;
+import com.shenkong.dto.TakeoutRiderDTO;
 import com.shenkong.entity.Order;
+import com.shenkong.vo.TakeoutOrderItemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface OrderDao extends BaseMapper<Order> {
@@ -67,4 +70,41 @@ public interface OrderDao extends BaseMapper<Order> {
      * @return 受影响行数
      */
     int completeOrderAndSettlement(@Param("orderId") Integer orderId, @Param("staffId") Integer staffId);
+
+
+
+
+
+    // 用户端
+
+    /**
+     * 获取外卖状态字典映射 (preId=15)
+     */
+    List<OrderStatusDTO> selectTakeoutDictionary();
+
+    /**
+     * 查询外卖订单列表
+     * 判定逻辑：serviceStaffId IS NULL
+     */
+    List<Order> selectTakeoutOrders(
+            @Param("outUserId") Integer outUserId,
+            @Param("statusList") List<String> statusList
+    );
+
+    /**
+     * 查询外卖订单商品项及其图片、规格回显
+     */
+    List<TakeoutOrderItemVO> selectTakeoutOrderItems(@Param("orderId") Integer orderId);
+    /**
+     * 根据订单主键ID查询订单详情
+     * @param orderId 订单ID
+     * @return 订单实体对象
+     */
+    Order selectOrderById(@Param("orderId") Integer orderId);
+    /**
+     * 根据订单编号在骑手订单表中查询骑手姓名和电话
+     * @param orderNum 订单编号
+     * @return 包含骑手信息的 Map (字段包含 riderName, riderTel)
+     */
+    TakeoutRiderDTO selectRiderInfoByOrderNum(@Param("orderNum") String orderNum);
 }
