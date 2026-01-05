@@ -9,6 +9,8 @@ import com.shenkong.entity.User;
 import com.shenkong.entity.UserRole;
 import com.shenkong.service.MenuService;
 import com.shenkong.util.RedisUtil;
+import com.shenkong.util.Result;
+import com.shenkong.vo.MenuVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -37,15 +39,18 @@ public class PermissionsRefreshService {
     private MenuDao menuDao;
     @Autowired
     private MenuService menuService;
-    public void refreshUserPermission(Integer userId, User user){
+    public Result refreshUserPermission(Integer userId, User user){
         LambdaQueryWrapper<UserRole> userRoleLambdaQueryWrapper = new LambdaQueryWrapper<>();
         userRoleLambdaQueryWrapper.eq(UserRole::getUserId,userId);
         List<UserRole> userRoles = userRoleDao.selectList(userRoleLambdaQueryWrapper);
         List<Integer> roleIds = userRoles.stream().map(UserRole::getRoleId).filter(Objects::nonNull).collect(Collectors.toList());
         List<Integer> menuIds = menuDao.selectMenuIdsByRoleIds(roleIds);
         List<String> allPermissions = new ArrayList<>();
+        List<MenuVO> menuVOList = new ArrayList<>();
         if(!CollectionUtils.isEmpty(menuIds)){
             List<String> menuPermissions = menuService.selectMenuPermsByMenuId(menuIds);
+            List<MenuVO> menuListBymenuIds = menuDao.getMenuListBymenuIds(menuIds);
+            menuVOList.addAll(menuListBymenuIds);
             allPermissions.addAll(menuPermissions);
         }
         UserLogin userLogin = new UserLogin(user,allPermissions);
@@ -55,6 +60,6 @@ public class PermissionsRefreshService {
                 .collect(Collectors.toList());
         UsernamePasswordAuthenticationToken newAuth = new UsernamePasswordAuthenticationToken(userLogin,null,newAuthorities);
         SecurityContextHolder.getContext().setAuthentication(newAuth);
-
+        return Result.success(menuVOList);
     }
 }

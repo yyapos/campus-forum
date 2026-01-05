@@ -28,7 +28,7 @@ public class RefreshController {
         }
         User user = userL.getUser();
         Integer userId = user.getUserId();
-        prs.refreshUserPermission(userId,user);
-        return Result.success();
+        Result result = prs.refreshUserPermission(userId, user);
+        return Result.success(result);
     }
 }

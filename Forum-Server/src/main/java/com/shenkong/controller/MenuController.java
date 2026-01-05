@@ -76,7 +76,7 @@ public class MenuController {
     }
 
     @GetMapping("/gmine")
-    public Result getmymenu(@RequestParam List<Integer> roleIds){
-        return menuService.getmymenu(roleIds);
+    public Result getmymenu(@RequestParam Integer userId){
+        return menuService.getmymenu(userId);
     }
 }

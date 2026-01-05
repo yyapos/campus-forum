@@ -6,9 +6,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.MenuDao;
 import com.shenkong.dao.RoleDao;
+import com.shenkong.dao.UserRoleDao;
 import com.shenkong.dto.MenuDTO;
 import com.shenkong.dto.MenuUpdateDTO;
 import com.shenkong.entity.Menu;
+import com.shenkong.entity.UserRole;
 import com.shenkong.service.MenuService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
@@ -39,6 +41,8 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
     @Autowired
     private FileUploadUtil fileUploadUtil;
     private RoleDao roleDao;
+    @Autowired
+    private UserRoleDao userRoleDao;
 
     @Override
     public List<String> selectMenuPermsByMenuId(List<Integer> menuIds) {
@@ -281,7 +285,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
     }
 
     @Override
-    public Result<List<MenuVO>> getmymenu(List<Integer> roleIds) {
+    public Result<List<MenuVO>> getmymenu(Integer userId) {
+
+        List<Integer> roleIds = userRoleDao.selectRoleIdsByUserId(userId);
         if(CollectionUtils.isEmpty(roleIds)){
             return Result.error("没有角色");
         }
