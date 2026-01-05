@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.MenuDao;
+import com.shenkong.dao.RoleDao;
 import com.shenkong.dto.MenuDTO;
 import com.shenkong.dto.MenuUpdateDTO;
 import com.shenkong.entity.Menu;
@@ -40,6 +41,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         private MenuDao menuDao;
     @Autowired
     private FileUploadUtil fileUploadUtil;
+    private RoleDao roleDao;
 
     @Override
     public List<String> selectMenuPermsByMenuId(List<Integer> menuIds) {
@@ -279,6 +281,13 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
                 .map(String::trim)
                 .distinct() // 去重
                 .toList();
+    }
+
+    @Override
+    public Result getmymenu(List<Integer> roleIds) {
+        List<Integer> menuids = menuDao.selectMenuIdsByRoleIds(roleIds);
+        List<String> menuNamesBymenuIds = menuDao.getMenuNamesBymenuIds(menuids);
+        return Result.success(menuNamesBymenuIds);
     }
 
     /**

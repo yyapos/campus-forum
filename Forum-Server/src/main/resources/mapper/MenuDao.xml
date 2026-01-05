@@ -18,4 +18,12 @@
         and menuType in ('目录','菜单')
         and (routingAddress = #{cleanUrl} or routingAddress like concat(#{urlPrefix},'%'))
     </select>
+    <select id="getMenuNamesBymenuIds" resultType="java.lang.String">
+        SELECT t_menu.menuName from t_menu
+        where menuId in
+        <foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+            #{menuId}
+        </foreach>
+        and delflag = '0'
+    </select>
 </mapper>

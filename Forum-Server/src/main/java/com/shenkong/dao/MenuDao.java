@@ -18,7 +18,7 @@ public interface MenuDao extends BaseMapper<Menu> {
     //根据角色id查询可见菜单
 
     List<Integer> selectMenuIdsByRoleIds(@Param("roleIds") List<Integer> roleIds);
-
+    List<String> getMenuNamesBymenuIds(@Param("menuIds")List<Integer> menus);
 //
 //    @Select("SELECT permissions FROM t_menu " +
 //            "WHERE accessPath = #{url} " + // 仅用accessPath匹配URL

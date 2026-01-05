@@ -31,7 +31,7 @@ public class MenuController {
 //    @PreAuthorize("@ss.hasPermissions('sys:mana:menu')")
     public Result menuList(@RequestParam(value = "pageIndex" ,defaultValue = "1") Integer pageIndex,
                            @RequestParam(value="pageSize",defaultValue = "8") Integer pageSize){
-       return   menuService.getListPage(pageIndex,pageSize);
+       return menuService.getListPage(pageIndex,pageSize);
     }
     @PostMapping("/query")
 //    @PreAuthorize("@ss.hasPermissions('btn:menu:query')")
@@ -73,5 +73,10 @@ public class MenuController {
 //    @PreAuthorize("@ss.hasPermissions('btn:menu:delete')")
     public Result deleteMenu(@RequestBody MenuDTO menuDTO){
         return menuService.deleteMenu(menuDTO);
+    }
+
+    @GetMapping("/gmine")
+    public Result getmymenu(@RequestParam List<Integer> roleIds){
+        return menuService.getmymenu(roleIds);
     }
 }
