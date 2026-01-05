@@ -15,4 +15,8 @@
     <update id="delServices" parameterType="int">
         update t_Services set delflag = 1 where serviceId = #{serviceId}
     </update>
+
+    <select id="selectDefaultCommissionRate" resultType="java.math.BigDecimal">
+        SELECT rateValue FROM t_commissionrate where rateId = 2
+    </select>
 </mapper>

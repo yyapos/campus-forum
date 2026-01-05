@@ -282,4 +282,27 @@ public class RiderServiceImpl implements RiderService {
             return Result.error("骑手信息修改失败（无字段需要更新或数据无变化）");
         }
     }
+    //根据骑手ID查询骑手详细信息
+    @Override
+    public Result<Rider> getRiderById(Integer riderId) {
+        // 1. 参数非空/合法性校验
+        if (riderId == null || riderId < 1) {
+            return Result.error("骑手ID不能为空且必须为正整数");
+        }
+
+        // 2. 校验骑手是否存在（未删除）
+        Integer existCount = riderDao.checkRiderExists(riderId);
+        if (existCount == null || existCount == 0) {
+            return Result.error("骑手ID不存在或已被删除");
+        }
+
+        // 3. 查询骑手详细信息
+        Rider rider = riderDao.selectRiderById(riderId);
+        if (rider == null) {
+            return Result.error("骑手信息查询失败");
+        }
+
+        // 4. 返回结果
+        return Result.success(rider);
+    }
 }
