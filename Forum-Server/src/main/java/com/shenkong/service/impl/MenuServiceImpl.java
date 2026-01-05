@@ -23,10 +23,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -284,10 +281,37 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
     }
 
     @Override
-    public Result getmymenu(List<Integer> roleIds) {
+    public Result<List<MenuVO>> getmymenu(List<Integer> roleIds) {
+        if(CollectionUtils.isEmpty(roleIds)){
+            return Result.error("没有角色");
+        }
+
+
         List<Integer> menuids = menuDao.selectMenuIdsByRoleIds(roleIds);
-        List<String> menuNamesBymenuIds = menuDao.getMenuNamesBymenuIds(menuids);
-        return Result.success(menuNamesBymenuIds);
+        List<MenuVO> menuList = menuDao.getMenuListBymenuIds(menuids);
+        //构建菜单id-> 菜单Vo的映射
+       List<MenuVO> rootMenus = menuList.stream()
+               .filter(menu->menu.getPreId()==0)
+               .collect(Collectors.toList());
+        //构建子菜单
+        rootMenus=  rootMenus.stream()
+                .map(rootMenu -> buildChildren(rootMenu, menuList))
+                .collect(Collectors.toList());
+        return Result.success(rootMenus);
+    }
+    private static MenuVO buildChildren(MenuVO parentVo,List<MenuVO> menuVOList){
+        List<MenuVO> childMenus = menuVOList.stream()
+                .filter(childMenu -> parentVo.getMenuId().equals(childMenu.getPreId()))
+                .collect(Collectors.toList());
+        if(!CollectionUtils.isEmpty(childMenus)){
+            childMenus.stream()
+                    .map(childMenu->buildChildren(childMenu,menuVOList))
+                    .collect(Collectors.toList());
+            parentVo.setChildren(childMenus);
+        }else {
+            parentVo.setChildren(List.of());
+        }
+        return parentVo;
     }
 
     /**
