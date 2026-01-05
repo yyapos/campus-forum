@@ -32,4 +32,5 @@ public interface MenuService extends IService<Menu> {
 
     List<String> getPermByRequestUrl(String requestUrl);
 
+    Result<List<MenuVO>> getmymenu(Integer userId);
 }

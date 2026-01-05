@@ -107,4 +107,15 @@ public class RiderController {
         String tel = (String) paramMap.get("tel");
         return riderApplyService.getRiderApplyListByCondition(riderName, tel, pageNum, pageSize);
     }
+    //根据骑手ID查询骑手详细信息
+    @RequestMapping("/getRiderById")
+    public Result<Rider> getRiderById(@RequestBody Map<String, Object> paramMap) {
+        Integer riderId = null;
+        try {
+            riderId = Integer.parseInt(paramMap.get("riderId").toString());
+        } catch (Exception e) {
+            return Result.error("骑手ID格式错误，必须为整数");
+        }
+        return riderService.getRiderById(riderId);
+    }
 }

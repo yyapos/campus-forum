@@ -5,9 +5,12 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.shenkong.dao.MenuDao;
+import com.shenkong.dao.RoleDao;
+import com.shenkong.dao.UserRoleDao;
 import com.shenkong.dto.MenuDTO;
 import com.shenkong.dto.MenuUpdateDTO;
 import com.shenkong.entity.Menu;
+import com.shenkong.entity.UserRole;
 import com.shenkong.service.MenuService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
@@ -22,10 +25,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +40,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
         private MenuDao menuDao;
     @Autowired
     private FileUploadUtil fileUploadUtil;
+    private RoleDao roleDao;
+    @Autowired
+    private UserRoleDao userRoleDao;
 
     @Override
     public List<String> selectMenuPermsByMenuId(List<Integer> menuIds) {
@@ -279,6 +282,42 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, Menu> implements MenuS
                 .map(String::trim)
                 .distinct() // 去重
                 .toList();
+    }
+
+    @Override
+    public Result<List<MenuVO>> getmymenu(Integer userId) {
+
+        List<Integer> roleIds = userRoleDao.selectRoleIdsByUserId(userId);
+        if(CollectionUtils.isEmpty(roleIds)){
+            return Result.error("没有角色");
+        }
+
+
+        List<Integer> menuids = menuDao.selectMenuIdsByRoleIds(roleIds);
+        List<MenuVO> menuList = menuDao.getMenuListBymenuIds(menuids);
+        //构建菜单id-> 菜单Vo的映射
+       List<MenuVO> rootMenus = menuList.stream()
+               .filter(menu->menu.getPreId()==0)
+               .collect(Collectors.toList());
+        //构建子菜单
+        rootMenus=  rootMenus.stream()
+                .map(rootMenu -> buildChildren(rootMenu, menuList))
+                .collect(Collectors.toList());
+        return Result.success(rootMenus);
+    }
+    private static MenuVO buildChildren(MenuVO parentVo,List<MenuVO> menuVOList){
+        List<MenuVO> childMenus = menuVOList.stream()
+                .filter(childMenu -> parentVo.getMenuId().equals(childMenu.getPreId()))
+                .collect(Collectors.toList());
+        if(!CollectionUtils.isEmpty(childMenus)){
+            childMenus.stream()
+                    .map(childMenu->buildChildren(childMenu,menuVOList))
+                    .collect(Collectors.toList());
+            parentVo.setChildren(childMenus);
+        }else {
+            parentVo.setChildren(List.of());
+        }
+        return parentVo;
     }
 
     /**

@@ -28,4 +28,6 @@ public interface RiderService {
     Result<?> deleteRider(Integer riderId);
     //修改骑手基础信息（支持改一个或多个字段）
     Result<?> updateRiderInfo(Rider rider);
+    // 根据骑手ID查询骑手详细信息
+    Result<Rider> getRiderById(Integer riderId);
 }

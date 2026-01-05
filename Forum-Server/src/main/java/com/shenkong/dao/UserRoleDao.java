@@ -10,4 +10,5 @@ import java.util.List;
 @Mapper
 public interface UserRoleDao extends BaseMapper<UserRole> {
     List<UserRole> selectRoleIdByUserIds (@Param("userIds")List<Integer> userIds);
+    List<Integer> selectRoleIdsByUserId(@Param("userId") Integer userId);
 }

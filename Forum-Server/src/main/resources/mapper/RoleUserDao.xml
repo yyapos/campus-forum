@@ -13,4 +13,7 @@
             #{userId}
         </foreach>
     </select>
+    <select id="selectRoleIdsByUserId" resultType="java.lang.Integer">
+        select roleId from t_user_role where userId = #{userId}
+    </select>
 </mapper>
