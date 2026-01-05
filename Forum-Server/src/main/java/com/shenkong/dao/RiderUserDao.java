@@ -1,0 +1,54 @@
+package com.shenkong.dao;
+
+import com.shenkong.dto.RiderApplyDTO;
+import com.shenkong.dto.RiderUpdateDTO;
+import com.shenkong.entity.Rider;
+import com.shenkong.vo.PlatformVO;
+import com.shenkong.vo.RiderInfoVO;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Mapper
+public interface RiderUserDao {
+    //根据手机号查询骑手
+    Rider selectRiderByTel(@Param("tel") String tel);
+    //骑手注册
+    int insertRider(Rider rider);
+    //根据riderId查询骑手信息
+    RiderInfoVO selectRiderInfoById(@Param("riderId") Integer riderId);
+    //根据riderId查询骑手
+    Rider selectRiderById(@Param("riderId") Integer riderId);
+    //动态修改骑手信息
+    int updateRiderInfo(RiderUpdateDTO updateDTO);
+    //根据riderId查询骑手余额
+    BigDecimal selectRiderWithdrawalById(@Param("riderId") Integer riderId);
+    // 校验提现平台是否存在
+    Integer countPlatformById(@Param("platformId") Integer platformId);
+    // 插入提现申请记录
+    int insertRiderApply(RiderApplyDTO applyDTO);
+    //查询所有提现平台
+    List<PlatformVO> selectAllWithdrawalPlatforms();
+    //根据riderId查询订单数量
+    Integer selectRiderOrderCount(@Param("riderId") Integer riderId);
+    //申请成为骑手
+    int insertRiderImage(
+            @Param("riderId") Integer riderId,
+            @Param("imageType") Integer imageType,
+            @Param("imageUrl") String imageUrl
+    );
+
+    //更新t_rider的riderName和idCard
+    int updateRiderNameAndIdCard(
+            @Param("riderId") Integer riderId,
+            @Param("riderName") String riderName,
+            @Param("idCard") String idCard
+    );
+    //更新骑手status为1
+    int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status);
+    //校验身份证号是否重复（排除当前骑手）
+    Integer countRiderByCardId(@Param("idCard") String idCard, @Param("excludeRiderId") Integer excludeRiderId);
+}
