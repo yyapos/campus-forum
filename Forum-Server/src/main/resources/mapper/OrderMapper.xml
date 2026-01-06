@@ -351,14 +351,16 @@
     </select>
     <select id="selectOrderById" resultType="com.shenkong.entity.Order">
         SELECT
-            orderId, orderNum, orderTime, paymentAmount,
-            address, orderStatus, serviceProfit, partnerProfit,
-            platformProfit, merchantProfit, serviceStaffName,
-            outUserName, serviceName, merchantName, delflag,
-            merchantId, serviceStaffId, outUserId,
-            contactTel
-        FROM t_order
-        WHERE orderId = #{orderId} AND delflag = '0'
+            o.orderId, o.orderNum, o.orderTime, o.paymentAmount,
+            o.address, o.orderStatus, o.serviceProfit, o.partnerProfit,
+            o.platformProfit, o.merchantProfit, o.serviceStaffName,
+            o.outUserName, o.serviceName, o.merchantName, o.delflag,
+            o.merchantId, o.serviceStaffId, o.outUserId,
+            o.contactTel,
+            m.address AS merchantAddress -- 关键点：关联查出商家地址并起别名
+        FROM t_order o
+                 LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
+        WHERE o.orderId = #{orderId} AND o.delflag = '0'
     </select>
     <select id="selectRiderInfoByOrderNum" resultType="com.shenkong.dto.TakeoutRiderDTO">
         SELECT riderName, riderTel

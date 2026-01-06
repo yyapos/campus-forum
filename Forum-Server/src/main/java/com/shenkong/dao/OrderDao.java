@@ -10,6 +10,7 @@ import com.shenkong.entity.Order;
 import com.shenkong.vo.TakeoutOrderItemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 import java.util.Map;
@@ -107,4 +108,8 @@ public interface OrderDao extends BaseMapper<Order> {
      * @return 包含骑手信息的 Map (字段包含 riderName, riderTel)
      */
     TakeoutRiderDTO selectRiderInfoByOrderNum(@Param("orderNum") String orderNum);
+
+    // 获取配送费设置
+    @Select("SELECT perKmFee, dayFee, nightFee FROM t_rider_rule LIMIT 1")
+    Map<String, Object> selectRiderRule();
 }

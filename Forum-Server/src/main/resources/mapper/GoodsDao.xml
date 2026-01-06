@@ -21,18 +21,30 @@
 <!--    </insert>-->
 
     <select id="getGoodsListByTypeId" resultType="com.shenkong.entity.Goods">
-        SELECT * FROM t_goods
-        WHERE goodsTypeId = #{goodsTypeId}
-          AND shelfStatus = '0'  AND delflag = '0'
+        SELECT
+            g.*,
+            t.goodsTypeName AS typeName
+        FROM t_goods g
+                 LEFT JOIN t_goodstype t ON g.goodsTypeId = t.goodsTypeId
+        WHERE g.goodsTypeId = #{goodsTypeId}
+          AND g.shelfStatus = '0'
+          AND g.delflag = '0'
+          AND (t.delflag = '0' OR t.delflag IS NULL)
     </select>
 
     <select id="getGoodsListByMerchantId" resultType="com.shenkong.entity.Goods">
-        SELECT * FROM t_goods
-        WHERE goodsId IN (
+        SELECT
+            g.*,
+            t.goodsTypeName AS typeName
+        FROM t_goods g
+                 LEFT JOIN t_goodstype t ON g.goodsTypeId = t.goodsTypeId
+        WHERE g.goodsId IN (
             SELECT goodsId
             FROM t_merchant_goods
             WHERE merchantId = #{merchantId}
         )
-          AND shelfStatus = '0' AND delflag = '0'
+          AND g.shelfStatus = '0'
+          AND g.delflag = '0'
+          AND (t.delflag = '0' OR t.delflag IS NULL)
     </select>
 </mapper>

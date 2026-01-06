@@ -392,22 +392,44 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         return fee;
     }
     /**
-     * 计算运费
+     * 修改后的计算运费逻辑：距离费 + 时间段附加费
      */
     private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
-        System.out.println("==== [API请求] 起点: " + merchantAddress + " | 终点: " + userAddress);
         if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
 
         try {
+            // 1. 获取基础规则 (从 t_rider_rule 表读取)
+            Map<String, Object> rule = shopCarAndGoodsDao.selectRiderRule();
+            BigDecimal perKmFee = rule != null ? (BigDecimal) rule.get("perKmFee") : new BigDecimal("1.5");
+            BigDecimal dayFee = rule != null ? (BigDecimal) rule.get("dayFee") : new BigDecimal("1.0");
+            BigDecimal nightFee = rule != null ? (BigDecimal) rule.get("nightFee") : new BigDecimal("3.0");
+
+            // 2. 获取距离并转化为公里
             Map<String, String> res = distanceAndTime.generateOrderId(merchantAddress, userAddress);
             String distStr = res.get("totalDistance");
-
             if (distStr == null || "0米".equals(distStr)) return new BigDecimal("2.00");
 
             BigDecimal distanceKm = new BigDecimal(distStr.replace("米", ""))
                     .divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
 
-            return distanceKm.setScale(2, RoundingMode.HALF_UP);
+            // 3. 计算基于距离的费用 (距离 * 每公里单价)
+            BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee);
+
+            // 4. 根据当前时间判断所属时间段并加上附加费
+            java.time.LocalTime now = java.time.LocalTime.now();
+            BigDecimal extraTimeFee;
+
+            // 判断是否在白天段 08:00 - 20:00
+            if (now.isAfter(java.time.LocalTime.of(8, 0)) && now.isBefore(java.time.LocalTime.of(20, 0))) {
+                extraTimeFee = dayFee;
+            } else {
+                // 否则属于夜间段
+                extraTimeFee = nightFee;
+            }
+
+            // 5. 最终运费 = 距离费 + 时间附加费
+            return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
+
         } catch (Exception e) {
             e.printStackTrace();
             return new BigDecimal("2.00");

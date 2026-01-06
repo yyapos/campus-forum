@@ -9,9 +9,11 @@ import com.shenkong.entity.ShopCarAndGoods;
 import com.shenkong.vo.ShopCarItemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
@@ -94,4 +96,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
      * 根据主键 ID 查询订单详情
      */
     Order selectOrderById(@Param("orderId") Integer orderId);
+    // 获取配送费设置
+    @Select("SELECT perKmFee, dayFee, nightFee FROM t_rider_rule LIMIT 1")
+    Map<String, Object> selectRiderRule();
 }
