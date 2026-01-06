@@ -9,6 +9,7 @@ import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.dto.TakeoutRiderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
+import com.shenkong.util.DistanceAndTime;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
 import com.shenkong.vo.TakeoutOrderDetailVO;
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,6 +37,8 @@ public class OrderServiceImpl implements OrderService {
     private OrderDao orderDao;
     @Autowired
     private RedisUtil redisUtil;
+    @Autowired
+    private DistanceAndTime distanceAndTime;
     /**
      * 查询服务人员订单列表
      * @param pageNum 第几页 pageSize 每页显示几条
@@ -291,50 +296,61 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public Result<List<TakeoutOrderListVO>> getTakeoutOrderList(Integer outUserId, Integer type) {
-        // 1. 获取实时字典映射
+        // 1. 获取实时状态字典映射
         Map<String, String> dictMap = orderDao.selectTakeoutDictionary().stream()
                 .collect(Collectors.toMap(
                         item -> String.valueOf(item.getDkey()),
                         OrderStatusDTO::getDictionaryName
                 ));
 
-        // 2. 根据前端 type 映射 orderStatus 集合
+        // 2. 映射业务分类状态集合
         List<String> statusList = new ArrayList<>();
-        if (type == 1) statusList.add("1");
-        else if (type == 2) statusList.addAll(Arrays.asList("2", "3", "5", "6", "7"));
-        else if (type == 3) statusList.add("4");
-        else statusList.addAll(Arrays.asList("1", "2", "3", "4", "5", "6", "7"));
+        if (type == 1) {
+            statusList.add("1"); // 待付款
+        } else if (type == 2) {
+            // 包含：待收货(2)、待接单(3)、待出餐(5)、待取货(6)、配送中(7)
+            statusList.addAll(Arrays.asList("2", "3", "5", "6", "7"));
+        } else if (type == 3) {
+            statusList.add("4"); // 已完成
+        } else {
+            statusList.addAll(Arrays.asList("1", "2", "3", "4", "5", "6", "7"));
+        }
 
-        // 3. 查询符合条件的订单
+        // 3. 执行数据库查询
         List<Order> orders = orderDao.selectTakeoutOrders(outUserId, statusList);
 
-        // 4. 组装列表 VO
+        // 4. 转换并组装 VO 数据
         DateTimeFormatter hms = DateTimeFormatter.ofPattern("HH:mm");
         LocalDateTime now = LocalDateTime.now();
+        long expireTime = 86400; // Redis 缓存时长统一设为 24 小时
 
         List<TakeoutOrderListVO> voList = orders.stream().map(order -> {
             TakeoutOrderListVO vo = new TakeoutOrderListVO();
             BeanUtils.copyProperties(order, vo);
             vo.setOrderTime(order.getOrderTime().toString());
-            vo.setStatusText(dictMap.getOrDefault(order.getOrderStatus(), "未知状态"));
 
-            // --- 核心逻辑：基于 Redis 和 当前时间 动态刷新预计送达时间 ---
             String status = order.getOrderStatus();
-            String redisKey = "ORDER_ESTIMATE:" + order.getOrderNum();
 
-            // 待收货相关状态显示预估时间
+            // 统一展示状态文字：将后台细分状态码强转为用户可感知的“待收货”
             if (Arrays.asList("2", "3", "5", "6", "7").contains(status)) {
-                // 尝试获取 Redis 中的值
-                Object cachedTime = redisUtil.getValue(redisKey);
+                vo.setStatusText("待收货");
+            } else {
+                vo.setStatusText(dictMap.getOrDefault(status, "未知状态"));
+            }
 
-                if (cachedTime != null) {
-                    // 如果 Redis 里有值（可能是骑手更新的精准时间，或者是之前存入的范围），直接使用
-                    vo.setEstimatedTime(cachedTime.toString());
+            // 获取或计算预估时间
+            String redisKey = "ORDER_ESTIMATE:" + order.getOrderNum();
+            Object cachedTime = redisUtil.getValue(redisKey);
+
+            if (cachedTime != null) {
+                vo.setEstimatedTime(cachedTime.toString());
+            } else {
+                if ("1".equals(status)) {
+                    // 待付款订单：基于当前进入页面的实时时间预估
+                    vo.setEstimatedTime(now.plusMinutes(30).format(hms) + "-" + now.plusMinutes(60).format(hms));
                 } else {
-                    // 如果 Redis 没值（过期或新状态），根据当前时间重新计算并刷新 Redis
-                    String newRange = now.plusMinutes(30).format(hms) + "-" + now.plusMinutes(60).format(hms);
-                    redisUtil.setValueEx(redisKey, newRange, 7200); // 存入Redis，2小时过期
-                    vo.setEstimatedTime(newRange);
+                    // 已下单订单：基于原始下单时间回退计算范围，防止数据穿越
+                    vo.setEstimatedTime(order.getOrderTime().plusMinutes(30).format(hms) + "-" + order.getOrderTime().plusMinutes(60).format(hms));
                 }
             }
 
@@ -346,11 +362,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
-     * 获取外卖订单详情
+     * 获取外卖订单详情 (已整合实时计费与金额固化逻辑)
      */
     @Override
     public Result<TakeoutOrderDetailVO> getTakeoutOrderDetail(Integer orderId) {
-        // 1. 查询订单主表信息
+        // 1. 查询订单主表信息（selectOrderById 已关联查询 merchantAddress）
         Order order = orderDao.selectOrderById(orderId);
         if (order == null) {
             return Result.error("订单不存在");
@@ -366,60 +382,72 @@ public class OrderServiceImpl implements OrderService {
         // 3. 组装详情 VO 基础数据
         TakeoutOrderDetailVO detailVO = new TakeoutOrderDetailVO();
         BeanUtils.copyProperties(order, detailVO);
-
         detailVO.setOrderTime(order.getOrderTime().toString());
-        detailVO.setStatusText(dictMap.getOrDefault(order.getOrderStatus(), "处理中"));
         detailVO.setRemark(order.getServiceName());
-        detailVO.setContactTel(order.getContactTel()); // 下单瞬间电话快照
+        detailVO.setContactTel(order.getContactTel());
         detailVO.setPayType("在线支付");
 
-        // --- 核心逻辑：详情页刷新并存储最新的预估时间 ---
         String status = order.getOrderStatus();
+
+        // 状态文字强转：确保用户端感知的统一性
+        if (Arrays.asList("2", "3", "5", "6", "7").contains(status)) {
+            detailVO.setStatusText("待收货");
+        } else {
+            detailVO.setStatusText(dictMap.getOrDefault(status, "处理中"));
+        }
+
+        // 预估送达时间处理：锁定 24 小时缓存时效
         String redisKey = "ORDER_ESTIMATE:" + order.getOrderNum();
+        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter hms = DateTimeFormatter.ofPattern("HH:mm");
+        long expireTime = 86400; // 缓存时长 24 小时
 
-        // 对应原型图：待付款(1)及待收货阶段展示
         if (Arrays.asList("1", "2", "3", "5", "6", "7").contains(status)) {
-            LocalDateTime now = LocalDateTime.now();
-            DateTimeFormatter hms = DateTimeFormatter.ofPattern("HH:mm");
-
-            // 逻辑：每次进入详情页，重新计算基于当前时刻的 30-60 分钟范围并覆盖 Redis
-            // 这样可以确保支付预览页显示的是“由于现在是XX点，所以预估XX送达”
-            String currentRange = now.plusMinutes(30).format(hms) + "-" + now.plusMinutes(60).format(hms);
-
-            // 只有当 Redis 中没有值，或者当前状态是“待付款/待接单”时才强制刷新为范围
-            // 如果骑手已经接单并存入精准时间，建议保留精准时间（这里做个简单判断）
             Object cachedValue = redisUtil.getValue(redisKey);
-            if (cachedValue == null || !cachedValue.toString().contains("-")) {
-                // 如果缓存为空，或者缓存里已经是精准时间点（不含"-"），且当前是接单后状态，则保留缓存
-                // 但如果当前是待付款(1)，则必须更新为当前起算的范围
-                if ("1".equals(status)) {
-                    redisUtil.setValueEx(redisKey, currentRange, 7200);
-                    detailVO.setEstimatedTime(currentRange);
-                } else {
-                    detailVO.setEstimatedTime(cachedValue != null ? cachedValue.toString() : currentRange);
-                }
-            } else {
-                // 缓存里已有范围，更新为最新的当前范围
-                redisUtil.setValueEx(redisKey, currentRange, 7200);
+            // 待付款阶段实时刷新预估时间范围，诱导下单
+            if ("1".equals(status)) {
+                String currentRange = now.plusMinutes(30).format(hms) + "-" + now.plusMinutes(60).format(hms);
+                redisUtil.setValueEx(redisKey, currentRange, expireTime);
                 detailVO.setEstimatedTime(currentRange);
+            } else {
+                // 已支付阶段优先读缓存，无缓存按订单下单时间回退计算
+                if (cachedValue != null) {
+                    detailVO.setEstimatedTime(cachedValue.toString());
+                } else {
+                    String fallbackRange = order.getOrderTime().plusMinutes(30).format(hms) +
+                            "-" + order.getOrderTime().plusMinutes(60).format(hms);
+                    detailVO.setEstimatedTime(fallbackRange);
+                }
             }
         }
 
-        // 4. 查询商品明细并动态计算配送费
+        // 4. 费用计算核心逻辑：付款前实时，付款后固化
         List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(orderId);
         detailVO.setGoodsItems(items);
-
         if (items != null && !items.isEmpty()) {
+            // 计算商品合计金额 (基于加入购物车时的快照价)
             BigDecimal goodsSum = items.stream()
                     .filter(i -> i.getGoodsPrice() != null)
                     .map(i -> i.getGoodsPrice().multiply(new BigDecimal(i.getGoodsNum())))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            detailVO.setDeliveryFee(order.getPaymentAmount().subtract(goodsSum));
-            detailVO.setTotalAmount(order.getPaymentAmount());
+            // --- 费用逻辑分水岭 ---
+            if ("1".equals(status)) {
+                // 【付款前】：根据当前时刻的距离和时段规则重新计算运费
+                BigDecimal liveDeliveryFee = getCalculateDeliveryFee(order.getMerchantAddress(), order.getAddress());
+
+                detailVO.setDeliveryFee(liveDeliveryFee);
+                detailVO.setTotalAmount(goodsSum.add(liveDeliveryFee));
+
+                // 注意：若实时费用有变，建议此处逻辑上同步或异步更新数据库 paymentAmount 字段
+            } else {
+                // 【付款后】：展示固化的历史金额（运费 = 实付总额 - 商品合计）
+                detailVO.setDeliveryFee(order.getPaymentAmount().subtract(goodsSum));
+                detailVO.setTotalAmount(order.getPaymentAmount());
+            }
         }
 
-        // 5. 关联查询骑手信息
+        // 5. 关联查询骑手实时信息
         TakeoutRiderDTO riderInfo = orderDao.selectRiderInfoByOrderNum(order.getOrderNum());
         if (riderInfo != null) {
             detailVO.setCourierName(riderInfo.getRiderName());
@@ -427,5 +455,43 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return Result.success(detailVO);
+    }
+
+    /**
+     * 内部私有方法：计算运费逻辑
+     */
+    private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
+        if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
+        try {
+            // 1. 获取基础规则 (从 t_rider_rule 表读取)
+            Map<String, Object> rule = orderDao.selectRiderRule();
+            BigDecimal perKmFee = rule != null ? new BigDecimal(rule.get("perKmFee").toString()) : new BigDecimal("1.5");
+            BigDecimal dayFee = rule != null ? new BigDecimal(rule.get("dayFee").toString()) : new BigDecimal("1.0");
+            BigDecimal nightFee = rule != null ? new BigDecimal(rule.get("nightFee").toString()) : new BigDecimal("3.0");
+
+            // 2. 获取距离并转化为公里
+            Map<String, String> res = distanceAndTime.generateOrderId(merchantAddress, userAddress);
+            String distStr = res.get("totalDistance");
+            if (distStr == null || "0米".equals(distStr)) return new BigDecimal("2.00");
+
+            BigDecimal distanceKm = new BigDecimal(distStr.replace("米", ""))
+                    .divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
+
+            // 3. 计算最终运费：(距离 * 单价) + 时段附加费
+            BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee);
+            LocalTime nowTime = LocalTime.now();
+            BigDecimal extraTimeFee;
+
+            // 白天 08:00 - 20:00 附加费规则
+            if (nowTime.isAfter(LocalTime.of(8, 0)) && nowTime.isBefore(LocalTime.of(20, 0))) {
+                extraTimeFee = dayFee;
+            } else {
+                extraTimeFee = nightFee;
+            }
+
+            return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
+        } catch (Exception e) {
+            return new BigDecimal("2.00");
+        }
     }
 }
