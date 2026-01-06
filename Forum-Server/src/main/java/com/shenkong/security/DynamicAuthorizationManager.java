@@ -31,7 +31,10 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
         if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
             return new AuthorizationDecision(false);
         }
-
+        //商户端直接放行
+        if(authentication.getPrincipal() instanceof MerchantLogin){
+            return new AuthorizationDecision(true);
+        }
         // 3. 超级管理员（拥有 *:*:* 权限）：直接放行
         boolean isSuperAdmin = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)

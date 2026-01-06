@@ -20,9 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -47,11 +45,9 @@ public class PermissionsRefreshService {
         List<Integer> roleIds = userRoles.stream().map(UserRole::getRoleId).filter(Objects::nonNull).collect(Collectors.toList());
         List<Integer> menuIds = menuDao.selectMenuIdsByRoleIds(roleIds);
         List<String> allPermissions = new ArrayList<>();
-        List<RefreshVO> menuVOList = new ArrayList<>();
+
         if(!CollectionUtils.isEmpty(menuIds)){
             List<String> menuPermissions = menuService.selectMenuPermsByMenuId(menuIds);
-            List<RefreshVO> menuListBymenuIds = menuDao.getMenuNameByIds(menuIds);
-            menuVOList.addAll(menuListBymenuIds);
             allPermissions.addAll(menuPermissions);
         }
         UserLogin userLogin = new UserLogin(user,allPermissions);
@@ -61,6 +57,8 @@ public class PermissionsRefreshService {
                 .collect(Collectors.toList());
         UsernamePasswordAuthenticationToken newAuth = new UsernamePasswordAuthenticationToken(userLogin,null,newAuthorities);
         SecurityContextHolder.getContext().setAuthentication(newAuth);
-        return Result.success(menuVOList);
+        Map<String,Object> permissions = new HashMap<>();
+        permissions.put("permissions",allPermissions);
+        return Result.success(permissions);
     }
 }
