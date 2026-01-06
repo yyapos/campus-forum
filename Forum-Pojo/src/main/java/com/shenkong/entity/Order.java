@@ -102,4 +102,7 @@ public class Order {
 
     // 下单的联系方式快照
     private String contactTel;
+
+    @TableField(exist = false)
+    private String merchantAddress;
 }

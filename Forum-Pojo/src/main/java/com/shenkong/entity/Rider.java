@@ -21,6 +21,10 @@ public class Rider {
     private String address;
     //紧急联系人
     private String emergencyContact;
+    //骑手昵称
+    private String nickName;
+    //骑手头像访问路径
+    private String riderAvatar;
     //身份证号
     private String idCard;
     //审核状态

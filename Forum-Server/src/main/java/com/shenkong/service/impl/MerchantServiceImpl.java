@@ -98,7 +98,8 @@ public class MerchantServiceImpl implements MerchantService {
     public IPage<MerchantDTO> getReviewMerchantList(Integer pageNum, Integer pageSize) {
         Page<Merchant> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Merchant::getDel, "0");
+        queryWrapper.eq(Merchant::getDel, "0")
+                .ne(Merchant::getStatus, "0");
         Page<Merchant> merchantPage = merchantDao.selectPage(page, queryWrapper);
 
         List<MerchantDTO> merchantDTOS = EntityToDTO(merchantPage.getRecords());
