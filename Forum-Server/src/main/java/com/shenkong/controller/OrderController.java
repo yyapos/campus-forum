@@ -7,6 +7,7 @@ import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.MerchantTakeoutOrderVO;
+import com.shenkong.vo.MerchantTodayVO;
 import com.shenkong.vo.TakeoutOrderDetailVO;
 import com.shenkong.vo.TakeoutOrderListVO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -205,5 +206,28 @@ public class OrderController {
         // - 底部状态描述文案生成
         // - 商品详情(goodsItems)的查询与填充
         return orderService.getMerchantTakeoutOrderList(merchantId, type);
+    }
+
+    /**
+     * 商家端 - 确认出餐完成
+     * 场景：商家在“待出餐”列表点击蓝色的【出餐完成】按钮
+     * 作用：订单状态由 3(待接单/制作中) 转为 6(已出餐/待取货)
+     */
+    @PostMapping("/finishPreparation")
+    public Result<String> finishPreparation(@RequestParam Integer orderId, @RequestParam Integer merchantId) {
+        // 基础参数校验
+        if (orderId == null || merchantId == null) {
+            return Result.error("参数不完整，操作失败");
+        }
+        return orderService.finishPreparation(orderId, merchantId);
+    }
+
+    /**
+     * 获取商家今日经营统计数据
+     * 场景：商家端首页顶部看板刷新
+     */
+    @GetMapping("/getTodayStats")
+    public Result<MerchantTodayVO> getTodayStats(@RequestParam Integer merchantId) {
+        return orderService.getMerchantTodayStats(merchantId);
     }
 }

@@ -8,6 +8,7 @@ import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.dto.TakeoutRiderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.vo.MerchantTakeoutOrderVO;
+import com.shenkong.vo.MerchantTodayVO;
 import com.shenkong.vo.TakeoutOrderItemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -133,4 +134,16 @@ public interface OrderDao extends BaseMapper<Order> {
             @Param("merchantId") Integer merchantId,
             @Param("status") String status
     );
+    /**
+     * 商家操作：出餐完成
+     * @param orderId 订单ID
+     * @param merchantId 商家ID（用于越权校验）
+     * @return 受影响行数
+     */
+    int completeFoodPreparation(@Param("orderId") Integer orderId, @Param("merchantId") Integer merchantId);
+
+    /**
+     * 统计商家今日经营数据（订单量与收益）
+     */
+    MerchantTodayVO selectMerchantTodayStatistics(@Param("merchantId") Integer merchantId);
 }
