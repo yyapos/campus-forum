@@ -31,6 +31,7 @@
         )
         AND d.delflag = '0'
         WHERE r.delflag = '0'
+        AND r.status != 0
     </select>
     <!--根据姓名/手机号查询骑手列表 -->
     <select id="selectRiderWithBalanceByCondition" resultType="com.shenkong.vo.RiderListVO">
@@ -43,6 +44,7 @@
         AND d.delflag = '0'
         <where>
             r.delflag = '0'
+            AND r.status != 0
             <if test="riderName != null and riderName.trim() != ''">
                 AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
             </if>
