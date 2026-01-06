@@ -117,4 +117,17 @@
           AND riderId != #{excludeRiderId}
           AND delflag = '0'
     </select>
+    <!-- 分页查询骑手通知列表 -->
+    <select id="selectNoticeListByRiderId" parameterType="map" resultType="com.shenkong.entity.RiderNotice">
+        SELECT noticeId, riderId, noticeType, title, content, createTime, delflag
+        FROM t_rider_notice
+        WHERE riderId = #{riderId} AND delflag = '0'
+        ORDER BY createTime DESC
+    </select>
+    <!-- 查询单条通知详情 -->
+    <select id="selectNoticeById" parameterType="java.lang.Integer" resultType="com.shenkong.entity.RiderNotice">
+        SELECT noticeId, riderId, noticeType, title, content, createTime, delflag
+        FROM t_rider_notice
+        WHERE noticeId = #{noticeId} AND delflag = '0'
+    </select>
 </mapper>

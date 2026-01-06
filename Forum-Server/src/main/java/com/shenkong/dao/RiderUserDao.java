@@ -1,8 +1,10 @@
 package com.shenkong.dao;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.RiderApplyDTO;
 import com.shenkong.dto.RiderUpdateDTO;
 import com.shenkong.entity.Rider;
+import com.shenkong.entity.RiderNotice;
 import com.shenkong.vo.PlatformVO;
 import com.shenkong.vo.RiderInfoVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -51,4 +53,12 @@ public interface RiderUserDao {
     int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status);
     //校验身份证号是否重复（排除当前骑手）
     Integer countRiderByCardId(@Param("idCard") String idCard, @Param("excludeRiderId") Integer excludeRiderId);
+    //分页查询骑手通知列表
+    IPage<RiderNotice> selectNoticeListByRiderId(
+            IPage<RiderNotice> page,
+            @Param("riderId") Integer riderId
+    );
+
+    //查询单条通知详情
+    RiderNotice selectNoticeById(@Param("noticeId") Integer noticeId);
 }
