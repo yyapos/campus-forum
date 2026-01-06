@@ -368,4 +368,58 @@
         WHERE riderOrderNum = #{orderNum}
             LIMIT 1
     </select>
+    <select id="selectServiceOrdersByStaffId" resultType="com.shenkong.dto.ServiceOrderDTO">
+        SELECT
+        o.orderId,
+        o.orderNum,
+        DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+        o.serviceProfit,
+        o.serviceName,
+        o.orderStatus,
+        od.pickName,
+        od.pickAddress,
+        od.pickTel,
+        od.receiveName,
+        od.receiveAddress,
+        od.receiveTel,
+        od.orderDetailsType,
+        od.weight,
+        od.dlength,
+        od.width,
+        od.height
+        FROM t_order o
+        LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        WHERE o.serviceStaffId = #{staffId}
+        AND o.merchantId IS NULL  -- 关键：排除外卖订单，仅查校园代办/代取
+        AND o.orderStatus IN
+        <foreach collection="statusList" item="s" open="(" separator="," close=")">
+            #{s}
+        </foreach>
+        AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
+    </select>
+
+    <select id="selectMerchantTakeoutOrders" resultType="com.shenkong.vo.MerchantTakeoutOrderVO">
+        SELECT
+            o.orderId,
+            o.orderNum,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.orderStatus,
+            o.address AS receiveAddress,
+            -- 修改：将 outUserName 映射给 VO 中的 outUserName
+            o.outUserName,
+            -- 修改：将 contactTel 映射给 VO 中的 contactTel
+            o.contactTel,
+            o.merchantProfit AS estimatedIncome,
+            -- 核心逻辑：关联骑手订单表判定是否有人接单
+            IF(r.riderOrderNum IS NOT NULL, 1, 0) AS hasRider,
+            r.riderName
+        FROM t_order o
+                 -- 骑手订单表中接单后会将订单编号放进其中
+                 LEFT JOIN t_rider_order r ON o.orderNum = r.riderOrderNum
+        WHERE o.merchantId = #{merchantId}
+          AND o.orderStatus = #{status}
+          AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
+    </select>
 </mapper>
