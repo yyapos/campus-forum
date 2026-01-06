@@ -296,7 +296,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         String estimateRange = startTime + "-" + endTime;
 
         // 将预估范围存入 Redis，有效期设为 2 小时 (7200秒)
-        redisUtil.setValueEx("ORDER_ESTIMATE:" + orderNum, estimateRange, 7200);
+        redisUtil.setValueEx("ORDER_ESTIMATE:" + orderNum, estimateRange, 86400);
 
         // 7. 迁移订单明细并清空购物车
         List<OrderItemDTO> orderItems = new ArrayList<>();
@@ -372,7 +372,8 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
      * 带缓存机制的运费获取
      */
     private BigDecimal getCachedDeliveryFee(Integer merchantId, Integer addressId, String merchantAddr, String userAddr) {
-        String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId;
+        String addrHash = Integer.toHexString((merchantAddr + userAddr).hashCode());
+        String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId + ":" + addrHash;
         Object cached = redisUtil.getValue(cacheKey);
 
         if (cached != null) {
@@ -387,8 +388,8 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             fee = new BigDecimal("2.00");
         }
 
-        // 存入 Redis，有效期 1 小时
-        redisUtil.setValueEx(cacheKey, fee.toString(), 3600);
+        // 存入 Redis，有效期 1天
+        redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
         return fee;
     }
     /**
