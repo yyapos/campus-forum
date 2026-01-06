@@ -97,4 +97,8 @@ public class Merchant {
      */
     private String del;
 
+    // 店长名
+    private String manager;
+    // 当前收益
+    private BigDecimal totalincome;
 }

@@ -12,10 +12,7 @@ import com.shenkong.service.OrderService;
 import com.shenkong.util.DistanceAndTime;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
-import com.shenkong.vo.MerchantTakeoutOrderVO;
-import com.shenkong.vo.TakeoutOrderDetailVO;
-import com.shenkong.vo.TakeoutOrderItemVO;
-import com.shenkong.vo.TakeoutOrderListVO;
+import com.shenkong.vo.*;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -612,5 +609,56 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return Result.success(voList);
+    }
+    /**
+     * 商家确认完成订单逻辑
+     * 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<String> finishPreparation(Integer orderId, Integer merchantId) {
+        // 1. 基础参数非空校验
+        if (orderId == null || merchantId == null) {
+            return Result.error("操作失败：参数不完整");
+        }
+
+        // 2. 调用 DAO 执行原子更新
+        // 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
+        int rows = orderDao.completeFoodPreparation(orderId, merchantId);
+
+        // 3. 处理业务结果
+        if (rows > 0) {
+            // 更新成功，订单会从商家的“待出餐”Tab 消失，进入“待取货”Tab
+            return Result.success("确认出餐成功，请等待骑手取货");
+        } else {
+            // 更新失败的常见原因：
+            // - 订单状态已经不是 '3'（可能已被取消或已被其他管理员处理）
+            // - merchantId 不匹配（商家越权操作）
+            return Result.error("操作失败：订单状态异常或无权操作此订单");
+        }
+    }
+
+    /**
+     * 商家端今日统计数据查询逻辑
+     */
+    @Override
+    public Result<MerchantTodayVO> getMerchantTodayStats(Integer merchantId) {
+        // 1. 基础校验
+        if (merchantId == null) return Result.error("商家ID不能为空");
+
+        // 2. 调用 DAO 查询数据
+        MerchantTodayVO vo = orderDao.selectMerchantTodayStatistics(merchantId);
+
+        // 3. 兜底处理：如果 DAO 返回 null（虽然 SQL 有 IFNULL，但为了安全建议保留）
+        if (vo == null) {
+            vo = new MerchantTodayVO();
+            vo.setTodayOrderCount(0);
+            vo.setTodayIncome(BigDecimal.ZERO);
+        }
+
+        // 4. 格式化金额：保留两位小数
+        vo.setTodayIncome(vo.getTodayIncome().setScale(2, RoundingMode.HALF_UP));
+
+        return Result.success(vo);
     }
 }

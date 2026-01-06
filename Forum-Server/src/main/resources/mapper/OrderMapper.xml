@@ -422,4 +422,24 @@
           AND o.delflag = '0'
         ORDER BY o.orderTime DESC
     </select>
+    <update id="completeFoodPreparation">
+        UPDATE t_order
+        SET orderStatus = '6'  -- 状态流转为：出餐完成，等待骑手取货
+        WHERE orderId = #{orderId}
+          AND merchantId = #{merchantId}
+          AND orderStatus = '3' -- 只能操作“待出餐”状态的订单
+          AND delflag = '0'
+    </update>
+    <select id="selectMerchantTodayStatistics" resultType="com.shenkong.vo.MerchantTodayVO">
+        SELECT
+            -- 统计今日产生的有效外卖订单（不含逻辑删除）
+            COUNT(orderId) AS todayOrderCount,
+            -- 仅统计状态为已完成(4)的订单收益快照
+            IFNULL(SUM(CASE WHEN orderStatus = '4' THEN merchantProfit ELSE 0 END), 0) AS todayIncome
+        FROM t_order
+        WHERE merchantId = #{merchantId}
+          AND DATE(orderTime) = CURDATE() -- 过滤当天数据
+          AND delflag = '0'
+    </select>
+
 </mapper>

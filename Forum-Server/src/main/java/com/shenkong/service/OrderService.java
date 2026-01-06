@@ -6,6 +6,7 @@ import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.util.Result;
 import com.shenkong.vo.MerchantTakeoutOrderVO;
+import com.shenkong.vo.MerchantTodayVO;
 import com.shenkong.vo.TakeoutOrderDetailVO;
 import com.shenkong.vo.TakeoutOrderListVO;
 
@@ -98,4 +99,16 @@ public interface OrderService {
      * @param type 1:待出餐, 2:待取货, 3:配送中, 4:已完成
      */
     Result<List<MerchantTakeoutOrderVO>> getMerchantTakeoutOrderList(Integer merchantId, Integer type);
+    /**
+     * 商家端：出餐完成操作
+     * @param orderId 订单ID
+     * @param merchantId 商家ID（用于安全校验，确保商家只能操作自己的订单）
+     */
+    Result<String> finishPreparation(Integer orderId, Integer merchantId);
+    /**
+     * 统计商家今日经营数据（订单量与收益）
+     * @param merchantId 商家ID
+     * @return 统计结果
+     */
+    Result<MerchantTodayVO> getMerchantTodayStats(Integer merchantId);
 }
