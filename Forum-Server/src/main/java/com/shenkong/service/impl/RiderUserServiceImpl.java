@@ -1,29 +1,29 @@
 package com.shenkong.service.impl;
 
+import cn.hutool.http.HttpUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.RiderUserDao;
-import com.shenkong.dto.RiderApplyDTO;
-import com.shenkong.dto.RiderImageDTO;
-import com.shenkong.dto.RiderNoticeDTO;
-import com.shenkong.dto.RiderUpdateDTO;
+import com.shenkong.dto.*;
+import com.shenkong.entity.Merchant;
 import com.shenkong.entity.Rider;
 import com.shenkong.entity.RiderNotice;
+import com.shenkong.entity.TRiderRule;
 import com.shenkong.service.RiderUserService;
-import com.shenkong.util.FileUploadUtil;
-import com.shenkong.util.JwtHelper;
-import com.shenkong.util.RedisUtil;
-import com.shenkong.util.Result;
+import com.shenkong.util.*;
 import com.shenkong.vo.PlatformVO;
 import com.shenkong.vo.RiderInfoVO;
 import com.shenkong.vo.RiderLoginVO;
+import com.shenkong.vo.RiderNearbyOrderVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,7 +37,21 @@ public class RiderUserServiceImpl implements RiderUserService {
     private JwtHelper jwtHelper;
     @Autowired
     private RedisUtil redisUtil;
-
+    @Autowired
+    private DistanceAndTime distanceAndTime;
+    @Value("${amap.key}")
+    private String amapKey;
+    // Redis KEY前缀
+    private static final String REDIS_ORDER_ESTIMATE = "ORDER_ESTIMATE:";
+    //商家经纬度缓存前缀
+    private static final String REDIS_MERCHANT_LNG_LAT = "MERCHANT_LNG_LAT:";
+    // 30天过期时间
+    private static final int MERCHANT_LNG_LAT_EXPIRE = 2592000;
+    // 10公里（米）
+    private static final int MAX_DISTANCE = 10000;
+    // 白天时段（8:00-20:00）
+    private static final int DAY_START = 8;
+    private static final int DAY_END = 20;
     // Token 前缀（Redis 存储有效 Token）
     private static final String REDIS_TOKEN_PREFIX = "rider:token:";
     // Token 黑名单前缀（Redis 存储已退出的 Token）
@@ -506,5 +520,152 @@ public class RiderUserServiceImpl implements RiderUserService {
         dto.setNoticeTypeName(NOTICE_TYPE_MAP.getOrDefault(notice.getNoticeType(), "未知通知"));
 
         return Result.success(dto);
+    }
+    //骑手附近待接单订单查询
+    @Override
+    public Result<IPage<RiderNearbyOrderVO>> getNearbyWaitOrder(RiderNearbyOrderDTO dto, String token) {
+        // 1. 入参校验
+        if (dto.getRiderLng() == null || dto.getRiderLat() == null) {
+            return Result.error("骑手经纬度不能为空");
+        }
+        if (dto.getRiderLng() < -180 || dto.getRiderLng() > 180) {
+            return Result.error("经度范围必须在-180~180之间");
+        }
+        if (dto.getRiderLat() < -90 || dto.getRiderLat() > 90) {
+            return Result.error("纬度范围必须在-90~90之间");
+        }
+        if (dto.getPageNum() == null || dto.getPageNum() < 1) {
+            dto.setPageNum(1);
+        }
+        if (dto.getPageSize() == null || dto.getPageSize() < 1) {
+            dto.setPageSize(10);
+        }
+
+        try {
+            // 2. 查询所有有效商家
+            List<Merchant> allMerchant = riderUserDao.selectAllValidMerchant();
+            if (allMerchant.isEmpty()) {
+                return Result.success(new Page<>());
+            }
+
+            // 3. 筛选10公里内的商家
+            List<Integer> nearbyMerchantIds = new ArrayList<>();
+            for (Merchant merchant : allMerchant) {
+                if (!StringUtils.hasText(merchant.getAddress())) {
+                    continue;
+                }
+
+                Map<String, Double> merchantLngLat = null;
+                String merchantCacheKey = REDIS_MERCHANT_LNG_LAT + merchant.getMerchantId();
+                // 第一步：从 Redis 读取缓存（String 类型，格式：lng,lat）
+                Object cacheValue = redisUtil.getValue(merchantCacheKey);
+                if (cacheValue != null && StringUtils.hasText(cacheValue.toString())) {
+                    // 缓存命中，拆分经纬度字符串
+                    String[] lngLatArr = cacheValue.toString().split(",");
+                    // 校验格式（必须是 经度,纬度 两个值）
+                    if (lngLatArr.length == 2) {
+                        try {
+                            Double lng = Double.parseDouble(lngLatArr[0]);
+                            Double lat = Double.parseDouble(lngLatArr[1]);
+                            merchantLngLat = new HashMap<>();
+                            merchantLngLat.put("lng", lng);
+                            merchantLngLat.put("lat", lat);
+                        } catch (NumberFormatException e) {
+                            // 解析失败，视为缓存无效，后续重新调用高德 API
+                            merchantLngLat = null;
+                        }
+                    }
+                }
+
+                // 第二步：缓存未命中/解析失败 → 调用高德 API
+                if (merchantLngLat == null) {
+                    String geoUrl = "https://restapi.amap.com/v3/geocode/geo?address=" + merchant.getAddress() + "&output=JSON&key=" + amapKey;
+                    String geoResponse = HttpUtil.get(geoUrl);
+                    merchantLngLat = distanceAndTime.getLngAndLat(geoResponse);
+
+                    // 解析成功 → 存入 Redis（String 类型，30天过期）
+                    if (merchantLngLat != null && merchantLngLat.get("lng") != null && merchantLngLat.get("lat") != null) {
+                        // 拼接为 "lng,lat" 格式
+                        String lngLatStr = merchantLngLat.get("lng") + "," + merchantLngLat.get("lat");
+                        // 存入 Redis 并设置 30 天过期
+                        redisUtil.setValueEx(merchantCacheKey, lngLatStr, MERCHANT_LNG_LAT_EXPIRE);
+                    } else {
+                        // 解析失败，跳过该商家
+                        continue;
+                    }
+                }
+
+                // 计算骑手与商家的直线距离（米）
+                double distance = calculateDistance(
+                        dto.getRiderLat(), dto.getRiderLng(),
+                        merchantLngLat.get("lat"), merchantLngLat.get("lng")
+                );
+
+                // 筛选10公里内商家
+                if (distance <= MAX_DISTANCE) {
+                    nearbyMerchantIds.add(merchant.getMerchantId());
+                }
+            }
+
+            if (nearbyMerchantIds.isEmpty()) {
+                return Result.success(new Page<>());
+            }
+
+            // 4. 分页查询待接单订单
+            Page<RiderNearbyOrderVO> page = new Page<>(dto.getPageNum(), dto.getPageSize());
+            IPage<RiderNearbyOrderVO> orderPage = riderUserDao.selectMerchantWaitOrder(page, nearbyMerchantIds);
+            if (orderPage.getRecords().isEmpty()) {
+                return Result.success(orderPage);
+            }
+
+            // 5. 查询配送规则
+            TRiderRule riderRule = riderUserDao.selectLatestRiderRule();
+            if (riderRule == null) {
+                return Result.error("未配置配送规则，请联系管理员");
+            }
+
+            // 6. 补充订单详情
+            for (RiderNearbyOrderVO vo : orderPage.getRecords()) {
+                String redisKey = REDIS_ORDER_ESTIMATE + vo.getOrderNum();
+                Object redisValueObj = redisUtil.getValue(redisKey);
+                String orderEstimate = redisValueObj == null ? null : String.valueOf(redisValueObj);
+                vo.setOrderEstimate(orderEstimate);
+
+                Map<String, String> distanceMap = distanceAndTime.generateOrderId(vo.getMerchantAddress(), vo.getOrderAddress());
+                String distanceStr = distanceMap.get("totalDistance").replace("米", "");
+                BigDecimal distanceKm = new BigDecimal(distanceStr)
+                        .divide(new BigDecimal(1000), 2, RoundingMode.HALF_UP);
+                vo.setDistance(distanceKm);
+
+                vo.setPerKmFee(riderRule.getPerKmFee());
+                BigDecimal timeFee = riderRule.getDayFee();
+                vo.setTimeFee(timeFee);
+                BigDecimal totalFee = riderRule.getPerKmFee().multiply(distanceKm)
+                        .add(timeFee)
+                        .setScale(2, RoundingMode.HALF_UP);
+                vo.setTotalDeliveryFee(totalFee);
+            }
+
+            return Result.success(orderPage);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("查询附近订单失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 哈维正弦公式：计算两点间直线距离（米）
+     */
+    private double calculateDistance(double lat1, double lng1, double lat2, double lng2) {
+        final int EARTH_RADIUS = 6371000; // 地球半径（米）
+        double radLat1 = Math.toRadians(lat1);
+        double radLat2 = Math.toRadians(lat2);
+        double a = radLat1 - radLat2;
+        double b = Math.toRadians(lng1) - Math.toRadians(lng2);
+        double s = 2 * Math.asin(Math.sqrt(
+                Math.pow(Math.sin(a / 2), 2) +
+                        Math.cos(radLat1) * Math.cos(radLat2) * Math.pow(Math.sin(b / 2), 2)
+        ));
+        return s * EARTH_RADIUS;
     }
 }

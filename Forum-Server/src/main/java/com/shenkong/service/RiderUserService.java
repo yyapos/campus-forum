@@ -1,14 +1,13 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dto.RiderApplyDTO;
-import com.shenkong.dto.RiderImageDTO;
-import com.shenkong.dto.RiderNoticeDTO;
-import com.shenkong.dto.RiderUpdateDTO;
-import com.shenkong.entity.Rider;
+import com.shenkong.dto.*;
+
 import com.shenkong.util.Result;
 import com.shenkong.vo.PlatformVO;
 import com.shenkong.vo.RiderInfoVO;
+import com.shenkong.vo.RiderNearbyOrderVO;
+
 import java.util.List;
 import java.math.BigDecimal;
 
@@ -39,4 +38,6 @@ public interface RiderUserService {
     Result<IPage<RiderNoticeDTO>> getNoticeListByRiderId(Integer riderId, Integer pageNum, Integer pageSize, String token);
     //查询单条通知详情
     Result<RiderNoticeDTO> getNoticeById(Integer noticeId, String token);
+    //查询骑手10公里内的商家待接单订单
+    Result<IPage<RiderNearbyOrderVO>> getNearbyWaitOrder(RiderNearbyOrderDTO dto, String token);
 }
