@@ -1,21 +1,16 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dto.RiderApplyDTO;
-import com.shenkong.dto.RiderImageDTO;
-import com.shenkong.dto.RiderNoticeDTO;
-import com.shenkong.dto.RiderUpdateDTO;
+import com.shenkong.dto.*;
 import com.shenkong.entity.Rider;
 import com.shenkong.service.RiderUserService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.PlatformVO;
 import com.shenkong.vo.RiderInfoVO;
+import com.shenkong.vo.RiderNearbyOrderVO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -168,5 +163,15 @@ public class RiderUserController {
             return Result.error("通知ID格式错误，必须为整数");
         }
         return riderUserService.getNoticeById(noticeId, token);
+    }
+
+    //查询骑手10公里内的商家待接单订单
+    @RequestMapping("/nearbyWaitOrder")
+    public Result<IPage<RiderNearbyOrderVO>> getNearbyWaitOrder(
+            @RequestBody RiderNearbyOrderDTO dto,
+            @RequestHeader(value = "token", required = false) String token,
+            HttpServletRequest request
+    ) {
+        return riderUserService.getNearbyWaitOrder(dto, token);
     }
 }
