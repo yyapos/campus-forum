@@ -42,35 +42,12 @@ public class RiderUserServiceImpl implements RiderUserService {
     private static final String REDIS_TOKEN_PREFIX = "rider:token:";
     // Token 黑名单前缀（Redis 存储已退出的 Token）
     private static final String REDIS_TOKEN_BLACKLIST_PREFIX = "rider:token:blacklist:";
-    // 新增：通知类型映射（数字→中文）
+    // 通知类型映射（数字→中文）
     private static final Map<Integer, String> NOTICE_TYPE_MAP = new HashMap<>();
     static {
         NOTICE_TYPE_MAP.put(1, "系统通知");
         NOTICE_TYPE_MAP.put(2, "订单通知");
         NOTICE_TYPE_MAP.put(3, "提现通知");
-    }
-    /**
-     * Token 校验工具方法（所有需权限接口共用）
-     */
-    private Integer checkTokenValid(String token) {
-        // 1. Token 非空校验
-        if (!StringUtils.hasText(token)) {
-            return null;
-        }
-        // 2. JWT 有效性校验
-        if (!jwtHelper.verify(token)) {
-            return null;
-        }
-        // 3. 校验是否在黑名单
-        if (redisUtil.containsKey(REDIS_TOKEN_BLACKLIST_PREFIX + token)) {
-            return null;
-        }
-        // 4. 校验是否为有效登录 Token
-        if (!redisUtil.containsKey(REDIS_TOKEN_PREFIX + token)) {
-            return null;
-        }
-        // 5. 获取 Token 中的骑手 ID
-        return jwtHelper.extractUserId(token);
     }
 
     // 骑手登录（生成 Token 并存储）
@@ -131,7 +108,7 @@ public class RiderUserServiceImpl implements RiderUserService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<?> riderRegister(String tel, String pwd, String confirmPwd) {
-        // 1. 基础参数校验
+        // 1. 基础参数校验（不变）
         if (!StringUtils.hasText(tel)) {
             return Result.error("手机号不能为空");
         }
@@ -142,17 +119,17 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("确认密码不能为空");
         }
 
-        // 2. 手机号格式校验（11位数字）
+        // 2. 手机号格式校验（不变）
         if (tel.length() != 11 || !tel.matches("^[0-9]{11}$")) {
             return Result.error("手机号格式错误，必须为11位数字");
         }
 
-        // 3. 密码一致性校验
+        // 3. 密码一致性校验（不变）
         if (!pwd.equals(confirmPwd)) {
             return Result.error("两次输入的密码不一致，请重新输入");
         }
 
-        // 4. 手机号唯一性校验（避免重复注册）
+        // 4. 手机号唯一性校验（不变）
         Rider existRider = riderUserDao.selectRiderByTel(tel);
         if (existRider != null) {
             return Result.error("该手机号已注册，请勿重复注册");
@@ -165,8 +142,9 @@ public class RiderUserServiceImpl implements RiderUserService {
         // 生成默认昵称：用户 + 7位随机数（1000000-9999999）
         rider.setNickName("用户" + (1000000 + new Random().nextInt(9000000)));
         rider.setWithdrawal(BigDecimal.ZERO); // 初始余额0
-        rider.setRiderAvatar("/images/partners/user.png"); // 默认头像
+        rider.setRiderAvatar("/images/partners/user.png");
         rider.setStatus("0"); // 默认状态0
+        rider.setDelflag("0"); // 新增：显式设置未删除，避免null
 
         // 6. 插入数据库
         int insertResult = riderUserDao.insertRider(rider);
@@ -180,23 +158,13 @@ public class RiderUserServiceImpl implements RiderUserService {
     // 退出登录
     @Override
     public Result<?> logout(String token) {
-        // 1. Token 非空校验
-        if (!StringUtils.hasText(token)) {
-            return Result.error("Token不能为空");
-        }
-
-        // 2. JWT 有效性校验
-        if (!jwtHelper.verify(token)) {
-            return Result.error("Token无效或已过期");
-        }
-
-        // 3. 校验是否为有效登录 Token
+        // 1. 校验有效 Token 是否存在（过滤器已确保Token非空且有效）
         String validTokenKey = REDIS_TOKEN_PREFIX + token;
         if (!redisUtil.containsKey(validTokenKey)) {
             return Result.error("Token不存在，可能已退出登录");
         }
 
-        // 4. 计算 Token 剩余有效期，加入黑名单
+        // 2. 计算 Token 剩余有效期，加入黑名单
         long remainSeconds = (jwtHelper.extractExpiration(token).getTime() - System.currentTimeMillis()) / 1000;
         if (remainSeconds > 0) {
             redisUtil.setValueEx(REDIS_TOKEN_BLACKLIST_PREFIX + token, "1", remainSeconds);
@@ -204,7 +172,7 @@ public class RiderUserServiceImpl implements RiderUserService {
             redisUtil.setValue(REDIS_TOKEN_BLACKLIST_PREFIX + token, "1");
         }
 
-        // 5. 删除有效 Token 记录
+        // 3. 删除有效 Token 记录
         redisUtil.delKey(validTokenKey);
 
         return Result.success("退出登录成功");
@@ -213,18 +181,12 @@ public class RiderUserServiceImpl implements RiderUserService {
     // 根据riderId查询骑手信息
     @Override
     public Result<RiderInfoVO> getRiderInfoById(Integer riderId, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(riderId)) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 骑手 ID 校验
+        // 1. 骑手 ID 校验
         if (riderId == null || riderId < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
 
-        // 3. 查询骑手信息
+        // 2. 查询骑手信息
         RiderInfoVO riderInfoVO = riderUserDao.selectRiderInfoById(riderId);
         if (riderInfoVO == null) {
             return Result.error("骑手不存在或已被删除");
@@ -233,41 +195,35 @@ public class RiderUserServiceImpl implements RiderUserService {
         return Result.success(riderInfoVO);
     }
 
-    // 修改骑手信息（需 Token 校验）
+    // 修改骑手信息
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<?> updateRiderInfo(RiderUpdateDTO updateDTO, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(updateDTO.getRiderId())) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 必传参数校验：riderId
+        // 1. 必传参数校验：riderId
         if (updateDTO.getRiderId() == null || updateDTO.getRiderId() < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
 
-        // 3. 校验骑手是否存在（未删除）
+        // 2. 校验骑手是否存在（未删除）
         Rider existRider = riderUserDao.selectRiderById(updateDTO.getRiderId());
         if (existRider == null) {
             return Result.error("骑手不存在或已被删除");
         }
 
-        // 4. 可选参数校验：若修改tel，校验格式+唯一性
+        // 3. 可选参数校验：若修改tel，校验格式+唯一性
         if (StringUtils.hasText(updateDTO.getTel())) {
-            // 4.1 手机号格式校验
+            // 3.1 手机号格式校验
             if (updateDTO.getTel().length() != 11 || !updateDTO.getTel().matches("^[0-9]{11}$")) {
                 return Result.error("手机号格式错误，必须为11位数字");
             }
-            // 4.2 手机号唯一性校验（排除当前骑手）
+            // 3.2 手机号唯一性校验（排除当前骑手）
             Rider telExistRider = riderUserDao.selectRiderByTel(updateDTO.getTel());
             if (telExistRider != null && !telExistRider.getRiderId().equals(updateDTO.getRiderId())) {
                 return Result.error("该手机号已被其他骑手注册，无法修改");
             }
         }
 
-        // 5. 处理头像上传（核心：调用工具类，生成访问路径）
+        // 4. 处理头像上传（核心：调用工具类，生成访问路径）
         String riderAvatar = null;
         try {
             // 工具类逻辑：传空文件→返回默认头像；传有效文件→返回访问路径；格式错误→抛异常
@@ -278,10 +234,9 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("头像上传失败：文件保存异常，请重试");
         }
 
-        // 6. 组装更新参数
+        // 5. 组装更新参数
         updateDTO.setRiderAvatar(riderAvatar);
 
-        // 7. 动态更新数据库（仅更新非空字段）
         int updateResult = riderUserDao.updateRiderInfo(updateDTO);
         if (updateResult <= 0) {
             return Result.error("修改失败（无字段需要更新或数据无变化）");
@@ -293,18 +248,12 @@ public class RiderUserServiceImpl implements RiderUserService {
     // 根据riderId查询骑手余额
     @Override
     public Result<BigDecimal> getRiderWithdrawalById(Integer riderId, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(riderId)) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 骑手 ID 校验
+        // 1. 骑手 ID 校验
         if (riderId == null || riderId < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
 
-        // 3. 查询骑手余额
+        // 2. 查询骑手余额
         BigDecimal withdrawal = riderUserDao.selectRiderWithdrawalById(riderId);
         if (withdrawal == null) {
             return Result.error("骑手不存在或已被删除");
@@ -317,13 +266,7 @@ public class RiderUserServiceImpl implements RiderUserService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<?> applyWithdrawal(RiderApplyDTO applyDTO, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(applyDTO.getRiderId())) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 必传参数校验
+        // 1. 必传参数校验
         if (applyDTO.getRiderId() == null || applyDTO.getRiderId() < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
@@ -334,19 +277,19 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("提现平台ID不能为空且必须为正整数");
         }
 
-        // 3. 校验骑手是否存在（未删除）
+        // 2. 校验骑手是否存在（未删除）
         Rider existRider = riderUserDao.selectRiderById(applyDTO.getRiderId());
         if (existRider == null) {
             return Result.error("骑手不存在或已被删除");
         }
 
-        // 4. 校验提现平台是否存在
+        // 3. 校验提现平台是否存在
         Integer platformCount = riderUserDao.countPlatformById(applyDTO.getPlatformId());
         if (platformCount == null || platformCount == 0) {
             return Result.error("提现平台不存在（仅支持微信等已配置平台）");
         }
 
-        // 5. 校验提现金额≤余额
+        // 4. 校验提现金额≤余额
         BigDecimal currentWithdrawal = riderUserDao.selectRiderWithdrawalById(applyDTO.getRiderId());
         if (currentWithdrawal == null) {
             return Result.error("骑手余额查询失败");
@@ -355,11 +298,11 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("提现金额超过当前余额，当前余额：" + currentWithdrawal + "元");
         }
 
-        // 6. 组装提现申请数据
+        // 5. 组装提现申请数据
         applyDTO.setApplyStatus("1");
         applyDTO.setWithdrawal(currentWithdrawal);
 
-        // 7. 插入提现申请记录
+        // 6. 插入提现申请记录
         int insertResult = riderUserDao.insertRiderApply(applyDTO);
         if (insertResult <= 0) {
             return Result.error("提现申请提交失败，请重试");
@@ -382,13 +325,7 @@ public class RiderUserServiceImpl implements RiderUserService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<?> applyAllWithdrawal(Integer riderId, Integer platformId, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(riderId)) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 基础参数校验
+        // 1. 基础参数校验
         if (riderId == null || riderId < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
@@ -396,19 +333,19 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("提现平台ID不能为空且必须为正整数");
         }
 
-        // 3. 校验骑手是否存在
+        // 2. 校验骑手是否存在
         Rider existRider = riderUserDao.selectRiderById(riderId);
         if (existRider == null) {
             return Result.error("骑手不存在或已被删除");
         }
 
-        // 4. 校验提现平台是否存在
+        // 3. 校验提现平台是否存在
         Integer platformCount = riderUserDao.countPlatformById(platformId);
         if (platformCount == null || platformCount == 0) {
             return Result.error("提现平台不存在（仅支持微信等已配置平台）");
         }
 
-        // 5. 查询骑手全部余额
+        // 4. 查询骑手全部余额
         BigDecimal currentWithdrawal = riderUserDao.selectRiderWithdrawalById(riderId);
         if (currentWithdrawal == null) {
             return Result.error("骑手余额查询失败");
@@ -417,7 +354,7 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("当前余额为0，无需提现");
         }
 
-        // 6. 组装提现申请DTO
+        // 5. 组装提现申请DTO
         RiderApplyDTO applyDTO = new RiderApplyDTO();
         applyDTO.setRiderId(riderId);
         applyDTO.setApplyMoney(currentWithdrawal);
@@ -425,7 +362,7 @@ public class RiderUserServiceImpl implements RiderUserService {
         applyDTO.setWithdrawal(currentWithdrawal);
         applyDTO.setApplyStatus("1");
 
-        // 7. 插入提现申请记录
+        // 6. 插入提现申请记录
         int insertResult = riderUserDao.insertRiderApply(applyDTO);
         if (insertResult <= 0) {
             return Result.error("全部余额提现申请提交失败，请重试");
@@ -437,18 +374,12 @@ public class RiderUserServiceImpl implements RiderUserService {
     // 根据riderId查询订单数量
     @Override
     public Result<Integer> getRiderOrderCount(Integer riderId, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(riderId)) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 骑手 ID 校验
+        // 1. 骑手 ID 校验
         if (riderId == null || riderId < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
 
-        // 3. 查询订单数量
+        // 2. 查询订单数量
         Integer orderCount = riderUserDao.selectRiderOrderCount(riderId);
 
         return Result.success(orderCount);
@@ -458,13 +389,7 @@ public class RiderUserServiceImpl implements RiderUserService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<?> uploadRiderIdCard(RiderImageDTO imageDTO, String token) {
-        // 1. Token 校验
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(imageDTO.getRiderId())) {
-            return Result.error("Token无效或无权操作");
-        }
-
-        // 2. 基础参数校验
+        // 1. 基础参数校验
         if (imageDTO.getRiderId() == null || imageDTO.getRiderId() < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
@@ -492,18 +417,18 @@ public class RiderUserServiceImpl implements RiderUserService {
         }
 
         try {
-            // 3. 上传身份证图片
+            // 2. 上传身份证图片
             String frontImageUrl = fileUploadUtil.uploadAvatar(imageDTO.getFrontImage());
             String backImageUrl = fileUploadUtil.uploadAvatar(imageDTO.getBackImage());
 
-            // 4. 插入图片记录
+            // 3. 插入图片记录
             int frontInsert = riderUserDao.insertRiderImage(imageDTO.getRiderId(), 1, frontImageUrl);
             int backInsert = riderUserDao.insertRiderImage(imageDTO.getRiderId(), 2, backImageUrl);
             if (frontInsert <= 0 || backInsert <= 0) {
                 throw new RuntimeException("身份证图片记录插入失败");
             }
 
-            // 5. 更新骑手姓名和身份证号
+            // 4. 更新骑手姓名和身份证号
             int nameIdCardUpdate = riderUserDao.updateRiderNameAndIdCard(
                     imageDTO.getRiderId(), imageDTO.getRiderName(), imageDTO.getIdCard().trim()
             );
@@ -511,12 +436,16 @@ public class RiderUserServiceImpl implements RiderUserService {
                 throw new RuntimeException("骑手姓名和身份证号更新失败");
             }
 
-            // 6. 更新审核状态为1
+            // 5. 更新审核状态为1
             int statusUpdate = riderUserDao.updateRiderStatus(imageDTO.getRiderId(), "1");
             if (statusUpdate <= 0) {
                 throw new RuntimeException("骑手审核状态更新失败");
             }
-
+            // 6.设置remark默认值为--
+            int remarkUpdate = riderUserDao.updateRiderRemark(imageDTO.getRiderId(), "--");
+            if (remarkUpdate <= 0) {
+                throw new RuntimeException("骑手备注更新失败");
+            }
             return Result.success("申请成功");
         } catch (IllegalArgumentException e) {
             return Result.error("图片上传失败：" + e.getMessage());
@@ -524,16 +453,10 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("身份证图片上传失败：" + e.getMessage());
         }
     }
-    //查询信息列表
+
+    // 分页查询骑手通知列表
     @Override
     public Result<IPage<RiderNoticeDTO>> getNoticeListByRiderId(Integer riderId, Integer pageNum, Integer pageSize, String token) {
-        // 1. 复用现有Token校验逻辑
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null || !validRiderId.equals(riderId)) {
-            return Result.error("Token无效或无权查看该骑手通知");
-        }
-
-        // 2. 参数校验
         if (riderId == null || riderId < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
         }
@@ -544,12 +467,10 @@ public class RiderUserServiceImpl implements RiderUserService {
             pageSize = 10;
         }
 
-        // 3. 构造分页对象（MyBatis-Plus IPage）
         Page<RiderNotice> noticePage = new Page<>(pageNum, pageSize);
-        // 4. 调用DAO分页查询
+
         IPage<RiderNotice> resultPage = riderUserDao.selectNoticeListByRiderId(noticePage, riderId);
 
-        // 5. 转换为返回DTO（补充通知类型中文名称）
         IPage<RiderNoticeDTO> dtoPage = new Page<>();
         BeanUtils.copyProperties(resultPage, dtoPage);
         dtoPage.setRecords(resultPage.getRecords().stream().map(notice -> {
@@ -562,31 +483,24 @@ public class RiderUserServiceImpl implements RiderUserService {
         return Result.success(dtoPage);
     }
 
+    // 查询单条通知详情
     @Override
     public Result<RiderNoticeDTO> getNoticeById(Integer noticeId, String token) {
-        // 1. Token有效性校验（无需校验骑手ID，仅校验Token合法）
-        Integer validRiderId = checkTokenValid(token);
-        if (validRiderId == null) {
-            return Result.error("Token无效或已过期");
-        }
-
-        // 2. 参数校验
         if (noticeId == null || noticeId < 1) {
             return Result.error("通知ID不能为空且必须为正整数");
         }
 
-        // 3. 调用DAO查询单条通知
         RiderNotice notice = riderUserDao.selectNoticeById(noticeId);
         if (notice == null) {
             return Result.error("通知不存在或已删除");
         }
 
-        // 4. 校验当前骑手是否有权查看该通知（仅通知所属骑手可看）
+        //从Token中提取骑手ID（仅做权限校验，过滤器已确保Token有效）
+        Integer validRiderId = jwtHelper.extractUserId(token);
         if (!validRiderId.equals(notice.getRiderId())) {
             return Result.error("无权查看该通知");
         }
 
-        // 5. 转换为DTO
         RiderNoticeDTO dto = new RiderNoticeDTO();
         BeanUtils.copyProperties(notice, dto);
         dto.setNoticeTypeName(NOTICE_TYPE_MAP.getOrDefault(notice.getNoticeType(), "未知通知"));

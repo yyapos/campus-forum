@@ -62,6 +62,10 @@ public class PartnerDTO {
     private List<Integer> schoolIds;
     //返回给前端的校区名称
     private String schoolNames;
-    // 新增：临时接收SQL返回的校区ID字符串（如 "1,2,3"）
+    //临时接收SQL返回的校区ID字符串（如 "1,2,3"）
     private String schoolIdsStr;
+    //备注
+    private String remark;
+    //合伙人头像
+    private String partnerAvatar;
 }

@@ -63,9 +63,17 @@ public class RiderController {
     //修改骑手审核状态
     @RequestMapping("/updateRiderStatus")
     public Result<?> updateRiderStatus(@RequestBody Map<String, Object> paramMap) {
-        Integer riderId = paramMap.containsKey("riderId") ? Integer.parseInt(paramMap.get("riderId").toString()) : null;
-        String status = paramMap.getOrDefault("status", "").toString().trim();
-        return riderService.updateRiderStatus(riderId, status);
+        Integer riderId = null;
+        String status = "";
+        String remark = "";
+        try {
+            riderId = paramMap.containsKey("riderId") ? Integer.parseInt(paramMap.get("riderId").toString()) : null;
+            status = paramMap.getOrDefault("status", "").toString().trim();
+            remark = paramMap.getOrDefault("remark", "").toString().trim();
+        } catch (Exception e) {
+            return Result.error("参数格式错误：riderId必须为整数，status/remark为字符串");
+        }
+        return riderService.updateRiderStatus(riderId, status, remark); // 传递remark参数
     }
 
     //查询骑手提现记录

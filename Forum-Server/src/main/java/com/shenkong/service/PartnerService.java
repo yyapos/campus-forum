@@ -34,4 +34,6 @@ public interface PartnerService {
     Result<?> updatePartnerStatus(PartnerDTO partnerDTO);
     // 根据ID查询合伙人详情
     Result<PartnerDTO> getPartnerById(Integer partnerId);
+    //删除审核记录
+    Result<?> deleteAuditRecord(Integer partnerId);
 }

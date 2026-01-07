@@ -17,7 +17,8 @@
         (SELECT imageUrl FROM t_rider_image ti WHERE ti.riderId = r.riderId AND ti.imageType = 1 AND ti.delflag = '0' LIMIT 1) AS idCardFrontUrl,
         -- 身份证反面图片（子查询）
         (SELECT imageUrl FROM t_rider_image ti WHERE ti.riderId = r.riderId AND ti.imageType = 2 AND ti.delflag = '0' LIMIT 1) AS idCardBackUrl,
-        d.dictionaryName AS statusName
+        d.dictionaryName AS statusName,
+        r.remark
     </sql>
 
     <!-- 分页联查：MyBatis-Plus会自动拼接LIMIT分页条件 -->
@@ -57,9 +58,9 @@
     <!--新增骑手 -->
     <insert id="insertRider" parameterType="com.shenkong.entity.Rider">
         INSERT INTO t_rider (
-            riderName, tel, pwd, sex, address, emergencyContact, status, delflag
+            riderName, tel, pwd, sex, address, emergencyContact, status, delflag, remark
         ) VALUES (
-                     #{riderName}, #{tel}, #{pwd}, #{sex}, #{address}, #{emergencyContact}, #{status}, #{delflag}
+                     #{riderName}, #{tel}, #{pwd}, #{sex}, #{address}, #{emergencyContact}, #{status}, #{delflag}, #{remark}
                  )
     </insert>
 
@@ -140,6 +141,9 @@
     <update id="updateRiderStatus">
         UPDATE t_rider
         SET status = #{status}
+        <if test="status == '3' and remark != null and remark.trim() != ''">
+            , remark = #{remark}
+        </if>
         WHERE riderId = #{riderId} AND delflag = '0'
     </update>
     <!--动态更新骑手基础信息-->

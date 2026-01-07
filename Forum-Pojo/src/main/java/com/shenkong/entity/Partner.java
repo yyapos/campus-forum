@@ -77,4 +77,10 @@ public class Partner {
     //返回给前端的校区名称
     @TableField(exist = false)
     private String schoolNames;
+    //合伙人头像
+    private String partnerAvatar;
+    //备注
+    private String remark;
+    //删除审核记录
+    private String isDelete;
 }

@@ -25,6 +25,7 @@ public class RiderServiceImpl implements RiderService {
     private RiderDao riderDao;
     // 限定合法的审核状态值（避免传非法值）
     private static final List<String> VALID_STATUS = Arrays.asList("1", "2", "3");
+    private static final String AUDIT_FAIL_STATUS = "3";
     // 已通过状态常量
     private static final String APPLY_STATUS_PASSED = "2";
     /**
@@ -76,6 +77,9 @@ public class RiderServiceImpl implements RiderService {
         if (!StringUtils.hasText(rider.getDelflag())) {
             rider.setDelflag("0");
         }
+        if (!StringUtils.hasText(rider.getRemark())) {
+            rider.setRemark("--");
+        }
         int insertCount = riderDao.insertRider(rider);
         return insertCount > 0 ? Result.success("骑手新增成功") : Result.error("骑手新增失败");
     }
@@ -118,7 +122,7 @@ public class RiderServiceImpl implements RiderService {
     }
     //修改骑手审核状态
     @Override
-    public Result<?> updateRiderStatus(Integer riderId, String status) {
+    public Result<?> updateRiderStatus(Integer riderId, String status, String remark) {
         // 1. 参数非空校验
         if (riderId == null || riderId < 1) {
             return Result.error("骑手ID不能为空且必须为正整数");
@@ -132,13 +136,23 @@ public class RiderServiceImpl implements RiderService {
             return Result.error("审核状态值非法，仅支持：1=待审核/2=审核通过/3=审核失败");
         }
 
-        // 3. 执行更新
-        int updateCount = riderDao.updateRiderStatus(riderId, status);
+        // 3. 审核失败时，强制校验备注
+        if (AUDIT_FAIL_STATUS.equals(status)) {
+            if (!StringUtils.hasText(remark)) {
+                return Result.error("审核失败时，备注信息不能为空，请填写失败原因！");
+            }
+            if ("--".equals(remark.trim())) {
+                return Result.error("备注不能为默认的'--'，请填写具体的审核失败原因！");
+            }
+        }
 
-        // 4. 返回结果
+        // 4. 执行更新
+        int updateCount = riderDao.updateRiderStatus(riderId, status, remark);
+
+        // 5. 返回结果
         if (updateCount > 0) {
             String statusDesc = "1".equals(status) ? "待审核" : "2".equals(status) ? "审核通过" : "审核失败";
-            return Result.success(statusDesc);
+            return Result.success("骑手审核状态修改为：" + statusDesc);
         } else {
             return Result.error("修改失败，骑手ID不存在或已删除");
         }

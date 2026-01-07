@@ -51,6 +51,8 @@ public interface RiderUserDao {
     );
     //更新骑手status为1
     int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status);
+    //更新骑手remark字段
+    int updateRiderRemark(@Param("riderId") Integer riderId, @Param("remark") String remark);
     //校验身份证号是否重复（排除当前骑手）
     Integer countRiderByCardId(@Param("idCard") String idCard, @Param("excludeRiderId") Integer excludeRiderId);
     //分页查询骑手通知列表

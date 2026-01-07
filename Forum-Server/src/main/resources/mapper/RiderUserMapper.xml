@@ -130,4 +130,10 @@
         FROM t_rider_notice
         WHERE noticeId = #{noticeId} AND delflag = '0'
     </select>
+    <!--更新骑手remark字段 -->
+    <update id="updateRiderRemark">
+        UPDATE t_rider
+        SET remark = #{remark}
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
 </mapper>
