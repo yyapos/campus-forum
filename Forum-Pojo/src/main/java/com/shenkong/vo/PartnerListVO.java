@@ -23,7 +23,7 @@ public class PartnerListVO {
     private String tel;
 
     /**
-     * 校区名称（多个用逗号分隔，无则为空）
+     * 校区名称
      */
     private String schoolName;
 
@@ -42,4 +42,8 @@ public class PartnerListVO {
      * 审核状态名称（如：待审核/审核通过/审核失败）
      */
     private String auditStatus;
+    //合伙人头像
+    private String partnerAvatar;
+    //备注
+    private String remark;
 }

@@ -38,4 +38,6 @@ public class Rider {
     //审核状态名称
     @TableField(exist = false)
     private String statusName;
+    //备注
+    private String remark;
 }

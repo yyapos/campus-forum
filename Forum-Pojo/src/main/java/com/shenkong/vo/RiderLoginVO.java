@@ -4,7 +4,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 /**
- * 骑手登录返回VO（匹配指定格式）
+ * 骑手登录
  */
 @Data
 public class RiderLoginVO {
