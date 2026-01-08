@@ -50,6 +50,19 @@ public class MerchantDTO {
 
     // 所属合伙人名称
     private String partnerName;
-    // 新增字段：审核状态的中文名称
+    // 审核状态的中文名称
     private String statusName;
+
+    // 店长名
+     private String manager;
+    //  营业执照图片(多张用逗号隔开)
+    private String licenseimgs;
+    // 当前收益
+    private BigDecimal totalincome;
+    // 失败原因
+     private String note;
+    // 经营范围
+    private String businessscope;
+     // 是否营业(0否1是)
+    private String isopen;
 }

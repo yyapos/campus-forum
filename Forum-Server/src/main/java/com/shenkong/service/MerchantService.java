@@ -17,7 +17,7 @@ public interface MerchantService {
      * @param merchant 商户
      * @return 添加结果
      */
-    Result<Integer> addReviewMerchant(Merchant merchant, MultipartFile logoFile);
+    Result<Integer> addReviewMerchant(Merchant merchant, MultipartFile logoFile,MultipartFile[] licenseFiles);
 
     /**
      * 获取审核商户列表
@@ -49,7 +49,7 @@ public interface MerchantService {
      * @param merchantId 商户ID
      * @return 审核结果
      */
-    Result<Integer> unAccess(Integer merchantId);
+    Result<Integer> unAccess(Integer merchantId,String Note);
 
     /**
      * 商户待审核
@@ -74,7 +74,7 @@ public interface MerchantService {
      * @param merchant 商户信息
      * @return 添加结果
      */
-    Result<Integer> addMerchant(Merchant merchant,MultipartFile logoFile);
+    Result<Integer> addMerchant(Merchant merchant,MultipartFile logoFile,MultipartFile[] licenseFiles);
 
     /**
      * 获取商家列表
@@ -108,7 +108,7 @@ public interface MerchantService {
      * @param merchant 商户信息
      * @return 修改结果
      */
-    Result<Integer> updateMerchant(Merchant merchant,MultipartFile logoFile);
+    Result<Integer> updateMerchant(Merchant merchant,MultipartFile logoFile,MultipartFile[] licenseFiles);
 
     /**
      * 获取合伙人id及姓名

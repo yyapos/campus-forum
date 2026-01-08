@@ -105,4 +105,7 @@ public class Order {
 
     @TableField(exist = false)
     private String merchantAddress;
+
+    // 订单支付编号
+    private String payBatchNum;
 }
