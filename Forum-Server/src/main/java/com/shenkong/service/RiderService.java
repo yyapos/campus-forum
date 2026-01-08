@@ -21,7 +21,8 @@ public interface RiderService {
     //根据姓名/手机号查询审核通过（status=2）的骑手
     Result<IPage<Rider>> getAuditPassedRiderByCondition(String riderName, String tel, Integer pageNum, Integer pageSize);
     //修改骑手审核状态
-    Result<?> updateRiderStatus(Integer riderId, String status);
+    // RiderService.java
+    Result<?> updateRiderStatus(Integer riderId, String status, String remark); // 新增remark参数
     //审批提现申请
     Result<?> auditApply(Map<String, Object> paramMap);
     //删除骑手（逻辑删除）

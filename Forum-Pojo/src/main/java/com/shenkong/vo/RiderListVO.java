@@ -3,7 +3,7 @@ package com.shenkong.vo;
 import lombok.Data;
 
 /**
- * 骑手列表查询VO（仅返回指定字段）
+ * 骑手列表查询
  */
 @Data
 public class RiderListVO {
@@ -14,4 +14,5 @@ public class RiderListVO {
     private String idCardFrontUrl;    // 身份证正面图片
     private String idCardBackUrl;     // 身份证反面图片
     private String statusName;        // 审核状态名称
+    private String remark;            //备注
 }

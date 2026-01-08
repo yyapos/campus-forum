@@ -48,9 +48,6 @@ public class OrderUserController {
     }
     /**
      * 处理发货信息接口
-     * 请求方式：POST
-     * 请求地址：/order-user/delivery-info
-     * 请求体：{"outUserId":1,"contactName":"张三","contactTel":"18812345678","contactAddress":"某某社区1号楼-1-101","isSave":1}
      */
     @RequestMapping("/deliveryInfo")
     public Result<OrderUserDTO> handleDeliveryInfo(@RequestBody Map<String, Object> paramMap) {
@@ -72,7 +69,6 @@ public class OrderUserController {
     }
     /**
      * 创建订单接口
-     * 请求地址：/orderUser/createOrder
      */
     @RequestMapping("/createOrder")
     public Result<OrderCreateVO> createOrder(@RequestBody OrderCreateDTO dto) {
@@ -80,7 +76,6 @@ public class OrderUserController {
     }
     /**
      * 查询用户的订单
-     * 请求地址：/orderUser/getStaffOrder
      */
     @RequestMapping("/getStaffOrder")
     public Result<Map<String, Object>> getStaffOrder(@RequestBody Map<String, Object> paramMap) {
@@ -88,8 +83,6 @@ public class OrderUserController {
     }
     /**
      * 根据orderId查询订单详情
-     * 请求地址：/orderUser/getOrderDetail
-     * 请求体：{"orderId": 155}
      */
     @RequestMapping("/getOrderDetail")
     public Result<OrderDetailVO> getOrderDetail(@RequestBody Map<String, Object> paramMap) {
@@ -103,22 +96,20 @@ public class OrderUserController {
         return orderUserService.getOrderDetailByOrderId(orderId);
     }
     /**
-     * 获取支付参数（仅调Service，无业务逻辑）
-     * 请求体：{"orderId": 155, "outUserId": 1}
+     * 获取支付参数
      */
     @RequestMapping("/getPayParams")
     public Result<Map<String, String>> getPayParams(@RequestBody Map<String, Object> paramMap) {
-        // 仅调用Service，所有逻辑下沉，完全符合Result类规范
         return orderUserService.getPayParams(paramMap);
     }
 
     /**
-     * 微信支付回调（仅调Service，无业务逻辑）
+     * 微信支付回调
      * 注意：回调接口返回的是字符串（微信要求的格式），不是Result
      */
     @PostMapping("/wechatPayNotify")
     public String wechatPayNotify(HttpServletRequest request) {
-        // 新增：校验是否是微信的真实回调请求（通过请求头）
+        //校验是否是微信的真实回调请求（通过请求头）
         String wechatPaySignature = request.getHeader("Wechatpay-Signature");
         if (wechatPaySignature == null || wechatPaySignature.trim().isEmpty()) {
             // 非微信请求，返回SUCCESS，避免日志干扰
@@ -163,10 +154,8 @@ public class OrderUserController {
      */
     @PostMapping("/payOrder")
     public Result<OrderDetailVO> updateOrderStatusToPaid(@RequestBody Map<String, Object> paramMap) {
-        // 解析参数
         Integer outUserId = (Integer) paramMap.get("outUserId");
         Integer orderId = (Integer) paramMap.get("orderId");
-        // 调用service方法
         return orderUserService.updateOrderStatusToPaid(outUserId, orderId);
     }
 }

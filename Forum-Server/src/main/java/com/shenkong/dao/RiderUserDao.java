@@ -1,12 +1,16 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dto.RiderApplyDTO;
 import com.shenkong.dto.RiderUpdateDTO;
+import com.shenkong.entity.Merchant;
 import com.shenkong.entity.Rider;
 import com.shenkong.entity.RiderNotice;
+import com.shenkong.entity.TRiderRule;
 import com.shenkong.vo.PlatformVO;
 import com.shenkong.vo.RiderInfoVO;
+import com.shenkong.vo.RiderNearbyOrderVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -51,6 +55,8 @@ public interface RiderUserDao {
     );
     //更新骑手status为1
     int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status);
+    //更新骑手remark字段
+    int updateRiderRemark(@Param("riderId") Integer riderId, @Param("remark") String remark);
     //校验身份证号是否重复（排除当前骑手）
     Integer countRiderByCardId(@Param("idCard") String idCard, @Param("excludeRiderId") Integer excludeRiderId);
     //分页查询骑手通知列表
@@ -61,4 +67,21 @@ public interface RiderUserDao {
 
     //查询单条通知详情
     RiderNotice selectNoticeById(@Param("noticeId") Integer noticeId);
+    /**
+     * 查询所有有效商家（未删除、审核通过）
+     */
+    List<Merchant> selectAllValidMerchant();
+
+    /**
+     * 分页查询商家的待接单订单（serviceStaffId=null、orderStatus=3）
+     */
+    IPage<RiderNearbyOrderVO> selectMerchantWaitOrder(
+            Page<RiderNearbyOrderVO> page,
+            @Param("merchantIds") List<Integer> merchantIds // 10公里内的商家ID列表
+    );
+
+    /**
+     * 查询最新配送规则
+     */
+    TRiderRule selectLatestRiderRule();
 }
