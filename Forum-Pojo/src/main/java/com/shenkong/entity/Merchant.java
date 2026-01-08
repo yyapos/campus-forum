@@ -101,4 +101,12 @@ public class Merchant {
     private String manager;
     // 当前收益
     private BigDecimal totalincome;
+    //备注
+    private String note;
+    // 相关资质 (多张图用逗号隔开)
+    private String licenseimgs;
+    // 经营范围
+    private String businessscope;
+    // 是否在营业
+    private String isopen;
 }

@@ -3,7 +3,7 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.shenkong.dao.ShopCarAndGoodsDao;
-import com.shenkong.dao.ShopCarDao; // 需要注入这个来查子购物车ID
+import com.shenkong.dao.ShopCarDao;
 import com.shenkong.dto.GoodsRealInfoDTO;
 import com.shenkong.dto.OrderItemDTO;
 import com.shenkong.dto.ShopCarAddGoodsDTO;
@@ -19,6 +19,8 @@ import com.shenkong.util.Result;
 import com.shenkong.vo.ShopCarItemVO;
 import com.shenkong.vo.ShopCarListResponseVO;
 import com.shenkong.vo.ShopCarVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -34,12 +36,14 @@ import java.util.stream.Collectors;
 @Service
 public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
+    private static final Logger logger = LoggerFactory.getLogger(ShopCarAndGoodsServiceImpl.class);
+
     @Autowired
     private ShopCarAndGoodsDao shopCarAndGoodsDao;
     @Autowired
     private ShopCarService shopCarService;
     @Autowired
-    private ShopCarDao shopCarDao; // 新增注入，用于清空购物车时查找ID
+    private ShopCarDao shopCarDao;
     @Autowired
     private RedisUtil redisUtil;
     @Autowired
@@ -262,6 +266,9 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                 initialFullAddress
         );
 
+        // 【核心修改】：生成统一的支付批次号 (payBatchNum)
+        String payBatchNum = "PAY" + System.currentTimeMillis() + (int)((Math.random() * 9 + 1) * 1000);
+
         // 5. 生成主订单实体并入库
         Order order = new Order();
         order.setOutUserId(outUserId);
@@ -276,6 +283,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         // 生成唯一订单号
         String orderNum = System.currentTimeMillis() + "" + (int)((Math.random() * 9 + 1) * 1000);
         order.setOrderNum(orderNum);
+        order.setPayBatchNum(payBatchNum); // 设置支付批次号
         order.setAddress(initialFullAddress);
         order.setOutUserName(defaultAddress.getContactName());
         order.setContactTel(defaultAddress.getContactTel()); // 存储下单时刻的电话快照
@@ -288,14 +296,12 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         redisUtil.setValueEx("ORDER_CONFIRM:" + orderId, orderId, 900);
 
         // B. 【新增核心逻辑】：同步预估时间到 Redis
-        // 采用与查询接口一致的 Key 前缀 "ORDER_ESTIMATE:"
         LocalDateTime now = LocalDateTime.now();
         java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
         String startTime = now.plusMinutes(30).format(formatter);
         String endTime = now.plusMinutes(60).format(formatter);
         String estimateRange = startTime + "-" + endTime;
 
-        // 将预估范围存入 Redis，有效期设为 2 小时 (7200秒)
         redisUtil.setValueEx("ORDER_ESTIMATE:" + orderNum, estimateRange, 86400);
 
         // 7. 迁移订单明细并清空购物车
@@ -313,12 +319,13 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         // 8. 封装返回结果，用于前端 UI 渲染
         Map<String, Object> resultMap = new HashMap<>();
         resultMap.put("orderId", orderId);
+        resultMap.put("payBatchNum", payBatchNum); // 返回支付批次号
         resultMap.put("orderNum", orderNum);
         resultMap.put("goodsTotal", goodsTotal);
         resultMap.put("initialDeliveryFee", initialDeliveryFee);
         resultMap.put("merchantName", cart.getMerchantName());
         resultMap.put("items", items);
-        resultMap.put("estimateTime", estimateRange); // 返回此时计算的预估时间范围
+        resultMap.put("estimateTime", estimateRange);
 
         return Result.success(resultMap);
     }
@@ -338,32 +345,177 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         return Result.success(fee);
     }
 
-    // --- 第三阶段：确认提交 (同步最终信息) ---
-
+    /**
+     * 确认并提交订单信息 (订单固化)
+     * @param outUserId 用户ID
+     * @param payBatchNum 支付批次号 (支持合并支付锁定)
+     * @param addressId 选中的地址ID
+     * @param remark 订单备注
+     * @return 操作结果，状态锁定为待付款 (1)
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<String> updateOrderInfo(Integer outUserId, Integer orderId, Integer addressId, String remark) {
-        Order currentOrder = shopCarAndGoodsDao.selectOrderById(orderId);
-        if (currentOrder == null) return Result.error("订单不存在");
+    public Result<String> updateOrderInfo(Integer outUserId, String payBatchNum, Integer addressId, String remark) {
+        // 1. 根据批次号获取该批次下的所有订单记录
+        List<Order> orders = shopCarAndGoodsDao.selectOrdersByBatchNum(payBatchNum);
+        if (orders == null || orders.isEmpty()) return Result.error("订单记录不存在");
 
         OrderUserAddress finalAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, addressId);
         String fullAddress = finalAddress.getContactAddress() + (finalAddress.getDoorNumber() != null ? finalAddress.getDoorNumber() : "");
 
-        // 重新获取/验证运费
-        String merchantAddr = shopCarDao.selectMerchantAddressById(currentOrder.getMerchantId());
-        BigDecimal finalDeliveryFee = getCachedDeliveryFee(currentOrder.getMerchantId(), addressId, merchantAddr, fullAddress);
+        // 2. 循环处理该批次下的每个订单（固化地址和重新核算金额）
+        for (Order currentOrder : orders) {
+            if (!"1".equals(currentOrder.getOrderStatus())) continue;
 
-        // 还原商品总额并计算最终实付
-        BigDecimal goodsTotal = currentOrder.getMerchantProfit()
-                .add(currentOrder.getPartnerProfit())
-                .add(currentOrder.getPlatformProfit());
-        BigDecimal finalAmount = goodsTotal.add(finalDeliveryFee);
+            // 重新获取/验证该订单商家的运费
+            String merchantAddr = shopCarDao.selectMerchantAddressById(currentOrder.getMerchantId());
+            BigDecimal finalDeliveryFee = getCachedDeliveryFee(currentOrder.getMerchantId(), addressId, merchantAddr, fullAddress);
 
-        int rows = shopCarAndGoodsDao.updateOrderFinalInfo(
-                orderId, fullAddress, finalAddress.getContactName(),finalAddress.getContactTel(), remark, "3", finalAmount
-        );
+            // 还原商品总额并计算最终实付
+            BigDecimal goodsTotal = currentOrder.getMerchantProfit()
+                    .add(currentOrder.getPartnerProfit())
+                    .add(currentOrder.getPlatformProfit());
+            BigDecimal finalAmount = goodsTotal.add(finalDeliveryFee);
 
-        return rows > 0 ? Result.success("订单提交成功") : Result.error("更新失败");
+            // 固化订单信息
+            shopCarAndGoodsDao.updateOrderFinalInfo(
+                    currentOrder.getOrderId(), fullAddress, finalAddress.getContactName(),
+                    finalAddress.getContactTel(), remark, "1", finalAmount
+            );
+        }
+
+        return Result.success("订单信息已锁定");
+    }
+
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Map<String, Object>> initMainCartOrder(Integer outUserId) {
+        System.out.println(">>>>>> 成功进入 initMainCartOrder 方法，用户ID: " + outUserId);
+
+        // 1. 获取主购物车完整数据（改用 getCartList，避免传 null 导致的内部异常）
+        Result<ShopCarListResponseVO> preview = shopCarService.getCartList(outUserId);
+        if (preview == null || preview.getCode() != 200 || preview.getData() == null) {
+            return Result.error("获取结算数据失败: " + (preview != null ? preview.getMsg() : "响应为空"));
+        }
+
+        // 2. 过滤逻辑：只处理主购物车中“勾选了商品”的商家
+        List<ShopCarVO> allMerchantCarts = preview.getData().getMerchantCarts();
+        if (allMerchantCarts == null || allMerchantCarts.isEmpty()) {
+            return Result.error("购物车空空如也");
+        }
+
+        // 筛选出含有“选中商品”的商家购物车
+        List<ShopCarVO> checkedCarts = allMerchantCarts.stream()
+                .filter(cart -> cart.getItems() != null && !cart.getItems().isEmpty())
+                .filter(cart -> cart.getItems().stream().anyMatch(item -> "1".equals(item.getIscheck())))
+                .collect(Collectors.toList());
+
+        if (checkedCarts.isEmpty()) {
+            return Result.error("请先勾选要结算的商品");
+        }
+
+        // 3. 预查收货地址（所有子订单共用）
+        OrderUserAddress defaultAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, null);
+        if (defaultAddress == null) return Result.error("请先设置默认收货地址");
+        String initialFullAddress = defaultAddress.getContactAddress() +
+                (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
+
+        // 4. 生成统一批次号
+        String currentPayBatchNum = "PAY" + System.currentTimeMillis() + (int)((Math.random() * 9 + 1) * 1000);
+        BigDecimal totalBatchAmount = BigDecimal.ZERO;
+        List<Integer> allOrderIds = new ArrayList<>();
+
+        // 5. 循环处理每一个选中的商家
+        for (ShopCarVO cart : checkedCarts) {
+            // --- 起送价安全检查 ---
+            if (!"1".equals(cart.getIsReachMinOrder())) {
+                return Result.error("商家[" + cart.getMerchantName() + "]未达到起送价(" + cart.getMinOrderAmount() + ")");
+            }
+
+            // 只取该商家下“已勾选”的商品进行下单
+            List<ShopCarItemVO> checkedItems = cart.getItems().stream()
+                    .filter(item -> "1".equals(item.getIscheck()))
+                    .collect(Collectors.toList());
+
+            // 计算勾选商品的实际总额
+            BigDecimal goodsTotal = checkedItems.stream()
+                    .map(item -> item.getPrice().multiply(new BigDecimal(item.getQuantity())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // --- 分账收益安全计算 ---
+            BigDecimal merchantRate = shopCarAndGoodsDao.selectMerchantRateByName(cart.getMerchantName());
+            BigDecimal partnerRate = shopCarAndGoodsDao.selectPartnerRate();
+            merchantRate = (merchantRate == null) ? BigDecimal.ZERO : merchantRate;
+            partnerRate = (partnerRate == null) ? BigDecimal.ZERO : partnerRate;
+
+            BigDecimal sumMerchant = BigDecimal.ZERO, sumPartner = BigDecimal.ZERO, sumPlatform = BigDecimal.ZERO;
+
+            for (ShopCarItemVO item : checkedItems) {
+                BigDecimal qty = new BigDecimal(item.getQuantity());
+                BigDecimal rowTotal = item.getPrice().multiply(qty);
+                BigDecimal rowMerchant, rowPartner;
+
+                if ("1".equals(item.getModel()) && item.getGetMoneyType() != null && item.getGetMoneyType() == 0) {
+                    rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
+                    rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
+                } else {
+                    rowMerchant = rowTotal.multiply(merchantRate);
+                    rowPartner = rowTotal.multiply(partnerRate);
+                }
+                sumMerchant = sumMerchant.add(rowMerchant);
+                sumPartner = sumPartner.add(rowPartner);
+                sumPlatform = sumPlatform.add(rowTotal.subtract(rowMerchant).subtract(rowPartner));
+            }
+
+            // --- 配送费安全获取 ---
+            BigDecimal initialDeliveryFee = getCachedDeliveryFee(cart.getMerchantId(), defaultAddress.getOutUserAddressId(), cart.getMerchantAddress(), initialFullAddress);
+
+            // --- 生成子订单 ---
+            Order order = new Order();
+            order.setOutUserId(outUserId);
+            order.setMerchantId(cart.getMerchantId());
+            order.setMerchantName(cart.getMerchantName());
+            order.setPayBatchNum(currentPayBatchNum); // 核心：绑定统一支付批次号
+            order.setPaymentAmount(goodsTotal.add(initialDeliveryFee));
+            order.setMerchantProfit(sumMerchant);
+            order.setPartnerProfit(sumPartner);
+            order.setPlatformProfit(sumPlatform);
+            order.setOrderStatus("1");
+            order.setOrderTime(LocalDateTime.now());
+            String orderNum = System.currentTimeMillis() + "" + (int)((Math.random() * 9 + 1) * 1000);
+            order.setOrderNum(orderNum);
+            order.setAddress(initialFullAddress);
+            order.setOutUserName(defaultAddress.getContactName());
+            order.setContactTel(defaultAddress.getContactTel());
+
+            shopCarAndGoodsDao.insertMerchantOrder(order);
+            allOrderIds.add(order.getOrderId());
+            totalBatchAmount = totalBatchAmount.add(order.getPaymentAmount());
+
+            // --- 迁移订单明细 ---
+            List<OrderItemDTO> orderItems = checkedItems.stream().map(item -> OrderItemDTO.builder()
+                    .orderId(order.getOrderId()).goodsId(item.getGoodsId()).goodsName(item.getGoodsName())
+                    .modelId(item.getModelId()).goodsNum(item.getQuantity())
+                    .goodsTypeId(item.getGoodsTypeId()).goodsTypeName(item.getGoodsTypeName())
+                    .build()).collect(Collectors.toList());
+            shopCarAndGoodsDao.batchInsertOrderItems(orderItems);
+
+            // 写入 Redis 超时取消及预估时间监控
+            redisUtil.setValueEx("ORDER_CONFIRM:" + order.getOrderId(), order.getOrderId(), 900);
+            redisUtil.setValueEx("ORDER_ESTIMATE:" + orderNum, "30-60分钟", 86400);
+
+            // --- 清理该商家的购物车 ---
+            this.clearMerchantCart(outUserId, cart.getMerchantId());
+        }
+
+        // 6. 最终返回结果
+        Map<String, Object> resultMap = new HashMap<>();
+        resultMap.put("payBatchNum", currentPayBatchNum);
+        resultMap.put("totalAmount", totalBatchAmount);
+        resultMap.put("orderIds", allOrderIds);
+        System.out.println(">>>>>> initMainCartOrder 执行成功，批次号: " + currentPayBatchNum);
+        return Result.success(resultMap);
     }
 
     // --- 内部辅助计费方法 (集成缓存) ---
@@ -377,21 +529,19 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         Object cached = redisUtil.getValue(cacheKey);
 
         if (cached != null) {
-            System.out.println("==== [运费缓存] 命中: " + cacheKey + " ====");
             return new BigDecimal(cached.toString());
         }
 
         BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
 
-        // 强制兜底逻辑：如果 API 返回 0 或报错，默认 2.00 元
         if (fee.compareTo(BigDecimal.ZERO) == 0) {
             fee = new BigDecimal("2.00");
         }
 
-        // 存入 Redis，有效期 1天
         redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
         return fee;
     }
+
     /**
      * 修改后的计算运费逻辑：距离费 + 时间段附加费
      */
@@ -399,13 +549,11 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
 
         try {
-            // 1. 获取基础规则 (从 t_rider_rule 表读取)
             Map<String, Object> rule = shopCarAndGoodsDao.selectRiderRule();
             BigDecimal perKmFee = rule != null ? (BigDecimal) rule.get("perKmFee") : new BigDecimal("1.5");
             BigDecimal dayFee = rule != null ? (BigDecimal) rule.get("dayFee") : new BigDecimal("1.0");
             BigDecimal nightFee = rule != null ? (BigDecimal) rule.get("nightFee") : new BigDecimal("3.0");
 
-            // 2. 获取距离并转化为公里
             Map<String, String> res = distanceAndTime.generateOrderId(merchantAddress, userAddress);
             String distStr = res.get("totalDistance");
             if (distStr == null || "0米".equals(distStr)) return new BigDecimal("2.00");
@@ -413,26 +561,20 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             BigDecimal distanceKm = new BigDecimal(distStr.replace("米", ""))
                     .divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
 
-            // 3. 计算基于距离的费用 (距离 * 每公里单价)
             BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee);
 
-            // 4. 根据当前时间判断所属时间段并加上附加费
             java.time.LocalTime now = java.time.LocalTime.now();
             BigDecimal extraTimeFee;
 
-            // 判断是否在白天段 08:00 - 20:00
             if (now.isAfter(java.time.LocalTime.of(8, 0)) && now.isBefore(java.time.LocalTime.of(20, 0))) {
                 extraTimeFee = dayFee;
             } else {
-                // 否则属于夜间段
                 extraTimeFee = nightFee;
             }
 
-            // 5. 最终运费 = 距离费 + 时间附加费
             return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
 
         } catch (Exception e) {
-            e.printStackTrace();
             return new BigDecimal("2.00");
         }
     }

@@ -34,7 +34,6 @@
             tag.ischeck, tag.priceAtAddition AS price, tag.goodsStatus, tag.modelStatus,
             tg.goodsName, tg.goodsPicture,
             tg.model, tg.getMoneyType, tg.merchantEarning, tg.partnerEarning, tm.modelName,
-            -- 获取分类信息以便生成订单明细
             tg.goodsTypeId,
             tgt.goodsTypeName
         FROM t_shopcar_goods tag
@@ -61,13 +60,15 @@
             partnerProfit, platformProfit, orderStatus,
             orderTime, serviceName, delflag,
             orderNum, address, outUserName,
-            contactTel  ) VALUES (
-                                     #{order.outUserId}, #{order.merchantId}, #{order.merchantName},
-                                     #{order.paymentAmount}, #{order.serviceProfit}, #{order.merchantProfit},
-                                     #{order.partnerProfit}, #{order.platformProfit}, #{order.orderStatus},
-                                     #{order.orderTime}, #{order.serviceName}, '0',
-                                     #{order.orderNum}, #{order.address}, #{order.outUserName},
-                                     #{order.contactTel} )
+            contactTel, payBatchNum
+        ) VALUES (
+                     #{order.outUserId}, #{order.merchantId}, #{order.merchantName},
+                     #{order.paymentAmount}, #{order.serviceProfit}, #{order.merchantProfit},
+                     #{order.partnerProfit}, #{order.platformProfit}, #{order.orderStatus},
+                     #{order.orderTime}, #{order.serviceName}, '0',
+                     #{order.orderNum}, #{order.address}, #{order.outUserName},
+                     #{order.contactTel}, #{order.payBatchNum}
+                 )
     </insert>
 
     <insert id="batchInsertOrderItems">
@@ -112,10 +113,11 @@
         UPDATE t_order
         SET address = #{address},
             outUserName = #{outUserName},
-            contactTel = #{contactTel},  serviceName = #{remark},
-            orderStatus = #{status},
-            paymentAmount = #{newAmount}
+            contactTel = #{contactTel},
+            serviceName = #{remark},
+            orderStatus = #{status}, paymentAmount = #{newAmount}
         WHERE orderId = #{orderId}
+          AND orderStatus = '1'
     </update>
 
     <update id="cancelOrderIfUnpaid">
@@ -129,9 +131,56 @@
     <select id="selectOrderById" resultType="com.shenkong.entity.Order">
         SELECT
             o.*,
-            m.address AS merchantAddress -- 在这里直接关联查出商家地址
+            m.address AS merchantAddress
         FROM t_order o
                  LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
         WHERE o.orderId = #{orderId}
     </select>
+
+    <select id="selectOpenidByOutUserId" resultType="java.lang.String">
+        SELECT openId
+        FROM t_outuser
+        WHERE outUserId = #{outUserId}
+          AND isBlank = '0'
+            LIMIT 1
+    </select>
+
+    <update id="updateOrderStatusAfterPay">
+        UPDATE t_order
+        SET orderStatus = #{targetStatus}
+        WHERE orderNum = #{orderNum}
+          AND paymentAmount = #{payAmount}
+          AND orderStatus = '1'  AND delflag = '0'
+    </update>
+
+    <select id="selectMerchantAddressById" resultType="java.lang.String">
+        SELECT address FROM t_merchant
+        WHERE merchantId = #{merchantId} AND delflag = '0' LIMIT 1
+    </select>
+
+    <select id="selectRiderRule" resultType="java.util.Map">
+        SELECT perKmFee, dayFee, nightFee
+        FROM t_rider_rule
+                 LIMIT 1
+    </select>
+
+    <select id="selectOrderByOrderNum" resultType="com.shenkong.entity.Order">
+        SELECT * FROM t_order
+        WHERE orderNum = #{orderNum} AND delflag = '0'
+            LIMIT 1
+    </select>
+
+    <select id="selectOrdersByBatchNum" resultType="com.shenkong.entity.Order">
+        SELECT * FROM t_order
+        WHERE payBatchNum = #{payBatchNum} AND delflag = '0'
+    </select>
+
+    <update id="updateStatusByBatchNum">
+        UPDATE t_order
+        SET orderStatus = #{targetStatus}
+        WHERE payBatchNum = #{payBatchNum}
+          AND orderStatus = '1'
+          AND delflag = '0'
+    </update>
+
 </mapper>
