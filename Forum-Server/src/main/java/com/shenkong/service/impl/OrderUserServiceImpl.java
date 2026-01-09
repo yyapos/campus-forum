@@ -782,11 +782,11 @@ public class OrderUserServiceImpl implements OrderUserService {
     public Result<OrderCreateVO> createOrder(OrderCreateDTO dto) {
         try {
             // 1. 执行校区范围校验
-            Result<Object> schoolCheckResult = checkSchoolRange(dto.getOutUserId(), dto.getPickAddress(), dto.getReceiveAddress());
-            if (schoolCheckResult.getCode() != 200) {
-                System.err.println("【拦截成功】校验不通过，阻止订单创建：" + schoolCheckResult.getMsg());
-                return Result.error(schoolCheckResult.getMsg());
-            }
+//            Result<Object> schoolCheckResult = checkSchoolRange(dto.getOutUserId(), dto.getPickAddress(), dto.getReceiveAddress());
+//            if (schoolCheckResult.getCode() != 200) {
+//                System.err.println("【拦截成功】校验不通过，阻止订单创建：" + schoolCheckResult.getMsg());
+//                return Result.error(schoolCheckResult.getMsg());
+//            }
 
             // 2. 原有基础参数校验
             if (dto.getOutUserId() == null) {
