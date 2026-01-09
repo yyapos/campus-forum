@@ -93,13 +93,21 @@ public class ShopCarAndGoodsController {
      * 修改点：改为通过 payBatchNum 锁定该批次下所有子订单，订单状态保持为待付款 (1)。
      */
     @PostMapping("/updateOrderInfo")
-    public Result<String> updateOrderInfo(
-            @RequestParam Integer outUserId,
-            @RequestParam String payBatchNum,
-            @RequestParam Integer addressId,
-            @RequestParam(required = false) String remark
-    ) {
-        return shopCarAndGoodsService.updateOrderInfo(outUserId, payBatchNum, addressId, remark);
+    public Result<String> updateOrderInfo(@RequestBody Map<String, Object> params) {
+        // 从 Map 中手动提取参数
+        Integer outUserId = (Integer) params.get("outUserId");
+        String payBatchNum = (String) params.get("payBatchNum");
+        Integer addressId = (Integer) params.get("addressId");
+
+        // 处理 remark：将 Map 对象转回 JSON 字符串传给 Service 层
+        Object remarkObj = params.get("remark");
+        String remarkJson = "";
+        if (remarkObj != null) {
+            // 使用 fastjson 将 Map 转为字符串
+            remarkJson = com.alibaba.fastjson.JSON.toJSONString(remarkObj);
+        }
+
+        return shopCarAndGoodsService.updateOrderInfo(outUserId, payBatchNum, addressId, remarkJson);
     }
 
     /**

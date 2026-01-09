@@ -59,4 +59,7 @@
           AND status = '0'
     </select>
 
+    <select id="getAuditStatusByTel" resultType="string">
+        select status from t_merchant where tel = #{tel}
+    </select>
 </mapper>

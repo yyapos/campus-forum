@@ -16,4 +16,9 @@ public class ShopCarVO {
 
     // 该商家下的商品列表
     private List<ShopCarItemVO> items;
+
+    // --- 新增：营业状态相关字段 ---
+    private String isopen;      // 商家营业开关：0否1是
+    private java.time.LocalTime opentime;  // 营业开始时间
+    private java.time.LocalTime closetime; // 营业结束时间
 }
