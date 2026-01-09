@@ -116,4 +116,14 @@ public interface MerchantService {
      */
     List<PartnerIdNameDTO> getPartnerIdAndName();
 
+
+
+
+    // 商家端
+
+    /** 商家端查询商家审核状态
+     * @param tel 商家手机号
+     * @return 商家审核状态
+     */
+    Result<String> getMerchantStatus(String tel);
 }

@@ -72,4 +72,7 @@ public interface MerchantDao extends BaseMapper<Merchant> {
      */
     @MapKey("dkey")
     List<Map<String, String>> getAllStatusNamesByPreId(@Param("preId") Integer preId);
+
+    // 根据商家手机号查询当前商家的审核状态
+    String getAuditStatusByTel(@Param("tel") String tel);
 }

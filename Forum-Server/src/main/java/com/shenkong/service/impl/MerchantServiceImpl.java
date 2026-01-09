@@ -616,4 +616,19 @@ public class MerchantServiceImpl implements MerchantService {
     }
 
 
+
+
+    // 商家端
+
+    /** 获取商家状态
+     * @param tel 商家手机号
+     * @return
+     */
+    @Override
+    public Result<String> getMerchantStatus(String tel) {
+        String merchantStatus = merchantDao.getAuditStatusByTel(tel);
+        return merchantStatus != null ? Result.success(merchantStatus) : Result.error("获取商家状态失败");
+    }
+
+
 }

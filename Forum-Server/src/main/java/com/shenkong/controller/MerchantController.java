@@ -223,4 +223,15 @@ public class MerchantController {
         return Result.success(merchantService.getPartnerIdAndName());
     }
 
+
+
+
+
+
+
+    // 商家端
+    @RequestMapping("/getMerchantStatus")
+    public Result<String> getMerchantStatus(String tel) {
+        return merchantService.getMerchantStatus(tel);
+    }
 }

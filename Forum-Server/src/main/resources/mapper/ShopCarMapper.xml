@@ -29,7 +29,10 @@
             sc.isreachminorder AS isReachMinOrder,
             tm.merchantName,
             tm.address AS merchantAddress,
-            tm.minorderamount AS minOrderAmount
+            tm.minorderamount AS minOrderAmount,
+            tm.isopen,
+            tm.opentime,
+            tm.closetime
         FROM t_shopcar sc
                  LEFT JOIN t_merchant tm ON sc.merchantId = tm.merchantId
         WHERE sc.preId = #{mainCartId}
