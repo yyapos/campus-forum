@@ -5,9 +5,7 @@ import com.shenkong.dto.*;
 import com.shenkong.entity.Rider;
 import com.shenkong.service.RiderUserService;
 import com.shenkong.util.Result;
-import com.shenkong.vo.PlatformVO;
-import com.shenkong.vo.RiderInfoVO;
-import com.shenkong.vo.RiderNearbyOrderVO;
+import com.shenkong.vo.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -167,11 +165,44 @@ public class RiderUserController {
 
     //查询骑手10公里内的商家待接单订单
     @RequestMapping("/nearbyWaitOrder")
-    public Result<IPage<RiderNearbyOrderVO>> getNearbyWaitOrder(
-            @RequestBody RiderNearbyOrderDTO dto,
-            @RequestHeader(value = "token", required = false) String token,
-            HttpServletRequest request
-    ) {
+    public Result<IPage<RiderNearbyOrderVO>> getNearbyWaitOrder(@RequestBody RiderNearbyOrderDTO dto, @RequestHeader(value = "token", required = false) String token) {
         return riderUserService.getNearbyWaitOrder(dto, token);
+    }
+    //骑手接单
+    @PostMapping("/receive")
+    public Result<?> receiveOrder(@RequestBody OrderReceiveDTO dto) {
+        return riderUserService.receiveOrder(dto);
+    }
+    //分页查询骑手已接单
+    @PostMapping("/acceptedOrder")
+    public Result<IPage<RiderOrderDetailVO>> getRiderOrderStatus6(@RequestBody RiderOrderQueryDTO dto, @RequestHeader(value = "token", required = false) String token) {
+        return riderUserService.getRiderOrderStatus6(dto, token);
+    }
+    //骑手取货
+    @RequestMapping("/takeGoods")
+    public Result<?> takeOrderGoods(@RequestBody Map<String, Object> paramMap, HttpServletRequest request) {
+        String token = request.getHeader("token");
+        Integer riderId = Integer.parseInt(paramMap.get("riderId").toString());
+        Integer orderId = Integer.parseInt(paramMap.get("orderId").toString());
+        return riderUserService.takeOrderGoods(riderId, orderId);
+    }
+    //查询骑手配送中的订单
+    @PostMapping("/riderSend")
+    public Result<IPage<RiderSendVO>> getRiderSend(@RequestBody RiderSendDTO dto, @RequestHeader(value = "token", required = false) String token) {
+        return riderUserService.getRiderSend(dto, token);
+    }
+    // 骑手完成送达订单
+    @RequestMapping("/completeDelivery")
+    public Result<?> completeDelivery(@RequestBody Map<String, Object> paramMap, HttpServletRequest request) {
+        String token = request.getHeader("token");
+        Integer riderId = null;
+        Integer orderId = null;
+        try {
+            riderId = Integer.parseInt(paramMap.get("riderId").toString());
+            orderId = Integer.parseInt(paramMap.get("orderId").toString());
+        } catch (Exception e) {
+            return Result.error("骑手ID格式错误（必须为整数）或订单ID为空/格式错误");
+        }
+        return riderUserService.completeDeliveryOrder(riderId, orderId, token);
     }
 }
