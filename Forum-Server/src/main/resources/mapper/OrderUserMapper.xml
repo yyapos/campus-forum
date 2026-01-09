@@ -88,12 +88,12 @@
         orderNum, orderTime, paymentAmount, address, orderStatus,
         serviceProfit, partnerProfit, platformProfit, merchantProfit,
         serviceStaffName, outUserName, serviceName, merchantName,
-        delflag, merchantId, serviceStaffId, outUserId
+        delflag, merchantId, serviceStaffId, outUserId,payBatchNum
         ) VALUES (
         #{orderNum}, #{orderTime}, #{paymentAmount}, #{address}, #{orderStatus},
         #{serviceProfit}, #{partnerProfit}, #{platformProfit}, #{merchantProfit},
         #{serviceStaffName}, #{outUserName}, #{serviceName}, #{merchantName},
-        #{delflag}, #{merchantId}, #{serviceStaffId}, #{outUserId}
+        #{delflag}, #{merchantId}, #{serviceStaffId}, #{outUserId},#{payBatchNum}
         )
     </insert>
 
@@ -156,6 +156,7 @@
             o.serviceStaffName,
             od.serviceStaffTel,
             o.orderNum,
+            o.payBatchNum,
             o.orderTime,
             od.payWay,
             o.paymentAmount,
@@ -167,7 +168,7 @@
                            ON o.orderStatus = td.dkey
                                AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
         WHERE o.orderId = #{orderId}
-          AND o.delflag = '0' -- 仅查未删除订单
+          AND o.delflag = '0'
     </select>
     <!--支付订单 -->
     <update id="updateOrderStatusTo3">
@@ -191,6 +192,7 @@
         o.serviceStaffName,
         od.serviceStaffTel,
         o.orderNum,
+        o.payBatchNum,
         o.orderTime,
         od.payWay,
         o.paymentAmount,
@@ -248,7 +250,7 @@
         ON o.orderStatus = td.dkey
         AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
         WHERE o.outUserId = #{outUserId}
-        AND o.orderStatus IN ('2','3')  <!-- 仅查状态为2的订单 -->
+        AND o.orderStatus IN ('2','3')
         AND o.delflag = '0'
     </select>
     <!--查询已完成的订单列表 -->
@@ -271,7 +273,7 @@
         ON o.orderStatus = td.dkey
         AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
         WHERE o.outUserId = #{outUserId}
-        AND o.orderStatus = '4'  <!-- 仅查状态为4的订单 -->
+        AND o.orderStatus = '4'
         AND o.delflag = '0'
     </select>
     <!--根据orderId查询outUserId -->
@@ -294,9 +296,10 @@
             -- t_order表字段（驼峰，直接映射）
             o.orderId,
             o.orderNum,
+            o.payBatchNum,
             o.orderTime,
             o.paymentAmount,
-            o.address AS orderAddress, -- 区分t_order的address和详情表地址
+            o.address AS orderAddress,
             o.orderStatus,
             o.serviceStaffName,
             o.outUserName,
@@ -310,7 +313,6 @@
             od.receiveTel,
             od.serviceStaffTel,
             od.payWay,
-            -- 补充状态名称（根据orderStatus映射，或从字典表查，这里临时硬编码示例）
             CASE o.orderStatus
                 WHEN '1' THEN '待付款'
                 WHEN '3' THEN '待派送'
@@ -318,17 +320,17 @@
                 ELSE '其他'
                 END AS orderStatusName
         FROM t_order o
-                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId -- 注意建表笔误oredrId
+                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId
         WHERE o.outUserId = #{outUserId} AND o.orderId = #{orderId}
-          AND o.delflag = '0' -- 过滤已删除订单
+          AND o.delflag = '0'
     </select>
 
     <!-- 更新订单状态 -->
     <update id="updateOrderStatus">
         UPDATE t_order
         SET
-            orderStatus = #{orderStatus} -- 仅更新订单状态（表中唯一存在的状态字段）
-        WHERE orderId = #{orderId}       -- 修正：orderId（驼峰）而非order_id
-          AND delflag = '0'                -- 过滤已删除订单
+            orderStatus = #{orderStatus}
+        WHERE orderId = #{orderId}
+          AND delflag = '0'
     </update>
 </mapper>

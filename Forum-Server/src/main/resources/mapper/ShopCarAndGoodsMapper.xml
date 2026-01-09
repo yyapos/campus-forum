@@ -141,7 +141,7 @@
         SELECT openId
         FROM t_outuser
         WHERE outUserId = #{outUserId}
-          AND isBlank = '0'
+          AND isBlack = '0'
             LIMIT 1
     </select>
 

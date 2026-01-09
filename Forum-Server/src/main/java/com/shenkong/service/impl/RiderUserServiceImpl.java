@@ -831,7 +831,7 @@ public class RiderUserServiceImpl implements RiderUserService {
                 throw new RuntimeException("主订单状态更新失败");
             }
 
-            return Result.success("取货成功，订单状态已更新为取货中");
+            return Result.success("取货成功");
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("取货失败：" + e.getMessage());
