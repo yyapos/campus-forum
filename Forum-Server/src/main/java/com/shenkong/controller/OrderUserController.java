@@ -96,39 +96,6 @@ public class OrderUserController {
         return orderUserService.getOrderDetailByOrderId(orderId);
     }
     /**
-     * 获取支付参数
-     */
-    @RequestMapping("/getPayParams")
-    public Result<Map<String, String>> getPayParams(@RequestBody Map<String, Object> paramMap) {
-        return orderUserService.getPayParams(paramMap);
-    }
-
-    /**
-     * 微信支付回调
-     * 注意：回调接口返回的是字符串（微信要求的格式），不是Result
-     */
-    @PostMapping("/wechatPayNotify")
-    public String wechatPayNotify(HttpServletRequest request) {
-        //校验是否是微信的真实回调请求（通过请求头）
-        String wechatPaySignature = request.getHeader("Wechatpay-Signature");
-        if (wechatPaySignature == null || wechatPaySignature.trim().isEmpty()) {
-            // 非微信请求，返回SUCCESS，避免日志干扰
-            return "{\"code\":\"SUCCESS\",\"message\":\"非微信回调，忽略\"}";
-        }
-
-        // 以下是原有逻辑，仅处理微信的真实请求
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(request.getInputStream(), "UTF-8"))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line);
-            }
-        } catch (IOException e) {
-            return "{\"code\":\"FAIL\",\"message\":\"读取回调数据失败\"}";
-        }
-        return orderUserService.handleWechatPayNotify(sb.toString());
-    }
-    /**
      * 查询待付款的订单
      */
     @RequestMapping("/getOrderNoPay")

@@ -89,7 +89,7 @@ public class PayServiceImpl implements PayService {
             PrepayRequest request = new PrepayRequest();
             request.setAppid(appid);
             request.setMchid(mchid);
-            request.setDescription("神空商贸-合并支付(" + merchantNames + "等)");
+            request.setDescription("支付订单");
 
             // 支付批次号 payBatchNum
             request.setOutTradeNo(payBatchNum);

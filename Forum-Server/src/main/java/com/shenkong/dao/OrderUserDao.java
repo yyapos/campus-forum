@@ -63,16 +63,16 @@ public interface OrderUserDao {
     //插入订单（t_order）
     void insertOrder(Order order);
 
-    //插入订单详情（t_order_details）
+    //插入订单详情
     void insertOrderDetails(Map<String, Object> paramMap);
 
     //查询分佣比例（根据分佣名称）
     BigDecimal selectCommissionRateByName(@Param("commissionName") String commissionName);
 
-    //查询合伙人费率（t_commissionrate中rateName=合伙人）
+    //查询合伙人费率
     BigDecimal selectPartnerRate();
     /**
-     * 分页查询用户的全部服务人员订单（关联t_order和t_order_details）
+     * 分页查询用户的全部服务人员订单
      */
     IPage<OrderStaffVO> selectStaffOrderByOutUserId(
             IPage<OrderStaffVO> page,
@@ -126,13 +126,7 @@ public interface OrderUserDao {
      */
     @Select("SELECT schoolId, province, city, address FROM t_school WHERE delflag = '0'")
     List<Map<String, Object>> selectAllValidSchool();
-    // ========== 新增：根据「用户ID+待支付状态+金额」匹配订单ID（数据库零改动） ==========
-    @Select("SELECT orderId FROM t_order WHERE outUserId = #{outUserId} AND orderStatus = '1' AND paymentAmount = #{amount} AND delflag = '0' LIMIT 1")
-    Integer selectOrderIdByUserIdAndStatusAndAmount(
-            @Param("outUserId") Integer outUserId,
-            @Param("amount") BigDecimal amount
-    );
-    //根据outUserId和orderId查询订单（校验归属）
+    //根据outUserId和orderId查询订单
     OrderDetailVO selectOrderByOutUserIdAndOrderId(Integer outUserId, Integer orderId);
 
     //更新订单状态
