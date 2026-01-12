@@ -32,7 +32,8 @@ public class MerchantController {
     @RequestMapping("/addReviewMerchant")
     public Result<Integer> addReviewMerchant(
             MerchantDTO merchantDTO,
-            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile // 接收文件
+            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile,
+            @RequestParam(value = "licenseFiles", required = false) MultipartFile[] licenseFiles// 接收文件
     ) {
         String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
         String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
@@ -42,7 +43,7 @@ public class MerchantController {
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(merchantDTO, merchant);
         merchant.setArea(area);
-        return merchantService.addReviewMerchant(merchant,logoFile);
+        return merchantService.addReviewMerchant(merchant,logoFile,licenseFiles);
     }
 
     /**
@@ -93,8 +94,10 @@ public class MerchantController {
      * @return 审核结果
      */
     @RequestMapping("/unAccess")
-    public Result<Integer> unAccess(@RequestParam Integer merchantId) {
-        return merchantService.unAccess(merchantId);
+    public Result<Integer> unAccess(@RequestParam Integer merchantId,
+                                    @RequestParam String Note
+                                ) {
+        return merchantService.unAccess(merchantId,Note);
     }
 
     /**
@@ -133,7 +136,8 @@ public class MerchantController {
     @RequestMapping("/addMerchant")
     public Result<Integer> addMerchant(
             MerchantDTO merchantDTO,
-            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile
+            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile,
+            @RequestParam(value = "licenseFiles", required = false) MultipartFile[] licenseFiles
     ) {
         String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
         String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
@@ -143,7 +147,7 @@ public class MerchantController {
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(merchantDTO, merchant);
         merchant.setArea(area);
-        return merchantService.addMerchant(merchant, logoFile);
+        return merchantService.addMerchant(merchant, logoFile,licenseFiles);
     }
 
     /**
@@ -196,7 +200,8 @@ public class MerchantController {
     @RequestMapping("/updateMerchant")
     public Result<Integer> updateMerchant(
             MerchantDTO merchantDTO,
-            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile
+            @RequestParam(value = "logoFile", required = false) MultipartFile logoFile,
+            @RequestParam(value = "licenseFiles", required = false) MultipartFile[] licenseFiles
     ) {
         String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
         String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
@@ -206,7 +211,7 @@ public class MerchantController {
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(merchantDTO, merchant);
         merchant.setArea(area);
-        return merchantService.updateMerchant(merchant, logoFile);
+        return merchantService.updateMerchant(merchant, logoFile,licenseFiles);
     }
 
     /**
@@ -218,4 +223,15 @@ public class MerchantController {
         return Result.success(merchantService.getPartnerIdAndName());
     }
 
+
+
+
+
+
+
+    // 商家端
+    @RequestMapping("/getMerchantStatus")
+    public Result<String> getMerchantStatus(String tel) {
+        return merchantService.getMerchantStatus(tel);
+    }
 }

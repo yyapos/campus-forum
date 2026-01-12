@@ -12,9 +12,7 @@ import com.shenkong.service.OrderService;
 import com.shenkong.util.DistanceAndTime;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
-import com.shenkong.vo.TakeoutOrderDetailVO;
-import com.shenkong.vo.TakeoutOrderItemVO;
-import com.shenkong.vo.TakeoutOrderListVO;
+import com.shenkong.vo.*;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -290,6 +288,50 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * 获取服务人员自己的订单列表（服务中、已完成）
+     * @param staffId 当前登录的服务人员ID
+     * @param type 2:服务中, 3:已完成
+     */
+    @Override
+    public Result<List<ServiceOrderDTO>> getServiceStaffMyOrders(Integer staffId, Integer type) {
+        // 1. 状态映射判定
+        List<String> statusList = new ArrayList<>();
+        if (type == 2) {
+            // 服务中：对应已接单状态 2
+            statusList.add("2");
+        } else if (type == 3) {
+            // 已完成：对应结算后的状态 4
+            statusList.add("4");
+        } else {
+            return Result.error("非法查询类型");
+        }
+
+        // 2. 调用 DAO 查询属于该服务人员且非外卖的订单
+        // 注意：这里只需通过 staffId 过滤，无需再判校区，因为 staffId 是唯一的
+        List<ServiceOrderDTO> dtoList = orderDao.selectServiceOrdersByStaffId(staffId, statusList);
+
+        // 3. 统一业务数据格式化
+        if (dtoList != null && !dtoList.isEmpty()) {
+            for (ServiceOrderDTO dto : dtoList) {
+                // 处理服务类型文本
+                if (dto.getOrderDetailsType() != null) {
+                    dto.setTypeText(dto.getOrderDetailsType() == 1 ? "帮我取" : "帮我送");
+                }
+
+                // 拼接体积字符串：长cm*宽cm*高cm
+                BigDecimal len = dto.getDlength() != null ? dto.getDlength() : BigDecimal.ZERO;
+                BigDecimal wid = dto.getWidth() != null ? dto.getWidth() : BigDecimal.ZERO;
+                BigDecimal hei = dto.getHeight() != null ? dto.getHeight() : BigDecimal.ZERO;
+                dto.setVolumeString(len + "cm*" + wid + "cm*" + hei + "cm");
+            }
+        }
+
+        return Result.success(dtoList);
+    }
+
+
+
 
     /**
      * 获取外卖订单列表
@@ -362,24 +404,34 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
-     * 获取外卖订单详情 (已整合实时计费与金额固化逻辑)
+     * 获取外卖订单详情 (已整合实时计费、金额固化及动态字典映射)
      */
     @Override
     public Result<TakeoutOrderDetailVO> getTakeoutOrderDetail(Integer orderId) {
-        // 1. 查询订单主表信息（selectOrderById 已关联查询 merchantAddress）
+        // 1. 查询订单主表信息（包含商家地址关联）
         Order order = orderDao.selectOrderById(orderId);
         if (order == null) {
             return Result.error("订单不存在");
         }
 
-        // 2. 获取实时状态字典映射
-        Map<String, String> dictMap = orderDao.selectTakeoutDictionary().stream()
+        // 2. 获取实时状态字典列表
+        List<OrderStatusDTO> dictList = orderDao.selectTakeoutDictionary();
+
+        // 转换为 Map 方便查询
+        Map<String, String> dictMap = dictList.stream()
                 .collect(Collectors.toMap(
                         item -> String.valueOf(item.getDkey()),
                         OrderStatusDTO::getDictionaryName
                 ));
 
-        // 3. 组装详情 VO 基础数据
+        // 3. 【核心优化】：动态获取 dkey 为 "2" 的字典名称
+        String dynamicStatusName = dictList.stream()
+                .filter(item -> "2".equals(String.valueOf(item.getDkey())))
+                .map(OrderStatusDTO::getDictionaryName)
+                .findFirst()
+                .orElse("待收货"); // 保底值
+
+        // 4. 组装详情 VO 基础数据
         TakeoutOrderDetailVO detailVO = new TakeoutOrderDetailVO();
         BeanUtils.copyProperties(order, detailVO);
         detailVO.setOrderTime(order.getOrderTime().toString());
@@ -389,28 +441,26 @@ public class OrderServiceImpl implements OrderService {
 
         String status = order.getOrderStatus();
 
-        // 状态文字强转：确保用户端感知的统一性
+        // 将强转文字改为动态名称
         if (Arrays.asList("2", "3", "5", "6", "7").contains(status)) {
-            detailVO.setStatusText("待收货");
+            detailVO.setStatusText(dynamicStatusName);
         } else {
             detailVO.setStatusText(dictMap.getOrDefault(status, "处理中"));
         }
 
-        // 预估送达时间处理：锁定 24 小时缓存时效
+        // 5. 预估送达时间处理
         String redisKey = "ORDER_ESTIMATE:" + order.getOrderNum();
         LocalDateTime now = LocalDateTime.now();
         DateTimeFormatter hms = DateTimeFormatter.ofPattern("HH:mm");
-        long expireTime = 86400; // 缓存时长 24 小时
+        long expireTime = 86400;
 
         if (Arrays.asList("1", "2", "3", "5", "6", "7").contains(status)) {
             Object cachedValue = redisUtil.getValue(redisKey);
-            // 待付款阶段实时刷新预估时间范围，诱导下单
             if ("1".equals(status)) {
                 String currentRange = now.plusMinutes(30).format(hms) + "-" + now.plusMinutes(60).format(hms);
                 redisUtil.setValueEx(redisKey, currentRange, expireTime);
                 detailVO.setEstimatedTime(currentRange);
             } else {
-                // 已支付阶段优先读缓存，无缓存按订单下单时间回退计算
                 if (cachedValue != null) {
                     detailVO.setEstimatedTime(cachedValue.toString());
                 } else {
@@ -421,33 +471,28 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
-        // 4. 费用计算核心逻辑：付款前实时，付款后固化
+        // 6. 费用计算逻辑
         List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(orderId);
         detailVO.setGoodsItems(items);
         if (items != null && !items.isEmpty()) {
-            // 计算商品合计金额 (基于加入购物车时的快照价)
             BigDecimal goodsSum = items.stream()
                     .filter(i -> i.getGoodsPrice() != null)
                     .map(i -> i.getGoodsPrice().multiply(new BigDecimal(i.getGoodsNum())))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            // --- 费用逻辑分水岭 ---
             if ("1".equals(status)) {
-                // 【付款前】：根据当前时刻的距离和时段规则重新计算运费
+                // 付款前：实时计算运费
                 BigDecimal liveDeliveryFee = getCalculateDeliveryFee(order.getMerchantAddress(), order.getAddress());
-
                 detailVO.setDeliveryFee(liveDeliveryFee);
                 detailVO.setTotalAmount(goodsSum.add(liveDeliveryFee));
-
-                // 注意：若实时费用有变，建议此处逻辑上同步或异步更新数据库 paymentAmount 字段
             } else {
-                // 【付款后】：展示固化的历史金额（运费 = 实付总额 - 商品合计）
+                // 付款后：使用数据库金额快照
                 detailVO.setDeliveryFee(order.getPaymentAmount().subtract(goodsSum));
                 detailVO.setTotalAmount(order.getPaymentAmount());
             }
         }
 
-        // 5. 关联查询骑手实时信息
+        // 7. 关联查询骑手信息
         TakeoutRiderDTO riderInfo = orderDao.selectRiderInfoByOrderNum(order.getOrderNum());
         if (riderInfo != null) {
             detailVO.setCourierName(riderInfo.getRiderName());
@@ -493,5 +538,127 @@ public class OrderServiceImpl implements OrderService {
         } catch (Exception e) {
             return new BigDecimal("2.00");
         }
+    }
+
+    /**
+     * 商家端外卖订单列表查询逻辑
+     * 后端仅提供核心数据，不包含 UI 交互状态（由前端自行处理）
+     */
+    @Override
+    public Result<List<MerchantTakeoutOrderVO>> getMerchantTakeoutOrderList(Integer merchantId, Integer type) {
+        // 1. 基础参数校验
+        if (merchantId == null || type == null) {
+            return Result.error("参数不完整");
+        }
+
+        // 2. 获取外卖状态字典映射 (preId=15)
+        // 逻辑：将物理状态码映射为商家端可见的文字标签
+        Map<String, String> dictMap = orderDao.selectTakeoutDictionary().stream()
+                .collect(Collectors.toMap(
+                        item -> String.valueOf(item.getDkey()),
+                        OrderStatusDTO::getDictionaryName
+                ));
+
+        // 3. 根据前端 Tab 类型映射数据库实际物理状态码
+        // 1:待出餐->'3', 2:待取货->'6', 3:配送中->'7', 4:已完成->'4'
+        String actualStatus = "3";
+        if (type == 2) actualStatus = "6";
+        else if (type == 3) actualStatus = "7";
+        else if (type == 4) actualStatus = "4";
+
+        // 4. 执行数据库关联查询 (使用修正后的 SQL 映射：outUserName, contactTel)
+        List<MerchantTakeoutOrderVO> voList = orderDao.selectMerchantTakeoutOrders(merchantId, actualStatus);
+
+        // 5. 循环处理业务逻辑、Redis 缓存与商品数据
+        if (voList != null && !voList.isEmpty()) {
+            for (MerchantTakeoutOrderVO vo : voList) {
+                String status = vo.getOrderStatus();
+
+                // --- A. 从 Redis 获取预估送达时间范围 ---
+                // 缓存有效期为 1 天，确保订单周期内显示一致
+                String redisKey = "ORDER_ESTIMATE:" + vo.getOrderNum();
+                Object cachedTime = redisUtil.getValue(redisKey);
+                if (cachedTime != null) {
+                    vo.setDeliveryTimeRange(cachedTime.toString() + "之间送达"); //
+                } else {
+                    vo.setDeliveryTimeRange("尽快送达");
+                }
+
+                // --- B. 设置状态描述文字 (动态字典映射) ---
+                if ("3".equals(status)) {
+                    // 物理状态 3 (待接单) 对应商家端显示的字典 5 (待出餐)
+                    vo.setStatusText(dictMap.getOrDefault("5", "待出餐"));
+                } else {
+                    vo.setStatusText(dictMap.getOrDefault(status, "未知状态"));
+                }
+
+                // --- C. 动态生成底部描述文案 ---
+                if ("6".equals(status)) vo.setRiderStatusText("出餐已完成，等待骑手取货"); //
+                else if ("7".equals(status)) vo.setRiderStatusText("骑手已取餐，正在配送中"); //
+                else if ("4".equals(status)) vo.setRiderStatusText("订单已完成"); //
+                else vo.setRiderStatusText("");
+
+                // --- D. 填充商品明细与总件数统计 ---
+                List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(vo.getOrderId());
+                vo.setGoodsItems(items); //
+                if (items != null) {
+                    int totalCount = items.stream().mapToInt(TakeoutOrderItemVO::getGoodsNum).sum();
+                    vo.setTotalGoodsCount(totalCount); //
+                }
+            }
+        }
+
+        return Result.success(voList);
+    }
+    /**
+     * 商家确认完成订单逻辑
+     * 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<String> finishPreparation(Integer orderId, Integer merchantId) {
+        // 1. 基础参数非空校验
+        if (orderId == null || merchantId == null) {
+            return Result.error("操作失败：参数不完整");
+        }
+
+        // 2. 调用 DAO 执行原子更新
+        // 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
+        int rows = orderDao.completeFoodPreparation(orderId, merchantId);
+
+        // 3. 处理业务结果
+        if (rows > 0) {
+            // 更新成功，订单会从商家的“待出餐”Tab 消失，进入“待取货”Tab
+            return Result.success("确认出餐成功，请等待骑手取货");
+        } else {
+            // 更新失败的常见原因：
+            // - 订单状态已经不是 '3'（可能已被取消或已被其他管理员处理）
+            // - merchantId 不匹配（商家越权操作）
+            return Result.error("操作失败：订单状态异常或无权操作此订单");
+        }
+    }
+
+    /**
+     * 商家端今日统计数据查询逻辑
+     */
+    @Override
+    public Result<MerchantTodayVO> getMerchantTodayStats(Integer merchantId) {
+        // 1. 基础校验
+        if (merchantId == null) return Result.error("商家ID不能为空");
+
+        // 2. 调用 DAO 查询数据
+        MerchantTodayVO vo = orderDao.selectMerchantTodayStatistics(merchantId);
+
+        // 3. 兜底处理：如果 DAO 返回 null（虽然 SQL 有 IFNULL，但为了安全建议保留）
+        if (vo == null) {
+            vo = new MerchantTodayVO();
+            vo.setTodayOrderCount(0);
+            vo.setTodayIncome(BigDecimal.ZERO);
+        }
+
+        // 4. 格式化金额：保留两位小数
+        vo.setTodayIncome(vo.getTodayIncome().setScale(2, RoundingMode.HALF_UP));
+
+        return Result.success(vo);
     }
 }

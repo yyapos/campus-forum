@@ -6,6 +6,8 @@ import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.MerchantTakeoutOrderVO;
+import com.shenkong.vo.MerchantTodayVO;
 import com.shenkong.vo.TakeoutOrderDetailVO;
 import com.shenkong.vo.TakeoutOrderListVO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -131,8 +133,29 @@ public class OrderController {
         // 2. 调用 Service 层执行逻辑 (状态 2 -> 4 及资金结算)
         return orderService.finishOrder(orderId, staffId);
     }
+    /**
+     * 服务人员 - 查看自己的订单列表（服务中 & 已完成）
+     * 场景：微信小程序端，切换“服务中”和“已完成”Tab
+     * 请求方式：GET
+     * 请求路径示例：/order/getServiceStaffMyOrders?staffId=2&type=2
+     */
+    @GetMapping("/getServiceStaffMyOrders")
+    public Result<List<ServiceOrderDTO>> getServiceStaffMyOrders(
+            @RequestParam Integer staffId,
+            @RequestParam Integer type) { // 2:服务中, 3:已完成
+
+        // 1. 基础参数校验
+        if (staffId == null || type == null) {
+            return Result.error("服务人员ID和查询类型不能为空");
+        }
+
+        // 2. 调用 Service 层逻辑 (内部处理状态码 2 或 4 的过滤)
+        return orderService.getServiceStaffMyOrders(staffId, type);
+    }
 
 
+
+    // 用户端订单
     /**
      * 获取当前用户的外卖订单列表
      * @param outUserId 当前登录用户ID
@@ -156,5 +179,55 @@ public class OrderController {
     public Result<TakeoutOrderDetailVO> getTakeoutDetail(@RequestParam Integer orderId) {
         // 调用 Service 层组装主表信息、字典状态、地址电话及商品快照
         return orderService.getTakeoutOrderDetail(orderId);
+    }
+
+
+    // 商家端订单
+    /**
+     * 商家端 - 获取外卖订单管理列表
+     * 场景：商家在小程序/App点击“待出餐”、“待取货”等 Tab 切换
+     * 请求方式：GET
+     * 参数：merchantId (商家ID), type (1:待出餐, 2:待取货, 3:配送中, 4:已完成)
+     */
+    @GetMapping("/getMerchantTakeoutOrderList")
+    public Result<List<MerchantTakeoutOrderVO>> getMerchantTakeoutOrderList(
+            @RequestParam Integer merchantId,
+            @RequestParam Integer type) {
+
+        // 1. 基础参数非空校验
+        if (merchantId == null || type == null) {
+            return Result.error("商家ID和查询类型不能为空");
+        }
+
+        // 2. 调用 Service 层执行逻辑
+        // 内部会自动处理：
+        // - 状态码物理映射 (3, 6, 7, 4)
+        // - 顶部文字字典映射 (如 3 映射为字典 5 的“待出餐”)
+        // - 底部状态描述文案生成
+        // - 商品详情(goodsItems)的查询与填充
+        return orderService.getMerchantTakeoutOrderList(merchantId, type);
+    }
+
+    /**
+     * 商家端 - 确认出餐完成
+     * 场景：商家在“待出餐”列表点击蓝色的【出餐完成】按钮
+     * 作用：订单状态由 3(待接单/制作中) 转为 6(已出餐/待取货)
+     */
+    @PostMapping("/finishPreparation")
+    public Result<String> finishPreparation(@RequestParam Integer orderId, @RequestParam Integer merchantId) {
+        // 基础参数校验
+        if (orderId == null || merchantId == null) {
+            return Result.error("参数不完整，操作失败");
+        }
+        return orderService.finishPreparation(orderId, merchantId);
+    }
+
+    /**
+     * 获取商家今日经营统计数据
+     * 场景：商家端首页顶部看板刷新
+     */
+    @GetMapping("/getTodayStats")
+    public Result<MerchantTodayVO> getTodayStats(@RequestParam Integer merchantId) {
+        return orderService.getMerchantTodayStats(merchantId);
     }
 }

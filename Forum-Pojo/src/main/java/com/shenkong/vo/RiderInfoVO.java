@@ -3,7 +3,7 @@ package com.shenkong.vo;
 import lombok.Data;
 
 /**
- * 骑手信息VO（仅包含查询接口需要返回的字段）
+ * 骑手信息
  */
 @Data
 public class RiderInfoVO {

@@ -33,12 +33,31 @@ public interface ShopCarAndGoodsService {
      */
     Result<String> clearMerchantCart(Integer outUserId, Integer merchantId);
 
-    // 1. 初始化订单（返回包含 orderId 和初始运费的对象）
+    /**
+     * 第一阶段：初始化订单
+     * 创建待支付订单（状态1），返回支付批次号(payBatchNum)及初始总运费。
+     * 即使是单商家下单，也会生成唯一的支付批次号以统一支付接口。
+     */
     Result<Map<String, Object>> initOrder(Integer outUserId, Integer merchantId);
 
-    // 2. 计费预览（仅供前端切换地址时回显金额，不改数据库）
-    Result<BigDecimal> previewDeliveryFee(Integer outUserId,Integer merchantId, Integer addressId);
+    /**
+     * 第二阶段：计费预览
+     * 仅供前端切换地址时回显金额，不持久化。
+     */
+    Result<BigDecimal> previewDeliveryFee(Integer outUserId, Integer merchantId, Integer addressId);
 
-    // 3. 确认提交（最终同步地址和金额到数据库，改变订单状态）
-    Result<String> updateOrderInfo(Integer outUserId, Integer orderId, Integer addressId, String remark);
+    /**
+     * 第三阶段：确认提交订单 (信息固化)
+     * 根据支付批次号锁定该批次下所有订单的地址、金额及备注。
+     * 锁定后订单状态保持为待付款 (1)，随后前端调用支付模块请求支付。
+     */
+    Result<String> updateOrderInfo(Integer outUserId, String payBatchNum, Integer addressId, String remark);
+
+    /**
+     * 初始化主购物车订单（多商家合并下单）
+     * 功能：遍历主购物车中选中的所有商家，为每个商家生成子订单，并绑定统一的支付批次号。
+     * @param outUserId 用户ID
+     * @return 包含 payBatchNum、总金额及子订单列表的结果集
+     */
+    Result<Map<String, Object>> initMainCartOrder(Integer outUserId);
 }

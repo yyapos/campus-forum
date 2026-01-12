@@ -7,6 +7,8 @@ import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.dto.TakeoutRiderDTO;
 import com.shenkong.entity.Order;
+import com.shenkong.vo.MerchantTakeoutOrderVO;
+import com.shenkong.vo.MerchantTodayVO;
 import com.shenkong.vo.TakeoutOrderItemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -71,7 +73,13 @@ public interface OrderDao extends BaseMapper<Order> {
      * @return 受影响行数
      */
     int completeOrderAndSettlement(@Param("orderId") Integer orderId, @Param("staffId") Integer staffId);
-
+    /**
+     * 根据服务人员ID及状态列表查询校园服务订单
+     * @param staffId 服务人员ID
+     * @param statusList 状态集合
+     */
+    List<ServiceOrderDTO> selectServiceOrdersByStaffId(@Param("staffId") Integer staffId,
+                                                       @Param("statusList") List<String> statusList);
 
 
 
@@ -112,4 +120,30 @@ public interface OrderDao extends BaseMapper<Order> {
     // 获取配送费设置
     @Select("SELECT perKmFee, dayFee, nightFee FROM t_rider_rule LIMIT 1")
     Map<String, Object> selectRiderRule();
+
+
+
+
+    // 商家端订单
+    /**
+     * 商家端：根据特定状态分页查询外卖订单
+     * @param merchantId 商家ID
+     * @param status 实际状态码 (如: 待出餐传'3')
+     */
+    List<MerchantTakeoutOrderVO> selectMerchantTakeoutOrders(
+            @Param("merchantId") Integer merchantId,
+            @Param("status") String status
+    );
+    /**
+     * 商家操作：出餐完成
+     * @param orderId 订单ID
+     * @param merchantId 商家ID（用于越权校验）
+     * @return 受影响行数
+     */
+    int completeFoodPreparation(@Param("orderId") Integer orderId, @Param("merchantId") Integer merchantId);
+
+    /**
+     * 统计商家今日经营数据（订单量与收益）
+     */
+    MerchantTodayVO selectMerchantTodayStatistics(@Param("merchantId") Integer merchantId);
 }

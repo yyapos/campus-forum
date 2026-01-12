@@ -23,7 +23,7 @@ public interface RiderDao {
     //根据带姓名/手机号查询审核通过（status=2）的骑手
     IPage<Rider> selectAuditPassedRiderByCondition(IPage<Rider> page, @Param("riderName") String riderName, @Param("tel") String tel);
     //修改骑手审核状态
-    int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status);
+    int updateRiderStatus(@Param("riderId") Integer riderId, @Param("status") String status, @Param("remark") String remark);
 
     //审批提现
     @Update("UPDATE t_rider_apply SET applyStatus = #{auditStatus} WHERE riderApplyId = #{riderApplyId}")

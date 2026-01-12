@@ -63,4 +63,7 @@
         where m.merchantId = #{merchantId}
     </select>
 
+    <select id="getAuditStatusByTel" resultType="string">
+        select status from t_merchant where tel = #{tel}
+    </select>
 </mapper>

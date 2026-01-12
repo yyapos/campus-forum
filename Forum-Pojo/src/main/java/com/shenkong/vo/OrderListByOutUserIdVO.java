@@ -22,7 +22,7 @@ public class OrderListByOutUserIdVO {
     private String orderStatus;         // 订单状态（固定为1）
     private String orderStatusName;     // 订单状态名称
 //    private String sendTime;            // 配送时间（HH:mm-HH:mm）
-//    private String distance;            // 新增：骑行距离（格式：XXX米）
+//    private String distance;            // 骑行距离（格式：XXX米）
     // 格式化订单时间（含时分秒）
     public void setOrderTimeStr() {
         if (this.orderTime == null) {

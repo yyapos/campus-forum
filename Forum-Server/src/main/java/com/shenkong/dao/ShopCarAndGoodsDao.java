@@ -9,7 +9,6 @@ import com.shenkong.entity.ShopCarAndGoods;
 import com.shenkong.vo.ShopCarItemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -44,14 +43,17 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
      * 根据商家名称查询费率
      */
     BigDecimal selectMerchantRateByName(@Param("merchantName") String merchantName);
+
     /**
      * 查询合伙人全局费率
      */
     BigDecimal selectPartnerRate();
+
     /**
-     * 插入商家订单 (忽略服务人员信息)
+     * 插入商家订单 (包含支付批次号字段 payBatchNum)
      */
     int insertMerchantOrder(@Param("order") Order order);
+
     /**
      * 批量插入订单明细
      */
@@ -79,7 +81,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     int updateOrderFinalInfo(@Param("orderId") Integer orderId,
                              @Param("address") String address,
                              @Param("outUserName") String outUserName,
-                             @Param("contactTel") String contactTel, // 增加此参数
+                             @Param("contactTel") String contactTel,
                              @Param("remark") String remark,
                              @Param("status") String status,
                              @Param("newAmount") BigDecimal newAmount);
@@ -96,7 +98,62 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
      * 根据主键 ID 查询订单详情
      */
     Order selectOrderById(@Param("orderId") Integer orderId);
-    // 获取配送费设置
-    @Select("SELECT perKmFee, dayFee, nightFee FROM t_rider_rule LIMIT 1")
+
+    /**
+     * 获取配送费设置规则
+     */
     Map<String, Object> selectRiderRule();
+
+    /**
+     * 根据外部用户ID查询其对应的微信openid
+     * @param outUserId 外部用户ID
+     * @return 用户的openid
+     */
+    String selectOpenidByOutUserId(@Param("outUserId") Integer outUserId);
+
+    /**
+     * 微信支付成功后的订单状态更新
+     * 采用幂等设计：必须匹配订单号、金额且原状态为待支付，才允许更新
+     * @param orderNum 订单编号 (对应微信的 out_trade_no)
+     * @param payAmount 微信实付金额 (校验用)
+     * @param targetStatus 目标状态 (如 "3" 代表待配送)
+     * @return 影响行数
+     */
+    int updateOrderStatusAfterPay(@Param("orderNum") String orderNum,
+                                  @Param("payAmount") BigDecimal payAmount,
+                                  @Param("targetStatus") String targetStatus);
+
+    /**
+     * 查询商家地址
+     * @param merchantId 商家ID
+     * @return 商家地址
+     */
+    String selectMerchantAddressById(@Param("merchantId") Integer merchantId);
+
+    /**
+     * 根据订单号查询订单（修复回调中查询订单的问题）
+     * @param orderNum 订单号
+     * @return 订单实体
+     */
+    Order selectOrderByOrderNum(@Param("orderNum") String orderNum);
+
+    /**
+     * 根据支付批次号查询该批次下的所有订单记录
+     * 用于合并支付时计算总金额及校验状态
+     * @param payBatchNum 支付批次号 (对应微信支付的 out_trade_no)
+     * @return 订单列表
+     */
+    List<Order> selectOrdersByBatchNum(@Param("payBatchNum") String payBatchNum);
+
+    /**
+     * 根据支付批次号批量更新订单状态 (用于合并支付回调)
+     * 匹配批次号且处于待支付状态的订单，统一更新为目标状态
+     * @param payBatchNum 支付批次号
+     * @param payAmount 微信支付通知的总金额（用于金额校验逻辑）
+     * @param targetStatus 目标状态 (如 "3")
+     * @return 影响行数
+     */
+    int updateStatusByBatchNum(@Param("payBatchNum") String payBatchNum,
+                               @Param("payAmount") BigDecimal payAmount,
+                               @Param("targetStatus") String targetStatus);
 }

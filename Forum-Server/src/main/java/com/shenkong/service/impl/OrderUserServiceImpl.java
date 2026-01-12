@@ -3,7 +3,6 @@ package com.shenkong.service.impl;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
-import com.shenkong.service.PayService;
 import com.shenkong.util.DistanceAndTime;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -15,24 +14,16 @@ import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.service.OrderUserService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.*;
-import com.wechat.pay.java.core.Config;
-import com.wechat.pay.java.core.RSAAutoCertificateConfig;
-import com.wechat.pay.java.service.payments.jsapi.JsapiService;
-import com.wechat.pay.java.service.payments.jsapi.model.*;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -48,40 +39,26 @@ import java.util.stream.Collectors;
 
 @Service
 public class OrderUserServiceImpl implements OrderUserService {
-    // 新增：日志打印（排查问题必备）
+    // 日志打印
     private static final Logger logger = LoggerFactory.getLogger(OrderUserServiceImpl.class);
-    //直接注入高德地图key（保留原有注释格式，仅修改配置项）
+    //直接注入高德地图key
     @Value("${amap.key}")
     private String amapKey;
     @Resource
     private OrderUserDao orderUserDao;
-    // ========== 新增：注入微信支付配置（和PayServiceImpl一致） ==========
-    @Value("${wechat.appid}")
-    private String appid;
-    @Value("${wechat.mchId}")
-    private String mchid;
-    @Value("${wechat.serialNo}")
-    private String serialNo;
-    @Value("${wechat.key}")
-    private String apiV3Key;
-    @Value("${wechat.privateKeyPath}")
-    private String privateKeyPath;
-    @Value("${wechat.notifyUrl}")
-    private String notifyUrl;
 
-    // 注入百度地图工具类（后续需适配高德解析逻辑，见下方注释）
+    // 注入高德地图工具类
     @Resource
     private DistanceAndTime distanceAndTime;
     @Resource
-    private StringRedisTemplate stringRedisTemplate; // 复用yml中的Redis配置
-    @Autowired
-    private PayService payService;
-    // 类级别本地缓存：校区ID -> 经纬度（避免重复调用百度API）
+    private StringRedisTemplate stringRedisTemplate;
+
+    // 类级别本地缓存：校区ID -> 经纬度
     private static final Map<Integer, Map<String, Double>> SCHOOL_LAT_LNG_CACHE = new ConcurrentHashMap<>();
+
     //校区范围校验方法
     /**
      * 从Redis获取地址经纬度（无则调用SDK并缓存，缓存有效期7天）
-     * 修改点：set(redisKey, saveStr, 7, TimeUnit.DAYS)
      */
     private Map<String, Double> getAddressLatLngFromCache(String address) throws UnsupportedEncodingException {
         String addressMd5 = md5(address);
@@ -114,7 +91,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         return latLngMap;
     }
 
-    // ======== MD5工具方法（完整保留） ========
+    // MD5工具方法
     private String md5(String content) {
         try {
             MessageDigest md = MessageDigest.getInstance("MD5");
@@ -130,7 +107,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         }
     }
 
-    // ======== 校区经纬度缓存方法（完整保留，永久缓存） ========
+    // 校区经纬度缓存方法
     private String getSchoolLatLngFromCache(Integer schoolId) throws UnsupportedEncodingException {
         String redisKey = "school:latlng:" + schoolId;
         String latLngStr = stringRedisTemplate.opsForValue().get(redisKey);
@@ -167,21 +144,20 @@ public class OrderUserServiceImpl implements OrderUserService {
         return latLngStr;
     }
 
-    // ======== 项目启动预加载校区缓存（完整保留） ========
+    //项目启动预加载校区缓存
     //@PostConstruct
     public void initSchoolLatLngCache() {
         try {
             // 查询所有未删除的校区
-            List<Map<String, Object>> schoolList = orderUserDao.selectAllValidSchool(); // 注意：Map值类型改为Object
+            List<Map<String, Object>> schoolList = orderUserDao.selectAllValidSchool();
             for (Map<String, Object> school : schoolList) {
-                // 直接强转Integer，避免String转换错误
                 Integer schoolId = (Integer) school.get("schoolId");
                 getSchoolLatLngFromCache(schoolId); // 自动存入Redis
             }
             System.out.println("校区经纬度缓存预加载完成，共缓存" + schoolList.size() + "个校区");
         } catch (Exception e) {
             System.err.println("校区缓存预加载失败：" + e.getMessage());
-            e.printStackTrace(); // 打印详细堆栈，方便排查
+            e.printStackTrace();
         }
     }
 
@@ -196,7 +172,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         latLngMap.put("lng", 0.0);
 
         try {
-            // 用fastjson解析高德返回的JSON（也可改用jackson）
+            // 用fastjson解析高德返回的JSON
             com.alibaba.fastjson.JSONObject jsonObj = com.alibaba.fastjson.JSON.parseObject(response);
             // 1. 校验API返回状态
             String status = jsonObj.getString("status");
@@ -204,13 +180,13 @@ public class OrderUserServiceImpl implements OrderUserService {
                 System.err.println("高德API解析失败，status=" + status + "，response=" + response);
                 return latLngMap;
             }
-            // 2. 提取第一个有效location（高德可能返回多个，取第一个即可）
+            // 2. 提取第一个有效location
             com.alibaba.fastjson.JSONArray geocodes = jsonObj.getJSONArray("geocodes");
             if (geocodes != null && geocodes.size() > 0) {
                 com.alibaba.fastjson.JSONObject geocode = geocodes.getJSONObject(0);
                 String location = geocode.getString("location");
                 if (StringUtils.hasText(location) && location.contains(",")) {
-                    // 高德返回的是「经度,纬度」，注意顺序！
+                    // 高德返回的是「经度,纬度」
                     String[] lngLatArr = location.split(",");
                     double lng = Double.parseDouble(lngLatArr[0]); // 经度
                     double lat = Double.parseDouble(lngLatArr[1]); // 纬度
@@ -226,7 +202,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         return latLngMap;
     }
 
-    // ======== 校区范围校验核心方法========
+    //校区范围校验
     private Result<Object> checkSchoolRange(Integer outUserId, String pickAddress, String receiveAddress) {
         // 1. 强制空值校验（保留原有逻辑）
         if (outUserId == null) {
@@ -242,14 +218,14 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("收件地址不能为空，禁止下单");
         }
 
-        // 2. 查询用户所属校区（保留原有逻辑）
+        // 2. 查询用户所属校区
         Integer schoolId = orderUserDao.selectSchoolIdByOutUserId(outUserId);
         if (schoolId == null) {
             System.err.println("校区校验失败：用户" + outUserId + "未查询到所属校区");
             return Result.error("未查询到用户所属校区，禁止下单");
         }
 
-        // 3. 查询校区信息（保留原有逻辑）
+        // 3. 查询校区信息
         Map<String, String> schoolInfo = orderUserDao.selectSchoolInfoBySchoolId(schoolId);
         if (schoolInfo == null) {
             System.err.println("校区校验失败：校区ID" + schoolId + "信息不存在");
@@ -260,7 +236,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         String schoolFullAddr = schoolProvince + schoolCity + schoolInfo.get("address");
         System.err.println("用户" + outUserId + "所属校区：" + schoolProvince + schoolCity + "，地址：" + schoolFullAddr);
 
-        // 4. 兜底省市校验（保留原有逻辑）
+        // 4. 兜底省市校验
         boolean pickHasProvince = pickAddress.contains(schoolProvince);
         boolean pickHasCity = pickAddress.contains(schoolCity);
         boolean receiveHasProvince = receiveAddress.contains(schoolProvince);
@@ -280,7 +256,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error(msg);
         }
 
-        // 5. 懒加载校区经纬度（核心修改：仅首次使用时加载）
+        // 5. 懒加载校区经纬度
         boolean isDistanceCheckSuccess = true;
         double schoolLat = 0.0, schoolLng = 0.0;
         try {
@@ -296,9 +272,9 @@ public class OrderUserServiceImpl implements OrderUserService {
                 isDistanceCheckSuccess = false;
             }
 
-            // 后续取件/收件地址经纬度校验逻辑（保留原有修改后的逻辑）
+            // 后续取件/收件地址经纬度校验逻辑
             if (schoolLat != 0 && schoolLng != 0) {
-                // 取件地址经纬度处理（保留原有逻辑）
+                // 取件地址经纬度处理
                 String pickAddrMd5 = md5(pickAddress);
                 String pickLatLngStr = stringRedisTemplate.opsForValue().get("address:latlng:" + pickAddrMd5);
                 double pickLat = 0.0, pickLng = 0.0;
@@ -309,7 +285,7 @@ public class OrderUserServiceImpl implements OrderUserService {
                     pickLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取取件地址经纬度：" + pickLat + "," + pickLng);
 
-                    // 新增：校验取件经纬度是否为0.0
+                    // 校验取件经纬度是否为0.0
                     if (pickLat == 0.0 || pickLng == 0.0) {
                         String msg = "取件地址经纬度解析无效（0.0,0.0），禁止下单";
                         System.err.println("校区校验失败：" + msg);
@@ -334,7 +310,7 @@ public class OrderUserServiceImpl implements OrderUserService {
                     }
                 }
 
-                // 收件地址经纬度处理（保留原有逻辑）
+                // 收件地址经纬度处理
                 String receiveAddrMd5 = md5(receiveAddress);
                 String receiveLatLngStr = stringRedisTemplate.opsForValue().get("address:latlng:" + receiveAddrMd5);
                 double receiveLat = 0.0, receiveLng = 0.0;
@@ -345,7 +321,7 @@ public class OrderUserServiceImpl implements OrderUserService {
                     receiveLng = Double.parseDouble(latLngArr[1]);
                     System.err.println("从Redis缓存读取收件地址经纬度：" + receiveLat + "," + receiveLng);
 
-                    // 新增：校验收件经纬度是否为0.0
+                    //校验收件经纬度是否为0.0
                     if (receiveLat == 0.0 || receiveLng == 0.0) {
                         String msg = "收件地址经纬度解析无效（0.0,0.0），禁止下单";
                         System.err.println("校区校验失败：" + msg);
@@ -370,7 +346,7 @@ public class OrderUserServiceImpl implements OrderUserService {
                     }
                 }
 
-                // 计算距离并校验（保留原有逻辑）
+                // 计算距离并校验
                 if (isDistanceCheckSuccess && pickLat != 0 && pickLng != 0 && receiveLat != 0 && receiveLng != 0) {
                     int pickDistance = calculateStraightDistance(schoolLat, schoolLng, pickLat, pickLng);
                     int receiveDistance = calculateStraightDistance(schoolLat, schoolLng, receiveLat, receiveLng);
@@ -392,7 +368,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         return Result.success();
     }
 
-    // ======== 工具方法：计算两点直线距离（完整保留） ========
+    // 计算两点直线距离
     private int calculateStraightDistance(double lat1, double lng1, double lat2, double lng2) {
         final double EARTH_RADIUS = 6371000; // 地球半径（米）
         double radLat1 = Math.toRadians(lat1);
@@ -415,7 +391,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         try {
             String numPart = distanceStr.replace("米", "").trim();
             int distance = Integer.parseInt(numPart);
-            // 新增：0米判定为解析失败
+            //0米判定为解析失败
             if (distance == 0) {
                 return Integer.MAX_VALUE;
             }
@@ -424,6 +400,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Integer.MAX_VALUE;
         }
     }
+
     /**
      * 核心：计算timeRange（sendTime值）和骑行距离
      * @param pickAddress 取件地址
@@ -498,6 +475,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         }
         return resultMap;
     }
+
     /**
      * 兜底方法：返回固定+30分钟的时间范围
      */
@@ -625,7 +603,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             resultDTO.setContactName(contactName);
             resultDTO.setDesensitizedTel(desensitizedTel);
             resultDTO.setContactAddress(contactAddress);
-            resultDTO.setOutUserAddressId(null); // 未插入则为null
+            resultDTO.setOutUserAddressId(null);
 
             // 6. 勾选存入地址簿则入库（修复ID类型转换）
             if (isSave != null && isSave == 1) {
@@ -643,9 +621,9 @@ public class OrderUserServiceImpl implements OrderUserService {
                 Integer addressId = null;
                 if (idObj != null) {
                     if (idObj instanceof BigInteger) {
-                        addressId = ((BigInteger) idObj).intValue(); // BigInteger转Integer
+                        addressId = ((BigInteger) idObj).intValue();
                     } else if (idObj instanceof Integer) {
-                        addressId = (Integer) idObj; // 兼容Integer类型
+                        addressId = (Integer) idObj;
                     }
                 }
 
@@ -694,11 +672,11 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
             Integer outUserId = originalAddress.getOutUserId();
 
-            // 4. 内存中合并修改字段（不管isSave是否为1，先合并）
+            // 4. 内存中合并修改字段
             OrderUserAddress modifiedAddress = new OrderUserAddress();
             // 复制原始字段
             BeanUtils.copyProperties(originalAddress, modifiedAddress);
-            // 覆盖前端传递的修改字段（传哪个改哪个）
+            // 覆盖前端传递的修改字段
             if (StringUtils.hasText(contactAddress)) {
                 modifiedAddress.setContactAddress(contactAddress);
             }
@@ -797,20 +775,20 @@ public class OrderUserServiceImpl implements OrderUserService {
     }
 
     /**
-     * 创建订单核心逻辑（事务控制，保证两表插入原子性）
+     * 创建订单
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<OrderCreateVO> createOrder(OrderCreateDTO dto) {
         try {
-            // 1. 执行校区范围校验（新增API兜底+缓存）
-            Result<Object> schoolCheckResult = checkSchoolRange(dto.getOutUserId(), dto.getPickAddress(), dto.getReceiveAddress());
-            if (schoolCheckResult.getCode() != 200) { // ✅ 正确判断：非200即为校验失败
-                System.err.println("【拦截成功】校验不通过，阻止订单创建：" + schoolCheckResult.getMsg());
-                return Result.error(schoolCheckResult.getMsg());
-            }
+            // 1. 执行校区范围校验
+//            Result<Object> schoolCheckResult = checkSchoolRange(dto.getOutUserId(), dto.getPickAddress(), dto.getReceiveAddress());
+//            if (schoolCheckResult.getCode() != 200) {
+//                System.err.println("【拦截成功】校验不通过，阻止订单创建：" + schoolCheckResult.getMsg());
+//                return Result.error(schoolCheckResult.getMsg());
+//            }
 
-            // 2. 原有基础参数校验（保留不变）
+            // 2. 原有基础参数校验
             if (dto.getOutUserId() == null) {
                 return Result.error("用户ID（outUserId）不能为空");
             }
@@ -856,8 +834,10 @@ public class OrderUserServiceImpl implements OrderUserService {
                 }
             }
 
-            // 3. 原有订单创建逻辑（保留不变）
+            // 3. 原有订单创建逻辑
             String orderNum = generateOrderNum();
+            String payBatchNum = orderNum;
+
             BigDecimal runRate = orderUserDao.selectCommissionRateByName("跑腿类");
             if (runRate == null) {
                 return Result.error("未配置跑腿类分佣比例");
@@ -877,6 +857,7 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             Order order = new Order();
             order.setOrderNum(orderNum);
+            order.setPayBatchNum(payBatchNum);
             order.setOrderTime(LocalDateTime.now());
             order.setPaymentAmount(dto.getPaymentAmount());
             order.setAddress(dto.getOrderDetailsType() == 0 ? dto.getPickAddress() : dto.getReceiveAddress());
@@ -921,6 +902,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             BeanUtils.copyProperties(dto, vo);
             vo.setOrderId(orderId);
             vo.setOrderNum(orderNum);
+            vo.setPayBatchNum(payBatchNum);
             vo.setOrderTime(order.getOrderTime());
             vo.setPayWay("在线支付");
             vo.setPaymentAmount(dto.getPaymentAmount());
@@ -932,6 +914,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("创建订单失败：" + e.getMessage());
         }
     }
+
     /**
      * 生成订单编号：ORDER+yyyyMMddHHmmss+6位随机数
      */
@@ -985,7 +968,6 @@ public class OrderUserServiceImpl implements OrderUserService {
             orderList.forEach(vo -> {
                 vo.setOrderTimeStr();          // 格式化订单时间
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
-//                vo.generateSendTime();         // 兜底生成sendTime（实际会被覆盖）
             });
 
             // 5. 构造分页Map
@@ -1021,303 +1003,12 @@ public class OrderUserServiceImpl implements OrderUserService {
                 return Result.error("未查询到该订单（orderId=" + orderId + "）");
             }
 
-            //原路线计算 + sendTime/distance赋值
-            /*
-            Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
-                    orderDetail.getPickAddress(),
-                    orderDetail.getReceiveAddress(),
-                    orderDetail.getOrderTime()
-            );
-            boolean isValid = (boolean) timeDistanceMap.get("isValid");
-            if (!isValid) {
-                return Result.error((String) timeDistanceMap.get("errorMsg"));
-            }
-            orderDetail.setSendTime((String) timeDistanceMap.get("timeRange"));
-            orderDetail.setDistance((String) timeDistanceMap.get("distance"));
-            */
-
             return Result.success(orderDetail);
         } catch (Exception e) {
             return Result.error("查询订单详情失败：" + e.getMessage());
         }
     }
-    /**
-     * 获取支付参数（严格调用PayService的getPayInfo2方法，完全匹配接口）
-     */
-    /**
-     * 获取支付参数（仅返回调起支付所需参数，复用已有getOrderDetail查订单，不新增接口）
-     */
-    @Override
-    public Result<Map<String, String>> getPayParams(Map<String, Object> paramMap) {
-        try {
-            // 1. 解析参数
-            Integer orderId = parseParam(paramMap, "orderId");
-            Integer outUserId = parseParam(paramMap, "outUserId");
 
-            // 2. 必传参数校验
-            if (orderId == null || outUserId == null) {
-                return Result.error("orderId和outUserId不能为空");
-            }
-
-            // 3. 复用已有getOrderDetail的逻辑校验订单（直接调用已有方法/DAO，不重复写逻辑）
-            OrderDetailVO orderDetail = orderUserDao.selectOrderDetailWithStatusName(orderId); // 复用查订单的DAO逻辑
-            if (orderDetail == null || !"1".equals(orderDetail.getOrderStatus())) {
-                return Result.error("订单不存在或非待支付状态");
-            }
-
-            // 4. 调用PayService获取支付参数（完全匹配你的PayService接口，不修改）
-            Result<PrepayWithRequestPaymentResponse> payResult = payService.getPayInfo2(outUserId);
-            if (payResult.getCode() != 200) {
-                return Result.error("获取支付参数失败：" + payResult.getMsg());
-            }
-            PrepayWithRequestPaymentResponse payResponse = payResult.getData();
-
-            // 5. 仅封装调起微信支付的核心参数（不含任何订单详情）
-            Map<String, String> payParams = new HashMap<>();
-            payParams.put("appId", payResponse.getAppId());         // 你的SDK存在的方法
-            payParams.put("timeStamp", payResponse.getTimeStamp()); // 你的SDK存在的方法
-            payParams.put("nonceStr", payResponse.getNonceStr());   // 你的SDK存在的方法
-            payParams.put("packageStr", payResponse.getPackageVal()); // 你的SDK存在的方法
-            payParams.put("signType", payResponse.getSignType());   // 你的SDK存在的方法
-            payParams.put("paySign", payResponse.getPaySign());     // 你的SDK存在的方法
-
-            // 6. 仅返回支付参数（无订单详情）
-            return Result.success(payParams);
-        } catch (Exception e) {
-            logger.error("获取支付参数失败", e);
-            return Result.error("获取支付参数失败：" + e.getMessage());
-        }
-    }
-
-    /**
-     * 微信V3回调处理（JDK原生解密，无SDK依赖）
-     */
-    @Override
-    public String handleWechatPayNotify(String notifyData) {
-        // 1. 打印原始回调数据（排查问题）
-        logger.info("微信V3回调原始数据：{}", notifyData);
-
-        try {
-            // 2. 基础校验：数据非空
-            if (notifyData == null || notifyData.trim().isEmpty()) {
-                String errorMsg = "回调数据为空";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 3. 验签（占位：生产需实现，开发阶段返回true）
-            if (!verifyWechatSign(notifyData)) {
-                String errorMsg = "签名验证失败";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 4. JDK原生解密V3回调（核心：无第三方SDK）
-            String plainNotifyData = decryptV3NotifyDataByJDK(notifyData);
-            logger.info("微信V3回调解密后明文：{}", plainNotifyData);
-
-            // 5. 解析回调数据（兜底返回空Map，避免null）
-            Map<String, Object> notifyMap = parseNotifyData(plainNotifyData);
-            if (notifyMap.isEmpty()) {
-                String errorMsg = "回调数据解析后为空";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 6. 提取支付状态（空值校验）
-            String tradeState = (String) notifyMap.get("trade_state");
-            if (tradeState == null || tradeState.trim().isEmpty()) {
-                String errorMsg = "回调数据缺少trade_state字段";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 7. 仅处理支付成功的回调（非成功状态正常响应，避免重复回调）
-            if (!"SUCCESS".equals(tradeState)) {
-                logger.info("支付状态非成功（trade_state={}），无需处理", tradeState);
-                return buildSuccessResponse();
-            }
-
-            // 8. 提取openid（多层空值校验）
-            Object payerObj = notifyMap.get("payer");
-            if (payerObj == null) {
-                String errorMsg = "回调数据缺少payer字段";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-            String openid = null;
-            if (payerObj instanceof Map) {
-                openid = (String) ((Map<?, ?>) payerObj).get("openid");
-            } else if (payerObj instanceof String) {
-                Map<String, Object> payerMap = JSON.parseObject((String) payerObj, Map.class);
-                openid = (String) payerMap.get("openid");
-            }
-            if (openid == null || openid.trim().isEmpty()) {
-                String errorMsg = "回调数据缺少openid字段";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 9. 提取支付金额（分转元，与订单金额单位一致）
-            Object amountObj = notifyMap.get("amount");
-            if (amountObj == null) {
-                String errorMsg = "回调数据缺少amount字段";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-            BigDecimal payAmount = null;
-            if (amountObj instanceof Map) {
-                Object totalObj = ((Map<?, ?>) amountObj).get("total");
-                if (totalObj != null) {
-                    // 微信回调金额单位是分，转为元（保留2位小数）
-                    payAmount = new BigDecimal(totalObj.toString())
-                            .divide(new BigDecimal(100), 2, BigDecimal.ROUND_HALF_UP);
-                }
-            } else if (amountObj instanceof String) {
-                Map<String, Object> amountMap = JSON.parseObject((String) amountObj, Map.class);
-                payAmount = new BigDecimal(amountMap.get("total").toString())
-                        .divide(new BigDecimal(100), 2, BigDecimal.ROUND_HALF_UP);
-            }
-            if (payAmount == null) {
-                String errorMsg = "回调数据缺少total金额字段";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 10. 根据openid查询用户ID（替换为你的真实业务逻辑）
-            Integer outUserId = getOutUserIdByOpenid(openid);
-            if (outUserId == null) {
-                String errorMsg = "openid=" + openid + "未关联到用户ID";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 11. 根据用户ID+待支付状态+金额匹配订单ID
-            Integer orderId = orderUserDao.selectOrderIdByUserIdAndStatusAndAmount(outUserId, payAmount);
-            if (orderId == null) {
-                String errorMsg = "未找到匹配的订单（outUserId=" + outUserId + "，金额=" + payAmount + "）";
-                logger.error(errorMsg);
-                return buildFailResponse(errorMsg);
-            }
-
-            // 12. 更新订单状态为待派送（状态3）
-            int updateCount = orderUserDao.updateOrderStatusTo3(orderId);
-            if (updateCount > 0) {
-                logger.info("订单{}支付成功，状态更新为待派送", orderId);
-            } else {
-                logger.warn("订单{}状态更新失败，可能已被修改", orderId);
-            }
-
-            // 13. 返回微信要求的成功响应
-            return buildSuccessResponse();
-        } catch (Exception e) {
-            logger.error("微信回调处理失败", e);
-            return buildFailResponse("处理失败：" + e.getMessage());
-        }
-    }
-
-    // ========== 核心：JDK原生实现V3解密（无第三方SDK） ==========
-    private String decryptV3NotifyDataByJDK(String notifyData) throws Exception {
-        // 1. 解析外层回调数据
-        Map<String, Object> notifyMap = JSON.parseObject(notifyData, Map.class);
-        Map<String, Object> resourceMap = (Map<String, Object>) notifyMap.get("resource");
-
-        // 2. 校验解密必需字段
-        if (resourceMap == null) {
-            throw new RuntimeException("V3回调缺少resource字段");
-        }
-        String ciphertext = (String) resourceMap.get("ciphertext");
-        String nonce = (String) resourceMap.get("nonce");
-        String associatedData = (String) resourceMap.get("associated_data");
-
-        if (ciphertext == null || nonce == null || associatedData == null) {
-            throw new RuntimeException("V3回调缺少解密参数：ciphertext/nonce/associated_data");
-        }
-
-        // 3. 校验V3密钥长度（必须32位）
-        byte[] keyBytes = apiV3Key.getBytes(StandardCharsets.UTF_8);
-        if (keyBytes.length != 32) {
-            throw new RuntimeException("微信V3密钥必须是32位字符串（当前长度：" + keyBytes.length + "）");
-        }
-
-        // 4. JDK原生AES-GCM解密
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        SecretKeySpec keySpec = new SecretKeySpec(keyBytes, "AES");
-        GCMParameterSpec gcmSpec = new GCMParameterSpec(128, nonce.getBytes(StandardCharsets.UTF_8));
-        cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec);
-
-        // 5. 设置关联数据（AAD）
-        cipher.updateAAD(associatedData.getBytes(StandardCharsets.UTF_8));
-
-        // 6. 解密Base64编码的密文
-        byte[] cipherBytes = Base64.getDecoder().decode(ciphertext);
-        byte[] plainBytes = cipher.doFinal(cipherBytes);
-
-        // 7. 返回解密后的明文
-        return new String(plainBytes, StandardCharsets.UTF_8);
-    }
-
-    // ========== 其他辅助方法（无改动） ==========
-    /**
-     * 解析参数
-     */
-    private Integer parseParam(Map<String, Object> paramMap, String key) {
-        if (paramMap.get(key) == null) return null;
-        Object value = paramMap.get(key);
-        return value instanceof Integer ? (Integer) value : Integer.parseInt(value.toString());
-    }
-
-    /**
-     * 解析回调数据（兜底返回空Map）
-     */
-    private Map<String, Object> parseNotifyData(String notifyData) {
-        try {
-            if (notifyData == null || notifyData.trim().isEmpty()) {
-                return new HashMap<>();
-            }
-            return JSON.parseObject(notifyData, Map.class);
-        } catch (Exception e) {
-            logger.error("解析回调数据失败", e);
-            return new HashMap<>();
-        }
-    }
-
-    /**
-     * 根据openid查用户ID（替换为你的真实逻辑）
-     */
-    private Integer getOutUserIdByOpenid(String openid) {
-        // 示例：从用户-微信关联表查询
-        logger.info("根据openid{}查询用户ID", openid);
-        return 1; // 测试值，生产需替换
-    }
-
-    /**
-     * 验签（占位）
-     */
-    private boolean verifyWechatSign(String notifyData) {
-        // 开发阶段返回true，生产需实现微信V3验签
-        return true;
-    }
-
-    /**
-     * 构建成功响应
-     */
-    private String buildSuccessResponse() {
-        Map<String, String> result = new HashMap<>();
-        result.put("code", "SUCCESS");
-        result.put("message", "成功");
-        return JSON.toJSONString(result);
-    }
-
-    /**
-     * 构建失败响应
-     */
-    private String buildFailResponse(String msg) {
-        Map<String, String> result = new HashMap<>();
-        result.put("code", "FAIL");
-        result.put("message", msg);
-        return JSON.toJSONString(result);
-    }
     /**
      * 查询待支付的订单
      */
@@ -1354,30 +1045,12 @@ public class OrderUserServiceImpl implements OrderUserService {
             IPage<OrderListByOutUserIdVO> orderPage = orderUserDao.selectOrderListByOutUserIdAndStatus1(page, outUserId);
             List<OrderListByOutUserIdVO> orderList = orderPage.getRecords();
 
-            // ========== 注释：原sendTime/distance赋值逻辑 ==========
-            /*
-            orderList.forEach(vo -> {
-                vo.setOrderDetailsTypeDesc();
-                Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
-                        vo.getPickAddress(),
-                        vo.getReceiveAddress(),
-                        vo.getOrderTime()
-                );
-                boolean isValid = (boolean) timeDistanceMap.get("isValid");
-                if (isValid) {
-                    vo.setSendTime((String) timeDistanceMap.get("timeRange"));
-                    vo.setDistance((String) timeDistanceMap.get("distance"));
-                } else {
-                    vo.setSendTime("路线无法计算");
-                    vo.setDistance((String) timeDistanceMap.get("errorMsg"));
-                }
-            });
-            */
             // 仅保留订单类型描述设置
             orderList.forEach(vo -> {
                 vo.setOrderTimeStr();          // 格式化订单时间
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
             });
+
             // 构造分页Map（原有逻辑保留）
             Map<String, Object> pageResult = new LinkedHashMap<>();
             pageResult.put("records", orderList);
@@ -1429,25 +1102,6 @@ public class OrderUserServiceImpl implements OrderUserService {
             IPage<OrderListByOutUserIdVO> orderPage = orderUserDao.selectOrderListByOutUserIdAndStatus2(page, outUserId);
             List<OrderListByOutUserIdVO> orderList = orderPage.getRecords();
 
-            // ========== 注释：原sendTime/distance赋值 ==========
-            /*
-            orderList.forEach(vo -> {
-                vo.setOrderDetailsTypeDesc();
-                Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
-                        vo.getPickAddress(),
-                        vo.getReceiveAddress(),
-                        vo.getOrderTime()
-                );
-                boolean isValid = (boolean) timeDistanceMap.get("isValid");
-                if (isValid) {
-                    vo.setSendTime((String) timeDistanceMap.get("timeRange"));
-                    vo.setDistance((String) timeDistanceMap.get("distance"));
-                } else {
-                    vo.setSendTime("路线无法计算");
-                    vo.setDistance((String) timeDistanceMap.get("errorMsg"));
-                }
-            });
-            */
             orderList.forEach(vo -> {
                 vo.setOrderTimeStr();          // 格式化订单时间
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
@@ -1467,7 +1121,6 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("查询orderStatus=2的订单列表失败：" + e.getMessage());
         }
     }
-
 
     /**
      * 查询已完成的订单
@@ -1504,25 +1157,6 @@ public class OrderUserServiceImpl implements OrderUserService {
             IPage<OrderListByOutUserIdVO> orderPage = orderUserDao.selectOrderListByOutUserIdAndStatus4(page, outUserId);
             List<OrderListByOutUserIdVO> orderList = orderPage.getRecords();
 
-            // ========== 注释：原sendTime/distance赋值 ==========
-            /*
-            orderList.forEach(vo -> {
-                vo.setOrderDetailsTypeDesc();
-                Map<String, Object> timeDistanceMap = calculateTimeRangeAndDistance(
-                        vo.getPickAddress(),
-                        vo.getReceiveAddress(),
-                        vo.getOrderTime()
-                );
-                boolean isValid = (boolean) timeDistanceMap.get("isValid");
-                if (isValid) {
-                    vo.setSendTime((String) timeDistanceMap.get("timeRange"));
-                    vo.setDistance((String) timeDistanceMap.get("distance"));
-                } else {
-                    vo.setSendTime("路线无法计算");
-                    vo.setDistance((String) timeDistanceMap.get("errorMsg"));
-                }
-            });
-            */
             orderList.forEach(vo -> {
                 vo.setOrderTimeStr();          // 格式化订单时间
                 vo.setOrderDetailsTypeDesc();  // 设置订单类型描述
@@ -1542,8 +1176,9 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("查询orderStatus=4的订单列表失败：" + e.getMessage());
         }
     }
+
     /**
-     * 新增：手动更新订单状态（待付款1→待派送3，无需调用微信支付）
+     * 手动更新订单状态（待付款1→待派送3，无需调用微信支付）
      */
     @Override
     public Result<OrderDetailVO> updateOrderStatusToPaid(Integer outUserId, Integer orderId) {

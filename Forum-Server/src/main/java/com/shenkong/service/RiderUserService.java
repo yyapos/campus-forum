@@ -1,14 +1,11 @@
 package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dto.RiderApplyDTO;
-import com.shenkong.dto.RiderImageDTO;
-import com.shenkong.dto.RiderNoticeDTO;
-import com.shenkong.dto.RiderUpdateDTO;
-import com.shenkong.entity.Rider;
+import com.shenkong.dto.*;
+
 import com.shenkong.util.Result;
-import com.shenkong.vo.PlatformVO;
-import com.shenkong.vo.RiderInfoVO;
+import com.shenkong.vo.*;
+
 import java.util.List;
 import java.math.BigDecimal;
 
@@ -39,4 +36,16 @@ public interface RiderUserService {
     Result<IPage<RiderNoticeDTO>> getNoticeListByRiderId(Integer riderId, Integer pageNum, Integer pageSize, String token);
     //查询单条通知详情
     Result<RiderNoticeDTO> getNoticeById(Integer noticeId, String token);
+    //查询骑手10公里内的商家待接单订单
+    Result<IPage<RiderNearbyOrderVO>> getNearbyWaitOrder(RiderNearbyOrderDTO dto, String token);
+    //骑手接单接口
+    Result<?> receiveOrder(OrderReceiveDTO dto);
+    //分页查询骑手待取货的订单
+    Result<IPage<RiderOrderDetailVO>> getRiderOrderStatus6(RiderOrderQueryDTO dto, String token);
+    //骑手取货
+    Result<?> takeOrderGoods(Integer riderId, Integer orderId);
+    //查询骑手配送中的订单
+    Result<IPage<RiderSendVO>> getRiderSend(RiderSendDTO dto, String token);
+    // 骑手完成送达订单
+    Result<?> completeDeliveryOrder(Integer riderId, Integer orderId, String token);
 }

@@ -52,14 +52,6 @@ public interface OrderUserService {
      */
     Result<OrderDetailVO> getOrderDetailByOrderId(Integer orderId);
     /**
-     * 支付订单
-     */
-    // 获取支付参数（返回Result<PayOrderResultVO>，完全匹配Result类）
-    Result<Map<String, String>> getPayParams(Map<String, Object> paramMap);
-
-    // 微信回调（返回字符串，微信要求的响应格式）
-    String handleWechatPayNotify(String notifyData);
-    /**
      * 查询待支付的订单
      */
     Result<Map<String, Object>> getOrderListByOutUserIdAndStatus1(Map<String, Object> paramMap);
