@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
+import com.shenkong.vo.MPVO;
 import io.lettuce.core.dynamic.annotation.Key;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.springframework.security.core.parameters.P;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -72,4 +74,6 @@ public interface MerchantDao extends BaseMapper<Merchant> {
      */
     @MapKey("dkey")
     List<Map<String, String>> getAllStatusNamesByPreId(@Param("preId") Integer preId);
+
+    List<MPVO> getPersonal(@Param("merchantId") Integer merchantId);
 }

@@ -32,7 +32,7 @@ public class JwtMerchantTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String token = request.getHeader("token");
+        String token = request.getHeader("Mtoken");
         if(StringUtils.isEmpty(token)){
             filterChain.doFilter(request,response);
             return;
@@ -53,13 +53,12 @@ public class JwtMerchantTokenFilter extends OncePerRequestFilter {
         String redisKey = "login:merchant:"+merchantId;
         Merchant merchant = (Merchant) redisUtil.getValue(redisKey);
         if(Objects.isNull(merchant)){
-            System.out.println("redis中不存在用户信息"+redisKey);
+            logger.warn("redis中不存在用户信息"+redisKey);
             throw  new RuntimeException("用户未登录或已过期，请重新登录");
         }else {
             System.out.println("ridis中存在用户信息:"+merchant.getTel()+"用户昵称"+merchant.getMerchantName());
         }
-        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(merchant,null,null);
-        SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+        request.setAttribute("currentMerchant",merchant);
         filterChain.doFilter(request,response);
 
 

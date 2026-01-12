@@ -12,6 +12,7 @@ import com.shenkong.service.MLService;
 import com.shenkong.util.JwtHelper;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -44,6 +45,8 @@ public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLServ
     private AuthenticationManager authenticationManager;
     @Autowired
     private MLDao mlDao;
+    @Autowired
+    private HttpServletRequest request;
     @Override
     @Transactional(readOnly = true)
     public Result login(MLDTD mldtd) {
@@ -63,7 +66,7 @@ public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLServ
                 redisUtil.setValueEx(redisKey,merchant,5*24*60*60);
                 System.out.println("redis存储商家端登录状态成功");
                 Map<String,Object> resultMap  = new HashMap<>();
-                resultMap.put("token",token);
+                resultMap.put("Mtoken",token);
                 resultMap.put("expireTime",5*24*60*60);
                 resultMap.put("merchant",merchant);
                 return Result.success(resultMap);
@@ -71,15 +74,25 @@ public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLServ
         }
     @Override
     public Result logout() {
-        MerchantLogin merchantLogin = (MerchantLogin) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if (Objects.isNull(merchantLogin) || Objects.isNull(merchantLogin.getMerchant())) {
-            return Result.error("未登录或登录状态已过期");
+        String token = request.getHeader("Mtoken");
+        if(!StringUtils.hasText(token)){
+            return Result.error("请先登录");
         }
 
-        Integer merchantId = merchantLogin.getMerchant().getMerchantId();
+        Integer merchantId;
+        try {
+            merchantId = jwtHelper.extractUserId(token);
+
+        }catch (Exception e){
+            log.error("token非法",e);
+            return Result.error("token非法，登出失败");
+        }
         String redisKey = "login:merchant:" + merchantId;
+        Merchant merchant = (Merchant) redisUtil.getValue(redisKey);
+        if(Objects.isNull(merchant)){
+            return Result.error("用户未登录或已过期");
+        }
         redisUtil.delKey(redisKey);
-        SecurityContextHolder.clearContext();
 
         return Result.success("登出成功");
     }

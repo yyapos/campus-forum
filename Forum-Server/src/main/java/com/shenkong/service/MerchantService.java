@@ -12,6 +12,8 @@ import java.util.Map;
 
 public interface MerchantService {
 
+     Result getMyinfo()  ;
+
     /**
      * 添加审核商户商户
      * @param merchant 商户

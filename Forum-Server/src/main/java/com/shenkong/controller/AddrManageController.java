@@ -23,10 +23,9 @@ public class AddrManageController {
     @Autowired
     private AddrManageService addrManageService;
     @GetMapping("/personal_addr")
-    public Result getAllAddr(@RequestBody Map<String,Integer> paramMap){
-        Integer pageIndex =paramMap.get("pageIndex");
-        Integer pageSize = paramMap.get("pageSize");
-        Integer outUserId = paramMap.get("outUserId");
+    public Result getAllAddr(@RequestParam Integer outUserId,
+                             @RequestParam Integer pageIndex,
+                             @RequestParam Integer pageSize){
         Page<OrderUserAddress> page = new Page<>(pageIndex,pageSize);
         LambdaQueryWrapper<OrderUserAddress> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(OrderUserAddress::getOutUserId,outUserId)

@@ -25,7 +25,7 @@ public class PersonalController {
         Outuser outUser = weixinService.getById(outUserId);
         return Result.success(outUser);
     }
-    @PutMapping("/update")
+    @PostMapping("/update")
     public Result updatePersonal( WxDTO wxDTO, @RequestParam(value = "avatar",required = false) MultipartFile avatar) throws IOException {
        return weixinService.updatePersonal(wxDTO,avatar);
     }

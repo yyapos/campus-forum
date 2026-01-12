@@ -9,21 +9,22 @@ import com.shenkong.dto.MerchantDTO;
 import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
+import com.shenkong.security.MerchantLogin;
 import com.shenkong.service.MerchantService;
 import com.shenkong.util.Result;
 import com.shenkong.util.UploadUtil;
+import com.shenkong.vo.MPVO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,7 +34,8 @@ public class MerchantServiceImpl implements MerchantService {
     private MerchantDao merchantDao;
     @Autowired
     private UploadUtil uploadUtil;
-
+    @Autowired
+    private HttpServletRequest request;
     // 字典 ID 字段
     private Integer auditDictionaryId = null;
 
@@ -50,9 +52,20 @@ public class MerchantServiceImpl implements MerchantService {
         return auditDictionaryId;
     }
 
+    @Override
+    public Result getMyinfo() {
+        Merchant merchant = (Merchant) request.getAttribute("currentMerchant");
+        if(Objects.isNull(merchant)){
+            return Result.error("未登录或登录状态已过期");
+        }
+        Integer merchantId = merchant.getMerchantId();
+        List<MPVO> personal = merchantDao.getPersonal(merchantId);
+        return Result.success(personal);
+    }
+
     /**
      * 添加商户审核
-     * @param merchant 商户信息
+     * @param merchant 商户信息校验后存入的 “内存临时数据”	前端请求
      * @return 添加结果
      */
     @Override
