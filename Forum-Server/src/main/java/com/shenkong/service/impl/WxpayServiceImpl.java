@@ -32,7 +32,7 @@ import java.util.List;
 
 @Service
 public class WxpayServiceImpl implements WxpayService {
-    private static final Logger logger = LoggerFactory.getLogger(PayServiceImpl.class);
+    private static final Logger logger = LoggerFactory.getLogger(WxpayServiceImpl.class);
 
     @Value("${wechat.appid}") private String appid;
     @Value("${wechat.mchId}") private String mchid;

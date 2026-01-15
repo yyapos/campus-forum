@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 public class WxpayController {
 
     @Autowired
-    private WxpayService WxpayService;
+    private WxpayService wxpayService;
 
     /**
      * 发起支付请求
@@ -22,7 +22,7 @@ public class WxpayController {
     @RequestMapping(value="/pay")
     public Result<PrepayWithRequestPaymentResponse> pay(@RequestParam String payBatchNum){
         // 调用 PayService 层获取基于批次号的预支付签名参数
-        return this.WxpayService.getPayInfo2(payBatchNum);
+        return this.wxpayService.getPayInfo2(payBatchNum);
     }
 
     /**
@@ -35,6 +35,6 @@ public class WxpayController {
     @PostMapping("/notify")
     public String handlePayNotify(@RequestBody String notifyData) {
         // 调用 PayService 中重构后的批量解密及状态更新逻辑
-        return WxpayService.handleGoodsPayNotify(notifyData);
+        return wxpayService.handleGoodsPayNotify(notifyData);
     }
 }
