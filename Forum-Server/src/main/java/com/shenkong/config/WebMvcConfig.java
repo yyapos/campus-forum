@@ -16,4 +16,5 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/images/partners/**")
                 .addResourceLocations("file:D:/images/campus");
     }
+
 }

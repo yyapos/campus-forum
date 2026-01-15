@@ -1,6 +1,9 @@
 server:
   port: 8080
-
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
 spring:
   #banner:
   #location: classpath:banner.txt
@@ -9,7 +12,8 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB        # 单个文件最大大小（根据需求改，如20MB、50MB）
-      max-request-size: 10MB     # 单次请求所有文件总大小（≥ max-file-size）
+      max-request-size: 10MB
+      # 单次请求所有文件总大小（≥ max-file-size）
 config:
   jwt:
     secret: abcdefghijklmnopqrstuvwxyzABCDEF
