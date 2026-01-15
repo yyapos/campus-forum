@@ -37,6 +37,7 @@ public class ActivitydetailsServiceImpl implements ActivitydetailsService {
         queryWrapper.eq(Activitydetails::getActivityId,id);
 
 
+
         IPage<Activitydetails> activitydetailsIPage =activitydetailsDao .selectPage(page, queryWrapper);
         return Result.success(activitydetailsIPage);
 
