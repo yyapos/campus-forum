@@ -18,12 +18,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,6 +36,7 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
+@Transactional
 public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implements IWeixinService {
     @Value("${wechat.appId}")
     private String appid;
@@ -66,7 +69,7 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
         System.out.println(wxAuth.getNickName());
         System.out.println("加密电话:"+wxAuth.getEncryptedData());
         System.out.println("iv: " + wxAuth.getIv());
-        System.out.println(wxAuth.getCode());
+        System.out.println("code"+ wxAuth.getCode());
         System.out.println(wxAuth.getAvatar());
         String sessionId = getSessionId(wxAuth.getCode());
         JSONObject jsonObject = JSONObject.parseObject(sessionId);
@@ -124,8 +127,9 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
     }
 
     @Override
-    public Result updatePersonal(WxDTO wxDTO, MultipartFile avatar) {
+    public Result updatePersonal(WxDTO wxDTO) {
         Integer  outUserId = wxDTO.getOutUserId();
+        System.out.println(wxDTO);
         if(outUserId==null){
             log.error("用户id为空，用户id传参错误");
             return Result.error("用户id为空");
@@ -145,16 +149,16 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
         if(StringUtils.hasText(wxDTO.getTel())){
             outuser.setTel(wxDTO.getTel());
         }
-        if(avatar!=null){
-            String newAvatar = null;
-            try {
-                newAvatar = fileUploadUtil.uploadAvatar(avatar);
-            } catch (IOException e) {
-
-                throw new RuntimeException("添加头像失败"+e.getMessage());
-            }
-            outuser.setAvatar(newAvatar);
-        }
+//        if(avatar!=null){
+//            String newAvatar = null;
+//            try {
+//                newAvatar = fileUploadUtil.uploadAvatar(avatar);
+//            } catch (IOException e) {
+//
+//                throw new RuntimeException("添加头像失败"+e.getMessage());
+//            }
+//            outuser.setAvatar(newAvatar);
+//        }
         if(StringUtils.hasText(wxDTO.getSchoolName())){
             Integer schoolId = outUserDao.selectSchoolIdBySchoolName(wxDTO.getSchoolName());
             if(schoolId==null){
@@ -194,6 +198,34 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
 
 
         return Result.success(totalMoney);
+    }
+
+    @Override
+    public Result uploadAvatar(Integer outUserId, MultipartFile avatar) throws IOException {
+        if(outUserId==null){
+            log.error("头像上传失败，用户id为空");
+            return Result.error("用户ID不能为空");
+        }
+        if(avatar==null||avatar.isEmpty()){
+            log.error("用户头像上传失败，文件为空",outUserId);
+            return Result.error("头像文件不能为空");
+        }
+        Outuser byId = getById(outUserId);
+        if(byId==null){
+            return Result.error("用户不存在");
+        }
+        if("1".equals(byId.getIsBlack())){
+            return Result.error("用户已被拉黑，无法上传");
+        }
+        String avatarUrl = fileUploadUtil.uploadAvatar(avatar);
+        byId.setAvatar(avatarUrl);
+        boolean b = updateById(byId);
+        if(b) {
+            log.info("用户头像上传成功：地址：{}", outUserId, avatarUrl);
+            return Result.success(avatarUrl);
+        }else {
+            return Result.error("头像上传失败");
+        }
     }
 
 
