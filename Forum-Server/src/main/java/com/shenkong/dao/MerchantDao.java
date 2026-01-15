@@ -78,4 +78,6 @@ public interface MerchantDao extends BaseMapper<Merchant> {
     String getAuditStatusByTel(@Param("tel") String tel);
 
     List<MPVO> getPersonal(@Param("merchantId") Integer merchantId);
+
+    List<Integer> getMerchantIdByGoodsName(@Param("goodIds") List<Integer> goodIds);
 }

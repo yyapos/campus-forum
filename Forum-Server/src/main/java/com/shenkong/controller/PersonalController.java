@@ -40,7 +40,7 @@ public class PersonalController {
         return Result.success(myinfo);
     }
     @PostMapping("/update")
-    public Result updatePersonal(WxDTO wxDTO) {
+    public Result updatePersonal(@RequestBody WxDTO wxDTO) {
 
        return weixinService.updatePersonal(wxDTO);
     }
