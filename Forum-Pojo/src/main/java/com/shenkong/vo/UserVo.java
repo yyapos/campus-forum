@@ -2,6 +2,7 @@ package com.shenkong.vo;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.shenkong.entity.UserRole;
 import lombok.Data;
 
 import java.time.LocalDateTime;

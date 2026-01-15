@@ -2,10 +2,12 @@ package com.shenkong.security;
 
 //import com.shenkong.filter.JwtAuthenticationTokenFilter;
 import com.shenkong.filter.JwtAuthenticationTokenFilter;
+import com.shenkong.filter.JwtMerchantTokenFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -39,9 +41,12 @@ import java.util.Collections;
 public class SecurityConfig {
     @Autowired
     private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
+    @Autowired
+    private JwtMerchantTokenFilter jwtMerchantTokenFilter;
 //    @Autowired
 //    private PermissionService permissionService;
     @Autowired
+    @Lazy
     private DynamicAuthorizationManager dynamicAuthorizationManager;
     @Bean
     public PasswordEncoder passwordEncoder(){
@@ -56,14 +61,17 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth->
                                 auth
-                                        .requestMatchers("/user/login").permitAll()
+                                        .requestMatchers("/user/login","/entry/in").permitAll()
                                         .requestMatchers("/images/partners/**").permitAll()
+
                                         .anyRequest().access(dynamicAuthorizationManager)
 
                 )
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf->csrf.disable());
+        http.addFilterBefore(jwtMerchantTokenFilter,UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
+
         return http.build();
     }
     // 定义CORS具体规则

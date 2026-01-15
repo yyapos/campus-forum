@@ -18,4 +18,21 @@
         and menuType in ('目录','菜单')
         and (routingAddress = #{cleanUrl} or routingAddress like concat(#{urlPrefix},'%'))
     </select>
+    <select id="getMenuListBymenuIds" resultType="com.shenkong.vo.MenuVO">
+        SELECT t.menuId,t.menuName,t.preId,t.menuType,t.sort,t.status from t_menu t
+        where t.menuId in
+        <foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+            #{menuId}
+        </foreach>
+        and delflag = '0' order by t.sort ASC
+    </select>
+    <select id="getMenuNameByIds" resultType="com.shenkong.vo.RefreshVO">
+        select menuName ,permissions from t_menu
+        where menuId in
+        <foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+            #{menuId}
+        </foreach>
+        and delflag = '0' order by sort ASC
+    </select>
+
 </mapper>

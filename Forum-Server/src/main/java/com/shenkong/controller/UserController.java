@@ -7,6 +7,7 @@ import com.shenkong.dao.RoleDao;
 import com.shenkong.dao.UserRoleDao;
 import com.shenkong.dto.UserDTO;
 import com.shenkong.dto.UserUpdateDTO;
+import com.shenkong.entity.Outuser;
 import com.shenkong.entity.Role;
 import com.shenkong.entity.User;
 import com.shenkong.entity.UserRole;
@@ -23,7 +24,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @Author 写你的名字
@@ -94,6 +99,21 @@ public class UserController {
                             @RequestParam(value = "keyword" ,required = false) String keyword){
         IPage<UserVo> userVoIPage = userService.queryUser(pageIndex, pageSize, keyword);
         return Result.success(userVoIPage);
+    }
+    @GetMapping("/queryById")
+    public Result queryId(@RequestParam Integer userId){
+        LambdaQueryWrapper<User> outUser = new LambdaQueryWrapper<>();
+        outUser.eq(User::getDelflag,"0").eq(User::getUserId,userId);
+        User one = userService.getOne(outUser);
+        List<Integer> uses = new ArrayList<>();
+        uses.add(userId);
+        List<UserRole> userRoles = userRoleDao.selectRoleIdByUserIds(uses);
+        Map<Integer, List<Integer>> listMap = userRoles.stream().collect(Collectors.groupingBy(UserRole::getUserId, Collectors.mapping(UserRole::getRoleId, Collectors.toList())));
+
+        UserVo user = new UserVo();
+        BeanUtils.copyProperties(one,user);
+        user.setRoleId(listMap.getOrDefault(user.getUserId(), Collections.emptyList()));
+        return Result.success(user);
     }
     @PutMapping("/update")
 //    @PreAuthorize("@ss.hasPermissions('btn:user:update')")

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
+import com.shenkong.vo.MPVO;
 import io.lettuce.core.dynamic.annotation.Key;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
@@ -72,4 +73,9 @@ public interface MerchantDao extends BaseMapper<Merchant> {
      */
     @MapKey("dkey")
     List<Map<String, String>> getAllStatusNamesByPreId(@Param("preId") Integer preId);
+
+    // 根据商家手机号查询当前商家的审核状态
+    String getAuditStatusByTel(@Param("tel") String tel);
+
+    List<MPVO> getPersonal(@Param("merchantId") Integer merchantId);
 }

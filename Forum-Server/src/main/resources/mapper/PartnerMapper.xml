@@ -9,10 +9,13 @@
             p.tel,                      -- 联系方式
             -- 校区名称（多个用逗号分隔，无则为空）
             IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolName,
-            p.applyTime,                -- 申请时间（数据库新增字段）
+            p.applyTime,                -- 申请时间
             p.paymentAccount,           -- 打款账户
             -- 审核状态名称（从字典表关联）
-            MAX(d.dictionaryName) AS auditStatus
+            MAX(d.dictionaryName) AS auditStatus,
+            p.partnerAvatar,            -- 合伙人头像
+            IFNULL(p.remark, '') AS remark,
+            p.isDelete
         FROM t_partner p
                  LEFT JOIN t_dictionary d
                            ON p.status = d.dkey
@@ -25,7 +28,7 @@
                                AND d.delflag = '0'
                  LEFT JOIN t_partner_school ps ON p.partnerId = ps.partnerId
                  LEFT JOIN t_school s ON ps.schoolId = s.schoolId AND s.delflag = '0'
-        WHERE p.delflag = '0'
+        WHERE p.isDelete = '0'
         GROUP BY p.partnerId
         ORDER BY p.partnerId DESC
     </select>
@@ -163,5 +166,47 @@
               AND delflag = '0'
         )
           AND d.delflag = '0'
+    </select>
+    <!-- 根据ID查询合伙人详情 -->
+    <select id="selectPartnerDetailById" resultType="com.shenkong.dto.PartnerDTO">
+        SELECT
+            p.partnerId,
+            p.partnerName,
+            p.preId,
+            p.tel,
+            p.email,
+            p.isPre,
+            p.referralCode,
+            p.paymentAccount,
+            p.status,
+            -- 审核状态名称
+            MAX(d.dictionaryName) AS auditStatus,
+            -- 上级合伙人姓名
+            MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
+            -- 校区名称（多个用逗号分隔）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
+            -- 校区ID（多个用逗号分隔）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
+        FROM t_partner p
+                 LEFT JOIN t_dictionary d
+                           ON p.status = d.dkey
+                               AND d.preId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
+                               )
+                               AND d.delflag = '0'
+                 LEFT JOIN t_partner p2
+                           ON p.preId = p2.partnerId
+                               AND p2.delflag = '0'
+                 LEFT JOIN t_partner_school ps
+                           ON p.partnerId = ps.partnerId
+                 LEFT JOIN t_school s
+                           ON ps.schoolId = s.schoolId
+                               AND s.delflag = '0'
+        WHERE p.partnerId = #{partnerId}
+          AND p.delflag = '0'
+        GROUP BY p.partnerId
     </select>
 </mapper>

@@ -28,4 +28,11 @@ public interface ShopCarService {
      * @return 购物车详情
      */
     Result<ShopCarListResponseVO> getCartList(Integer outUserId);
+    /**
+     * 查询指定商家的购物车详情 (结算页专用)
+     * @param outUserId 用户ID
+     * @param merchantId 商家ID
+     * @return 包含该商家购物车信息的列表对象
+     */
+    Result<ShopCarListResponseVO> getMerchantCart(Integer outUserId, Integer merchantId);
 }

@@ -36,11 +36,6 @@ public class PartnerController {
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         String partnerName = (String) paramMap.get("partnerName");
         String schoolName  = (String) paramMap.get("schoolName");
-
-        System.out.println("=== 解析后参数 ===");
-        System.out.println("partnerName: " + partnerName + "（类型：" + (partnerName == null ? "null" : partnerName.getClass().getName()) + "）");
-        System.out.println("schoolName: " + schoolName + "（类型：" + (schoolName == null ? "null" : schoolName.getClass().getName()) + "）");
-        System.out.println("schoolName trim后: " + (schoolName != null ? schoolName.trim() : "null"));
         return partnerService.getPartnerByCondition(pageNum, pageSize, partnerName, schoolName );
     }
     //查询审核通过的合伙人（带校区名称）
@@ -75,5 +70,26 @@ public class PartnerController {
     @RequestMapping("/updatePartnerStatus")
     public Result<?> updatePartnerStatus(@RequestBody PartnerDTO partnerDTO) {
         return partnerService.updatePartnerStatus(partnerDTO);
+    }
+    // 根据 partnerId 查询合伙人详情
+    @RequestMapping("/getPartnerById")
+    public Result<PartnerDTO> getPartnerById(@RequestBody Map<String, Object> paramMap) {
+        Integer partnerId = paramMap.get("partnerId") != null ? (Integer) paramMap.get("partnerId") : null;
+        if (partnerId == null) {
+            return Result.error("合伙人ID不能为空");
+        }
+        return partnerService.getPartnerById(partnerId);
+    }
+    /**
+     * 删除审核记录
+     */
+    @RequestMapping("/deleteAuditRecord")
+    public Result<?> deleteAuditRecord(@RequestBody Map<String, Object> paramMap) {
+        // 提取合伙人ID参数
+        Integer partnerId = paramMap.get("partnerId") != null ? (Integer) paramMap.get("partnerId") : null;
+        if (partnerId == null) {
+            return Result.error("合伙人ID不能为空！");
+        }
+        return partnerService.deleteAuditRecord(partnerId);
     }
 }

@@ -44,7 +44,8 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
             userId = jwtHelper.extractUserId(token);
         }catch (Exception e){
             e.printStackTrace();
-            throw  new RuntimeException("token非法");
+            response.setStatus(401);
+            throw new RuntimeException("token非法");
         }
         //从redis中获取用户信息
         String rediskey ="login:user:"+userId;

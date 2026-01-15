@@ -3,71 +3,184 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.shenkong.dao.ShopCarAndGoodsDao">
+
     <select id="selectGoodsRealInfo" resultType="com.shenkong.dto.GoodsRealInfoDTO">
         SELECT
-            -- 实时价格逻辑：
             CASE
-                -- 1. 如果型号ID不为NULL（即选择了一个型号，且型号联接成功）
-                WHEN tm.modelId IS NOT NULL
-                    THEN tm.modelPrice  -- 使用型号价格
-            -- 2. 否则，使用商品基准价格（单品或未选型号的多品）
-                ELSE tg.price      -- 使用商品价格
+                WHEN tm.modelId IS NOT NULL THEN tm.modelPrice
+                ELSE tg.price
                 END AS realPrice,
-
-            -- 商品类型ID：从 t_goods 获取
             tg.goodsTypeId AS goodsTypeId,
-
-            -- 商品主表上架状态
             tg.shelfStatus AS goodsShelfStatus,
-
-            -- 型号状态：如果联接到了型号，使用型号状态；否则默认 '0' (代表商品无规格，状态为正常)
             CASE
-                WHEN tm.modelId IS NOT NULL
-                    THEN tm.status
+                WHEN tm.modelId IS NOT NULL THEN tm.status
                 ELSE '0'
                 END AS goodsModelStatus
         FROM t_goods tg
-
-                 -- 左联接 t_model 表：仅在传入 modelId 且该型号未被删除时进行联接
-                 LEFT JOIN t_model tm
-                           ON tm.modelId = #{modelId}
-                               AND tm.delFlag = '0'
-
-        WHERE tg.goodsId = #{goodsId}
-          -- 确保商品未被删除
-          AND tg.delFlag = '0'
+                 LEFT JOIN t_model tm ON tm.modelId = #{modelId} AND tm.delFlag = '0'
+        WHERE tg.goodsId = #{goodsId} AND tg.delFlag = '0'
             LIMIT 1
     </select>
 
-
     <select id="sumTotalAmountByCartId" resultType="java.math.BigDecimal">
-        SELECT
-            IFNULL(SUM(priceAtAddition * quantity), 0.00)
+        SELECT IFNULL(SUM(priceAtAddition * quantity), 0.00)
         FROM t_shopcar_goods
-        WHERE shopcarId = #{shopcarId}
-          AND ischeck = '1'
+        WHERE shopcarId = #{shopcarId} AND ischeck = '1'
     </select>
 
     <select id="selectDetailedItemsByCartId" resultType="com.shenkong.vo.ShopCarItemVO">
         SELECT
-            tag.itemId,
-            tag.shopcarId,
-            tag.goodsId,
-            tag.modelId,
-            tag.quantity,
-            tag.ischeck,
-            tag.priceAtAddition AS price,
-            tag.goodsStatus,
-            tag.modelStatus,
-
-            tg.goodsName,
-            tg.goodsPicture,
-
-            -- 如果有型号，取型号名，否则为空
-            tm.modelName
+            tag.itemId, tag.shopcarId, tag.goodsId, tag.modelId, tag.quantity,
+            tag.ischeck, tag.priceAtAddition AS price, tag.goodsStatus, tag.modelStatus,
+            tg.goodsName, tg.goodsPicture,
+            tg.model, tg.getMoneyType, tg.merchantEarning, tg.partnerEarning, tm.modelName,
+            tg.goodsTypeId,
+            tgt.goodsTypeName
         FROM t_shopcar_goods tag
                  LEFT JOIN t_goods tg ON tag.goodsId = tg.goodsId
                  LEFT JOIN t_model tm ON tag.modelId = tm.modelId
+                 LEFT JOIN t_goodstype tgt ON tg.goodsTypeId = tgt.goodsTypeId
         WHERE tag.shopcarId = #{shopcarId}
     </select>
+
+    <select id="selectMerchantRateByName" resultType="java.math.BigDecimal">
+        SELECT commissionRate FROM t_merchantrate
+        WHERE merchantName = #{merchantName} AND delflag = '0' LIMIT 1
+    </select>
+
+    <select id="selectPartnerRate" resultType="java.math.BigDecimal">
+        SELECT rateValue FROM t_commissionrate
+        WHERE rateName = '合伙人' LIMIT 1
+    </select>
+
+    <insert id="insertMerchantOrder" useGeneratedKeys="true" keyProperty="order.orderId">
+        INSERT INTO t_order (
+            outUserId, merchantId, merchantName,
+            paymentAmount, serviceProfit, merchantProfit,
+            partnerProfit, platformProfit, orderStatus,
+            orderTime, serviceName, delflag,
+            orderNum, address, outUserName,
+            contactTel, payBatchNum
+        ) VALUES (
+                     #{order.outUserId}, #{order.merchantId}, #{order.merchantName},
+                     #{order.paymentAmount}, #{order.serviceProfit}, #{order.merchantProfit},
+                     #{order.partnerProfit}, #{order.platformProfit}, #{order.orderStatus},
+                     #{order.orderTime}, #{order.serviceName}, '0',
+                     #{order.orderNum}, #{order.address}, #{order.outUserName},
+                     #{order.contactTel}, #{order.payBatchNum}
+                 )
+    </insert>
+
+    <insert id="batchInsertOrderItems">
+        INSERT INTO t_order_item (
+        orderId, goodsId, goodsName,
+        modelId, goodsNum,
+        goodsTypeId, goodsTypeName
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.orderId}, #{item.goodsId}, #{item.goodsName},
+            #{item.modelId}, #{item.goodsNum},
+            #{item.goodsTypeId}, #{item.goodsTypeName})
+        </foreach>
+    </insert>
+
+    <select id="selectOrderAddress" resultType="com.shenkong.entity.OrderUserAddress">
+        SELECT
+        contactName,
+        contactAddress,
+        doorNumber,
+        outUserAddressId,
+        contactTel
+        FROM t_outuser_address
+        <where>
+            <if test="outUserId != null">
+                AND outUserId = #{outUserId}
+            </if>
+            AND delflag = '0'
+            <choose>
+                <when test="addressId != null">
+                    AND outUserAddressId = #{addressId}
+                </when>
+                <otherwise>
+                    AND defaultFlag = '1'
+                </otherwise>
+            </choose>
+        </where>
+        LIMIT 1
+    </select>
+
+    <update id="updateOrderFinalInfo">
+        UPDATE t_order
+        SET address = #{address},
+            outUserName = #{outUserName},
+            contactTel = #{contactTel},
+            serviceName = #{remark},
+            orderStatus = #{status}, paymentAmount = #{newAmount}
+        WHERE orderId = #{orderId}
+          AND orderStatus = '1'
+    </update>
+
+    <update id="cancelOrderIfUnpaid">
+        UPDATE t_order
+        SET delflag = '1'
+        WHERE orderId = #{orderId}
+          AND orderStatus = '1'
+          AND delflag = '0'
+    </update>
+
+    <select id="selectOrderById" resultType="com.shenkong.entity.Order">
+        SELECT
+            o.*,
+            m.address AS merchantAddress
+        FROM t_order o
+                 LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
+        WHERE o.orderId = #{orderId}
+    </select>
+
+    <select id="selectOpenidByOutUserId" resultType="java.lang.String">
+        SELECT openId
+        FROM t_outuser
+        WHERE outUserId = #{outUserId}
+          AND isBlack = '0'
+            LIMIT 1
+    </select>
+
+    <update id="updateOrderStatusAfterPay">
+        UPDATE t_order
+        SET orderStatus = #{targetStatus}
+        WHERE orderNum = #{orderNum}
+          AND paymentAmount = #{payAmount}
+          AND orderStatus = '1'  AND delflag = '0'
+    </update>
+
+    <select id="selectMerchantAddressById" resultType="java.lang.String">
+        SELECT address FROM t_merchant
+        WHERE merchantId = #{merchantId} AND delflag = '0' LIMIT 1
+    </select>
+
+    <select id="selectRiderRule" resultType="java.util.Map">
+        SELECT perKmFee, dayFee, nightFee
+        FROM t_rider_rule
+                 LIMIT 1
+    </select>
+
+    <select id="selectOrderByOrderNum" resultType="com.shenkong.entity.Order">
+        SELECT * FROM t_order
+        WHERE orderNum = #{orderNum} AND delflag = '0'
+            LIMIT 1
+    </select>
+
+    <select id="selectOrdersByBatchNum" resultType="com.shenkong.entity.Order">
+        SELECT * FROM t_order
+        WHERE payBatchNum = #{payBatchNum} AND delflag = '0'
+    </select>
+
+    <update id="updateStatusByBatchNum">
+        UPDATE t_order
+        SET orderStatus = #{targetStatus}
+        WHERE payBatchNum = #{payBatchNum}
+          AND orderStatus = '1'
+          AND delflag = '0'
+    </update>
+
 </mapper>

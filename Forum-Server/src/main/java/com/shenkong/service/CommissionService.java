@@ -47,5 +47,5 @@ public interface CommissionService {
     /**
      * 修改所有合伙人分佣比例
      */
-    Result<Integer> updateAllPartnerCommissionRate(BigDecimal commissionRate);
+    Result<Integer> updateAllPartnerCommissionRate(String commissionRate);
 }

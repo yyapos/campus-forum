@@ -1,86 +1,184 @@
 package com.shenkong.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.shenkong.dao.PayDao;
-import com.shenkong.dto.PayDTO;
-import com.shenkong.entity.Pay;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.shenkong.dao.ShopCarAndGoodsDao;
+import com.shenkong.entity.Order;
 import com.shenkong.service.PayService;
 import com.shenkong.util.Result;
+import com.wechat.pay.java.core.Config;
+import com.wechat.pay.java.core.RSAAutoCertificateConfig;
+import com.wechat.pay.java.service.payments.jsapi.JsapiServiceExtension;
+import com.wechat.pay.java.service.payments.jsapi.model.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestParam;
-import java.time.LocalDate;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Base64;
+import java.util.List;
 
-/**
- * @Author: shenkong_wang
- * @Description: TODO
- * @Date: 2025/12/2  11:18
- * @Version: 1.0
- */
 @Service
 public class PayServiceImpl implements PayService {
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final Logger logger = LoggerFactory.getLogger(PayServiceImpl.class);
+
+    @Value("${wechat.appid}") private String appid;
+    @Value("${wechat.mchId}") private String mchid;
+    @Value("${wechat.serialNo}") private String serialNo;
+    @Value("${wechat.key}") private String apiV3Key; // API V3密钥
+    @Value("${wechat.privateKeyPath}") private String privateKeyPath;
+    @Value("${wechat.notifyUrl}") private String notifyUrl;
+
     @Autowired
-    private PayDao payDao;
-    @Override
-    public Result<Integer> insertPay(Pay pay) {
-        int insert = this.payDao.insert(pay);
-        return Result.success(insert);
-    }
+    private ShopCarAndGoodsDao shopCarAndGoodsDao;
 
+    /**
+     * 获取合并支付参数
+     * @param payBatchNum 支付批次号
+     */
     @Override
-    public Result<IPage<Pay>> getAllPay(int pageNum, int pageSize) {
-        Page<Pay> page = new Page<>(pageNum,pageSize);
-        LambdaQueryWrapper<Pay> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(Pay::getDelflag,"0");
-        Page<Pay> payPage = this.payDao.selectPage(page, lambdaQueryWrapper);
-        return Result.success(payPage);
-    }
-
-    @Override
-    public Result<Integer> deletePay(int id) {
-        int i = this.payDao.deletePay(id);
-        return Result.success(i);
-    }
-
-    @Override
-    public Result<Integer> updatePay(Pay pay) {
-        LambdaUpdateWrapper<Pay> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(pay.getPayName()!=null,Pay::getPayName,pay.getPayName())
-                .set(pay.getTel()!=null,Pay::getTel,pay.getTel())
-                .set(pay.getPaymentAccount()!=null,Pay::getPaymentAccount,pay.getPaymentAccount())
-                .set(pay.getOpenName()!=null,Pay::getOpenName,pay.getOpenName())
-                .set(pay.getPayTime()!=null,Pay::getPayTime,pay.getPayTime())
-                .eq(Pay::getPayId,pay.getPayId());
-        int update = this.payDao.update(lambdaUpdateWrapper);
-        return Result.success(update);
-    }
-
-
-    @Override
-    public Result<IPage<Pay>> getByCondition(PayDTO payDTO) {
-        Page<Pay> page = new Page<>(
-                payDTO.getPageNum(),payDTO.getPageSize()
-        );
-        LambdaQueryWrapper<Pay> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        if(payDTO.getPayTime()!=null){
-            String time = payDTO.getPayTime().format(DATE_FORMATTER);
-            lambdaQueryWrapper.likeRight(Pay::getPayTime,time);
+    public Result<PrepayWithRequestPaymentResponse> getPayInfo2(String payBatchNum) {
+        // 1. 根据支付批次号查询该批次下的所有子订单
+        List<Order> orders = shopCarAndGoodsDao.selectOrdersByBatchNum(payBatchNum);
+        if (orders == null || orders.isEmpty()) {
+            return Result.error("支付单据不存在");
         }
-        if (payDTO.getPaymentAccount()!=null&&!payDTO.getPaymentAccount().equals("")){
-            lambdaQueryWrapper.like(Pay::getPaymentAccount,payDTO.getPaymentAccount());
+
+        // 2. 校验状态并累加计算总支付金额
+        BigDecimal totalPaymentAmount = BigDecimal.ZERO;
+        Integer outUserId = null;
+        String merchantNames = ""; // 用于支付描述展示
+
+        for (Order order : orders) {
+            // 校验订单状态是否为待付款 (1)
+            if (!"1".equals(order.getOrderStatus())) {
+                return Result.error("订单[" + order.getOrderNum() + "]状态异常，无法支付");
+            }
+            totalPaymentAmount = totalPaymentAmount.add(order.getPaymentAmount());
+            outUserId = order.getOutUserId();
+            merchantNames = order.getMerchantName();
         }
-        if (payDTO.getPayName()!=null&&!payDTO.getPayName().equals("")){
-            lambdaQueryWrapper.like(Pay::getPayName,payDTO.getPayName());
+
+        // 3. 获取用户 OpenID
+        String openid = shopCarAndGoodsDao.selectOpenidByOutUserId(outUserId);
+        if (openid == null || openid.isEmpty()) {
+            return Result.error("未获取到用户支付凭证(OpenID)");
         }
-        lambdaQueryWrapper.eq(Pay::getDelflag,"0");
-        Page<Pay> payPage = this.payDao.selectPage(page, lambdaQueryWrapper);
-        return Result.success(payPage);
+
+        try {
+            // 4. 微信支付配置初始化
+            Config config = new RSAAutoCertificateConfig.Builder()
+                    .merchantId(mchid)
+                    .privateKeyFromPath(privateKeyPath)
+                    .merchantSerialNumber(serialNo)
+                    .apiV3Key(apiV3Key)
+                    .build();
+
+            // 5. 构造预下单请求
+            PrepayRequest request = new PrepayRequest();
+            request.setAppid(appid);
+            request.setMchid(mchid);
+            request.setDescription("支付订单");
+
+            // 支付批次号 payBatchNum
+            request.setOutTradeNo(payBatchNum);
+
+            // 【关键修复】：将毫秒转成秒（截断毫秒部分），确保符合 RFC3339 格式
+            // truncatedTo(ChronoUnit.SECONDS) 会直接去掉秒之后的所有小数位
+            String timeExpire = ZonedDateTime.now()
+                    .plusMinutes(15)
+                    .truncatedTo(ChronoUnit.SECONDS)
+                    .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+            request.setTimeExpire(timeExpire);
+
+            request.setNotifyUrl(notifyUrl);
+
+            // 设置总金额（单位：分）
+            Amount amount = new Amount();
+            int totalFee = totalPaymentAmount.multiply(new BigDecimal("100")).intValue();
+            amount.setTotal(totalFee);
+            request.setAmount(amount);
+
+            Payer payer = new Payer();
+            payer.setOpenid(openid);
+            request.setPayer(payer);
+
+            // 6. 调用 SDK 发起下单
+            JsapiServiceExtension service = new JsapiServiceExtension.Builder().config(config).build();
+            PrepayWithRequestPaymentResponse response = service.prepayWithRequestPayment(request);
+
+            return Result.success(response);
+        } catch (Exception ex) {
+            logger.error("合并支付下单异常, 批次号: {}", payBatchNum, ex);
+            return Result.error("支付下单失败");
+        }
+    }
+
+    /**
+     * 处理微信支付异步回调
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String handleGoodsPayNotify(String notifyData) {
+        try {
+            String plainText = decryptV3NotifyDataByJDK(notifyData);
+            JSONObject notifyJson = JSON.parseObject(plainText);
+
+            if (!"SUCCESS".equals(notifyJson.getString("trade_state"))) {
+                return "FAIL";
+            }
+
+            String payBatchNum = notifyJson.getString("out_trade_no");
+            JSONObject amountJson = notifyJson.getJSONObject("amount");
+
+            BigDecimal totalPayAmount = new BigDecimal(amountJson.getString("total"))
+                    .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
+
+            // 批量修改该批次下订单状态为 3
+            int rows = shopCarAndGoodsDao.updateStatusByBatchNum(payBatchNum, totalPayAmount, "3");
+
+            if (rows > 0) {
+                logger.info("批次支付成功，批次号: {}", payBatchNum);
+                return "SUCCESS";
+            } else {
+                return "FAIL";
+            }
+        } catch (Exception e) {
+            logger.error("处理合并支付回调异常", e);
+            return "FAIL";
+        }
+    }
+
+    /**
+     * 微信支付 V3 标准 AES-GCM 解密
+     */
+    private String decryptV3NotifyDataByJDK(String notifyData) throws Exception {
+        JSONObject map = JSON.parseObject(notifyData);
+        JSONObject resource = map.getJSONObject("resource");
+
+        String ciphertext = resource.getString("ciphertext");
+        String nonce = resource.getString("nonce");
+        String ad = resource.getString("associated_data");
+
+        byte[] keyBytes = apiV3Key.getBytes(StandardCharsets.UTF_8);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        SecretKeySpec spec = new SecretKeySpec(keyBytes, "AES");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(128, nonce.getBytes(StandardCharsets.UTF_8));
+
+        cipher.init(Cipher.DECRYPT_MODE, spec, gcmSpec);
+        cipher.updateAAD(ad.getBytes(StandardCharsets.UTF_8));
+
+        return new String(cipher.doFinal(Base64.getDecoder().decode(ciphertext)), StandardCharsets.UTF_8);
     }
 }

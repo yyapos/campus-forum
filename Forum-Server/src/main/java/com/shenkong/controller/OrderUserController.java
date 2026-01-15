@@ -8,11 +8,17 @@ import com.shenkong.util.Result;
 import com.shenkong.vo.OrderCreateVO;
 import com.shenkong.vo.OrderDetailVO;
 import com.shenkong.vo.OrderStaffPageVO;
+import com.shenkong.vo.PayOrderResultVO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.Map;
 
 @RestController
@@ -42,9 +48,6 @@ public class OrderUserController {
     }
     /**
      * 处理发货信息接口
-     * 请求方式：POST
-     * 请求地址：/order-user/delivery-info
-     * 请求体：{"outUserId":1,"contactName":"张三","contactTel":"18812345678","contactAddress":"某某社区1号楼-1-101","isSave":1}
      */
     @RequestMapping("/deliveryInfo")
     public Result<OrderUserDTO> handleDeliveryInfo(@RequestBody Map<String, Object> paramMap) {
@@ -66,7 +69,6 @@ public class OrderUserController {
     }
     /**
      * 创建订单接口
-     * 请求地址：/orderUser/createOrder
      */
     @RequestMapping("/createOrder")
     public Result<OrderCreateVO> createOrder(@RequestBody OrderCreateDTO dto) {
@@ -74,7 +76,6 @@ public class OrderUserController {
     }
     /**
      * 查询用户的订单
-     * 请求地址：/orderUser/getStaffOrder
      */
     @RequestMapping("/getStaffOrder")
     public Result<Map<String, Object>> getStaffOrder(@RequestBody Map<String, Object> paramMap) {
@@ -82,8 +83,6 @@ public class OrderUserController {
     }
     /**
      * 根据orderId查询订单详情
-     * 请求地址：/orderUser/getOrderDetail
-     * 请求体：{"orderId": 155}
      */
     @RequestMapping("/getOrderDetail")
     public Result<OrderDetailVO> getOrderDetail(@RequestBody Map<String, Object> paramMap) {
@@ -95,21 +94,6 @@ public class OrderUserController {
                     : Integer.parseInt(paramMap.get("orderId").toString());
         }
         return orderUserService.getOrderDetailByOrderId(orderId);
-    }
-    /**
-     * 更新订单状态为2，并查询详情
-     * 请求体：{"orderId": 155}
-     */
-    @RequestMapping("/payOrder")
-    public Result<OrderDetailVO> updateStatusTo2AndQuery(@RequestBody Map<String, Object> paramMap) {
-        // 解析orderId参数
-        Integer orderId = null;
-        if (paramMap.get("orderId") != null) {
-            orderId = paramMap.get("orderId") instanceof Integer
-                    ? (Integer) paramMap.get("orderId")
-                    : Integer.parseInt(paramMap.get("orderId").toString());
-        }
-        return orderUserService.updateStatusTo3AndQuery(orderId);
     }
     /**
      * 查询待付款的订单
@@ -131,5 +115,14 @@ public class OrderUserController {
     @RequestMapping("/getOrderSuccess")
     public Result<Map<String, Object>> getOrderListByOutUserIdAndStatus4(@RequestBody Map<String, Object> paramMap) {
         return orderUserService.getOrderListByOutUserIdAndStatus4(paramMap);
+    }
+    /**
+     * 手动更新订单状态（待付款→待派送）
+     */
+    @PostMapping("/payOrder")
+    public Result<OrderDetailVO> updateOrderStatusToPaid(@RequestBody Map<String, Object> paramMap) {
+        Integer outUserId = (Integer) paramMap.get("outUserId");
+        Integer orderId = (Integer) paramMap.get("orderId");
+        return orderUserService.updateOrderStatusToPaid(outUserId, orderId);
     }
 }

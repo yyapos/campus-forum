@@ -1,6 +1,7 @@
 package com.shenkong.controller;
 
 import com.shenkong.dto.WxDTO;
+import com.shenkong.entity.Outuser;
 import com.shenkong.service.IWeixinService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +20,13 @@ import java.io.IOException;
 public class PersonalController {
     @Autowired
     private IWeixinService weixinService;
-    @PutMapping("/update")
-    public Result updatePersonal(@RequestPart(value = "personal",required = false) WxDTO wxDTO, @RequestPart(value = "avatar",required = false) MultipartFile avatar) throws IOException {
+    @GetMapping("/myInfo")
+    public Result getMyInfo(@RequestParam Integer outUserId){
+        Outuser outUser = weixinService.getById(outUserId);
+        return Result.success(outUser);
+    }
+    @PostMapping("/update")
+    public Result updatePersonal( WxDTO wxDTO, @RequestParam(value = "avatar",required = false) MultipartFile avatar) throws IOException {
        return weixinService.updatePersonal(wxDTO,avatar);
     }
     @GetMapping("/allSchool")

@@ -15,6 +15,7 @@ import com.shenkong.util.QrCodeUtil;
 import com.shenkong.util.Result;
 import com.shenkong.vo.PartnerListVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -35,10 +36,14 @@ public class PartnerServiceImpl implements PartnerService {
     private static final String QR_LOCAL_PATH = "D:/images/campus";
     // 二维码文件名前缀
     private static final String QR_CODE_PREFIX = "partner_";
+    //定义审核失败
+    private static final String AUDIT_FAIL_STATUS = "3";
+    //默认头像路径
+    private static final String DEFAULT_AVATAR_PATH = "/images/partners/user.png";
     /**
      * 工具方法：将逗号分隔的校区名称字符串（如"北京海淀校区,北京朝阳校区"）解析为ID列表（校验有效性）
      */
-    // 新增：通用校验校区ID有效性
+    //通用校验校区ID有效性
     private void validateSchoolIds(List<Integer> schoolIds) {
         if (CollectionUtils.isEmpty(schoolIds)) {
             return; // 空列表无需校验（代表清空/不关联校区）
@@ -181,6 +186,10 @@ public class PartnerServiceImpl implements PartnerService {
                 .paymentAccount(partnerDTO.getPaymentAccount())
                 .status("1") // 默认为待审核
                 .delflag("0")
+                .partnerAvatar(StringUtils.hasText(partnerDTO.getPartnerAvatar())
+                        ? partnerDTO.getPartnerAvatar()
+                        : DEFAULT_AVATAR_PATH)
+                .remark("--")
                 .isPre(partnerDTO.getIsPre())
                 .build();
 
@@ -371,11 +380,23 @@ public class PartnerServiceImpl implements PartnerService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<?> updatePartnerStatus(PartnerDTO partnerDTO) {
+        // 1. 校验审核状态不能为空
+        if (!StringUtils.hasText(partnerDTO.getStatus())) {
+            return Result.error("审核状态不能为空");
+        }
+        // 2. 审核失败时，强制校验备注
+        if (AUDIT_FAIL_STATUS.equals(partnerDTO.getStatus())) {
+            // 备注不能为空/空字符串/仅空格
+            if (!StringUtils.hasText(partnerDTO.getRemark())) {
+                return Result.error("审核失败时，备注信息不能为空，请填写失败原因！");
+            }
+            // 禁止备注为默认的"--"
+            if ("--".equals(partnerDTO.getRemark().trim())) {
+                return Result.error("备注不能为默认的'--'，请填写具体的审核失败原因！");
+            }
+        }
         if (partnerDTO.getPartnerId() == null) {
             return Result.error("合伙人ID（partnerId）不能为空");
-        }
-        if (!StringUtils.hasText(partnerDTO.getStatus())) {
-            return Result.error("审核状态（status）不能为空");
         }
 
         // 2. 校验合伙人是否存在（未删除）
@@ -384,21 +405,115 @@ public class PartnerServiceImpl implements PartnerService {
             return Result.error("合伙人不存在或已删除，无法修改状态");
         }
 
-        // 3. 校验status是否为有效字典值（从「审核组」字典表查询）
+        // 3. 校验status是否为有效字典值
         List<String> validStatusKeys = partnerDao.selectValidAuditStatusKeys();
         if (CollectionUtils.isEmpty(validStatusKeys) || !validStatusKeys.contains(partnerDTO.getStatus())) {
             return Result.error("无效的审核状态！允许的值：" + String.join(",", validStatusKeys));
         }
 
-        // 4. 执行状态更新（仅更新status字段，忽略其他参数）
+        // 4. 执行状态更新
         LambdaUpdateWrapper<Partner> updateWrapper = Wrappers.lambdaUpdate(Partner.class)
                 .eq(Partner::getPartnerId, partnerDTO.getPartnerId())
                 .eq(Partner::getDelflag, "0")
                 .set(Partner::getStatus, partnerDTO.getStatus());
 
+        if (AUDIT_FAIL_STATUS.equals(partnerDTO.getStatus())) {
+            updateWrapper.set(Partner::getRemark, partnerDTO.getRemark());
+        }
+
         int updateCount = partnerDao.update(updateWrapper);
 
         // 5. 返回结果
         return updateCount > 0 ? Result.success("合伙人审核状态修改成功") : Result.error("合伙人审核状态修改失败（数据已最新）");
+    }
+    // 根据ID查询合伙人详情
+    @Override
+    public Result<PartnerDTO> getPartnerById(Integer partnerId) {
+        if (partnerId == null || partnerId <= 0) {
+            return Result.error("合伙人ID不合法");
+        }
+
+        // 1. 校验合伙人是否存在
+        Integer partnerCount = partnerDao.checkPartnerIdExists(partnerId);
+        if (partnerCount == null || partnerCount == 0) {
+            return Result.error("合伙人不存在或已删除");
+        }
+
+        // 2. 查询合伙人详情
+        PartnerDTO partnerDetail = partnerDao.selectPartnerDetailById(partnerId);
+        if (partnerDetail == null) {
+            return Result.error("未找到合伙人信息");
+        }
+
+        // 3. 处理校区ID字符串和二维码URL
+        processPartnerDetail(partnerDetail);
+
+        return Result.success(partnerDetail);
+    }
+
+    /**
+     * 处理合伙人详情数据
+     */
+    private void processPartnerDetail(PartnerDTO partnerDetail) {
+        // 处理校区ID字符串
+        String schoolIdsStr = partnerDetail.getSchoolIdsStr();
+        if (StringUtils.hasText(schoolIdsStr)) {
+            List<Integer> schoolIds = Arrays.stream(schoolIdsStr.split(","))
+                    .map(Integer::valueOf)
+                    .collect(Collectors.toList());
+            partnerDetail.setSchoolIds(schoolIds);
+        } else {
+            partnerDetail.setSchoolIds(new ArrayList<>());
+        }
+        partnerDetail.setSchoolIdsStr(null); // 清空临时字段
+
+        // 设置二维码URL
+        String referralCode = partnerDetail.getReferralCode();
+        if (StringUtils.hasText(referralCode)) {
+            partnerDetail.setQrCodeUrl(referralCode);
+        }
+
+        // 设置parentPartnerName（如果为空或null，设置为"无"）
+        if (!StringUtils.hasText(partnerDetail.getParentPartnerName())) {
+            partnerDetail.setParentPartnerName("无");
+        }
+    }
+    /**
+     * 删除审核记录（仅更新isDelete=1）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> deleteAuditRecord(Integer partnerId) {
+        // 1. 校验合伙人ID非空
+        if (partnerId == null || partnerId <= 0) {
+            return Result.error("合伙人ID不合法，不能为空且必须为正整数！");
+        }
+
+        // 2. 校验合伙人是否存在（核心数据未删除，delflag=0）
+        Integer partnerCount = partnerDao.checkPartnerIdExists(partnerId);
+        if (partnerCount == null || partnerCount == 0) {
+            return Result.error("合伙人不存在或已被删除核心数据，无法操作审核记录！");
+        }
+
+        // 3. 校验当前isDelete是否已为1（避免重复操作）
+        Partner partner = partnerDao.selectById(partnerId);
+        if (partner != null && "1".equals(partner.getIsDelete())) {
+            return Result.error("该合伙人的审核记录已被删除，无需重复操作！");
+        }
+
+        // 4. 更新isDelete字段为1（仅修改审核记录标识）
+        LambdaUpdateWrapper<Partner> updateWrapper = Wrappers.lambdaUpdate(Partner.class)
+                .eq(Partner::getPartnerId, partnerId)
+                .eq(Partner::getDelflag, "0") // 确保核心数据未删除
+                .set(Partner::getIsDelete, "1"); // 仅修改审核记录删除标识
+
+        int updateCount = partnerDao.update(updateWrapper);
+
+        // 5. 返回结果
+        if (updateCount > 0) {
+            return Result.success("审核记录删除成功！");
+        } else {
+            return Result.error("审核记录删除失败，请重试！");
+        }
     }
 }

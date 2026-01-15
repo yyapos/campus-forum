@@ -34,4 +34,6 @@ public interface SchoolDao extends BaseMapper<School> {
     int insertPartnerSchoolBatch(@Param("list") List<Map<String, Integer>> partnerSchoolMapList);
     // 根据校区ID删除所有关联
     int deletePartnerSchoolBySchoolId(@Param("schoolId") Integer schoolId);
+    // 校验校区名称是否已存在（未删除）
+    Integer checkSchoolNameExists(@Param("schoolName") String schoolName);
 }

@@ -44,4 +44,6 @@ public interface PartnerDao extends BaseMapper<Partner> {
     int updateReferralCode(@Param("partnerId") Integer partnerId, @Param("referralCode") String referralCode);
     //查询「审核组」字典表的有效key（校验status是否合法）
     List<String> selectValidAuditStatusKeys();
+    // 根据ID查询合伙人详情
+    PartnerDTO selectPartnerDetailById(@Param("partnerId") Integer partnerId);
 }

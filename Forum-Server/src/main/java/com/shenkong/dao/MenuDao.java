@@ -2,6 +2,8 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Menu;
+import com.shenkong.vo.MenuVO;
+import com.shenkong.vo.RefreshVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -18,7 +20,7 @@ public interface MenuDao extends BaseMapper<Menu> {
     //根据角色id查询可见菜单
 
     List<Integer> selectMenuIdsByRoleIds(@Param("roleIds") List<Integer> roleIds);
-
+    List<MenuVO> getMenuListBymenuIds(@Param("menuIds")List<Integer> menus);
 //
 //    @Select("SELECT permissions FROM t_menu " +
 //            "WHERE accessPath = #{url} " + // 仅用accessPath匹配URL
@@ -27,8 +29,7 @@ public interface MenuDao extends BaseMapper<Menu> {
 //    String selectPermByAccessPath(@Param("url") String url);
         List<String> seelctPermByRoutingAddress(@Param("cleanUrl") String cleanUrl,
                                                 @Param("urlPrefix")String urlPerfix);
-
-
+        List<RefreshVO> getMenuNameByIds(@Param("menuIds")List<Integer> menuIds);
 }
 
 

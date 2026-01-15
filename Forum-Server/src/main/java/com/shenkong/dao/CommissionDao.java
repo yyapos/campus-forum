@@ -13,6 +13,8 @@ public interface CommissionDao extends BaseMapper<Commission> {
     BigDecimal selectPartnerCommissionRate();
     // 修改所有合伙人分佣比例
     Integer updateAllPartnerCommissionRate(BigDecimal commissionRate);
+    // 查询默认商家分佣比例
+    BigDecimal selectDefaultCommissionRate();
 
     Integer delServices(Integer serviceId);
 }

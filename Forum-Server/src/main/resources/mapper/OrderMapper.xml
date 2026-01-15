@@ -243,4 +243,203 @@
           AND o.delflag = '0'
           AND o.serviceStaffName IS NULL
     </select>
+
+
+
+
+    <select id="selectWaitingOrdersBySchoolId" resultType="com.shenkong.dto.ServiceOrderDTO">
+        SELECT
+            o.orderId,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.serviceProfit,
+            o.serviceName,
+
+            -- 详情表字段
+            od.pickName,
+            od.pickAddress,
+            od.pickTel,
+            od.receiveName,
+            od.receiveAddress,
+            od.receiveTel,
+            od.orderDetailsType,
+            od.weight,
+            od.dlength,
+            od.width,
+            od.height
+
+        FROM t_order o
+                 -- 关联详情表 (注意外键拼写是 oredrId)
+                 LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+            -- 关联用户表 (用于确定订单所属校区)
+                 LEFT JOIN t_outuser u ON o.outUserId = u.outUserId
+
+        WHERE o.delflag = '0'
+          AND o.orderStatus = '3'          -- 状态必须是待接单
+          AND o.serviceStaffId IS NULL     -- 必须没人接
+          AND o.merchantId IS NULL         -- 必须不是商家订单
+          AND u.schoolId = #{schoolId}     -- 核心过滤：下单人必须属于当前校区
+
+        ORDER BY o.orderTime DESC
+    </select>
+
+    <update id="acceptOrder">
+        UPDATE t_order o
+            INNER JOIN t_outuser u ON u.outUserId = #{staffId}
+            SET
+                o.orderStatus = '2',
+                o.serviceStaffId = u.outUserId,
+                o.serviceStaffName = u.outUserName
+        WHERE
+            o.orderId = #{orderId}
+          AND o.orderStatus = '3'
+          AND o.serviceStaffId IS NULL
+          AND o.delflag = '0'
+          AND u.outUserTypeId = 2
+    </update>
+
+    <update id="completeOrderAndSettlement">
+        UPDATE t_order o
+            INNER JOIN t_outuser u ON o.serviceStaffId = u.outUserId
+            SET
+                o.orderStatus = '4',
+                u.totalMoney = u.totalMoney + o.serviceProfit
+        WHERE
+            o.orderId = #{orderId}
+          AND o.serviceStaffId = #{staffId}
+          AND o.orderStatus = '2'
+          AND o.delflag = '0'
+    </update>
+
+
+    <!-- 用户端-->
+    <select id="selectTakeoutDictionary" resultType="com.shenkong.dto.OrderStatusDTO">
+        SELECT dkey, dictionaryName AS dictionaryName
+        FROM t_dictionary
+        WHERE preId = 15 AND delflag = '0'
+    </select>
+
+    <select id="selectTakeoutOrders" resultType="com.shenkong.entity.Order">
+        SELECT
+        orderId, orderNum, orderTime, paymentAmount,
+        address, orderStatus, outUserName, merchantName,
+        serviceName, serviceStaffName, outUserId
+        FROM t_order
+        WHERE outUserId = #{outUserId}
+        AND delflag = '0'
+        AND serviceStaffId IS NULL
+        AND orderStatus IN
+        <foreach collection="statusList" item="s" open="(" separator="," close=")">
+            #{s}
+        </foreach>
+        ORDER BY orderTime DESC
+    </select>
+    <select id="selectTakeoutOrderItems" resultType="com.shenkong.vo.TakeoutOrderItemVO">
+        SELECT
+            oi.goodsId,
+            oi.goodsName,
+            oi.goodsNum,
+            g.goodsPicture,
+            m.modelName AS specInfo,
+            CASE
+                WHEN oi.modelId > 0 THEN m.modelPrice
+                ELSE g.price
+                END AS goodsPrice
+        FROM t_order_item oi
+                 LEFT JOIN t_goods g ON oi.goodsId = g.goodsId
+                 LEFT JOIN t_model m ON oi.modelId = m.modelId
+        WHERE oi.orderId = #{orderId}
+    </select>
+    <select id="selectOrderById" resultType="com.shenkong.entity.Order">
+        SELECT
+            o.orderId, o.orderNum, o.orderTime, o.paymentAmount,
+            o.address, o.orderStatus, o.serviceProfit, o.partnerProfit,
+            o.platformProfit, o.merchantProfit, o.serviceStaffName,
+            o.outUserName, o.serviceName, o.merchantName, o.delflag,
+            o.merchantId, o.serviceStaffId, o.outUserId,
+            o.contactTel,
+            m.address AS merchantAddress -- 关键点：关联查出商家地址并起别名
+        FROM t_order o
+                 LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
+        WHERE o.orderId = #{orderId} AND o.delflag = '0'
+    </select>
+    <select id="selectRiderInfoByOrderNum" resultType="com.shenkong.dto.TakeoutRiderDTO">
+        SELECT riderName, riderTel
+        FROM t_rider_order
+        WHERE riderOrderNum = #{orderNum}
+            LIMIT 1
+    </select>
+    <select id="selectServiceOrdersByStaffId" resultType="com.shenkong.dto.ServiceOrderDTO">
+        SELECT
+        o.orderId,
+        o.orderNum,
+        DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+        o.serviceProfit,
+        o.serviceName,
+        o.orderStatus,
+        od.pickName,
+        od.pickAddress,
+        od.pickTel,
+        od.receiveName,
+        od.receiveAddress,
+        od.receiveTel,
+        od.orderDetailsType,
+        od.weight,
+        od.dlength,
+        od.width,
+        od.height
+        FROM t_order o
+        LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        WHERE o.serviceStaffId = #{staffId}
+        AND o.merchantId IS NULL  -- 关键：排除外卖订单，仅查校园代办/代取
+        AND o.orderStatus IN
+        <foreach collection="statusList" item="s" open="(" separator="," close=")">
+            #{s}
+        </foreach>
+        AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
+    </select>
+
+    <select id="selectMerchantTakeoutOrders" resultType="com.shenkong.vo.MerchantTakeoutOrderVO">
+        SELECT
+            o.orderId,
+            o.orderNum,
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+            o.orderStatus,
+            o.address AS receiveAddress,
+            -- 修改：将 outUserName 映射给 VO 中的 outUserName
+            o.outUserName,
+            -- 修改：将 contactTel 映射给 VO 中的 contactTel
+            o.contactTel,
+            o.merchantProfit AS estimatedIncome,
+            -- 核心逻辑：关联骑手订单表判定是否有人接单
+            IF(r.riderOrderNum IS NOT NULL, 1, 0) AS hasRider,
+            r.riderName
+        FROM t_order o
+                 -- 骑手订单表中接单后会将订单编号放进其中
+                 LEFT JOIN t_rider_order r ON o.orderNum = r.riderOrderNum
+        WHERE o.merchantId = #{merchantId}
+          AND o.orderStatus = #{status}
+          AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
+    </select>
+    <update id="completeFoodPreparation">
+        UPDATE t_order
+        SET orderStatus = '6'  -- 状态流转为：出餐完成，等待骑手取货
+        WHERE orderId = #{orderId}
+          AND merchantId = #{merchantId}
+          AND orderStatus = '3' -- 只能操作“待出餐”状态的订单
+          AND delflag = '0'
+    </update>
+    <select id="selectMerchantTodayStatistics" resultType="com.shenkong.vo.MerchantTodayVO">
+        SELECT
+            -- 统计今日产生的有效外卖订单（不含逻辑删除）
+            COUNT(orderId) AS todayOrderCount,
+            -- 仅统计状态为已完成(4)的订单收益快照
+            IFNULL(SUM(CASE WHEN orderStatus = '4' THEN merchantProfit ELSE 0 END), 0) AS todayIncome
+        FROM t_order
+        WHERE merchantId = #{merchantId}
+          AND DATE(orderTime) = CURDATE() -- 过滤当天数据
+          AND delflag = '0'
+    </select>
+
 </mapper>

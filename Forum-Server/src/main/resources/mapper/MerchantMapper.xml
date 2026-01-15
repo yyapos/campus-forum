@@ -58,5 +58,12 @@
           AND delflag = '0'
           AND status = '0'
     </select>
+    <select id="getPersonal" resultType="com.shenkong.vo.MPVO">
+        select m.merchantId,m.manager,m.merchantName,m.tel,p.partnerName,m.email,m.logo from t_merchant m left join t_partner p on p.partnerId = m.partnerId
+        where m.merchantId = #{merchantId}
+    </select>
 
+    <select id="getAuditStatusByTel" resultType="string">
+        select status from t_merchant where tel = #{tel}
+    </select>
 </mapper>

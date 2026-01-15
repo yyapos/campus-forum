@@ -17,19 +17,12 @@ public class RiderRuleController {
     @Autowired
     private RiderRuleService riderRuleService;
     @RequestMapping("/getRule")
-    public Result<IPage<TRiderRule>> getRiderRuleByPage(@RequestBody Map<String, Object> paramMap) {
-        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
-        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
-        return riderRuleService.getRiderRuleByPage(pageNum, pageSize);
+    public Result<TRiderRule> getRiderRule() {
+        return riderRuleService.getOnlyRiderRule();
     }
     //新增配送费规则
-    @RequestMapping("/addRule")
-    public Result<?> addRiderRule(@RequestBody TRiderRule riderRule) {
-        return riderRuleService.addRiderRule(riderRule);
-    }
-    // 修改配送费规则
-    @RequestMapping(value = "/updateRule")
-    public Result<?> updateRiderRule(@RequestBody TRiderRule riderRule) {
-        return riderRuleService.updateRiderRule(riderRule);
+    @RequestMapping("/saveRule")
+    public Result<?> saveRiderRule(@RequestBody TRiderRule riderRule) {
+        return riderRuleService.saveRiderRule(riderRule);
     }
 }

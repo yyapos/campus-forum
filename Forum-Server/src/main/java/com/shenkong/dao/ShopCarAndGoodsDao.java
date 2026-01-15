@@ -2,6 +2,9 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.GoodsRealInfoDTO;
+import com.shenkong.dto.OrderItemDTO;
+import com.shenkong.entity.Order;
+import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
 import com.shenkong.vo.ShopCarItemVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -9,6 +12,7 @@ import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
@@ -34,4 +38,122 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
      * 查询子购物车下的商品详情 (关联商品表、型号表)
      */
     List<ShopCarItemVO> selectDetailedItemsByCartId(@Param("shopcarId") Long shopcarId);
+
+    /**
+     * 根据商家名称查询费率
+     */
+    BigDecimal selectMerchantRateByName(@Param("merchantName") String merchantName);
+
+    /**
+     * 查询合伙人全局费率
+     */
+    BigDecimal selectPartnerRate();
+
+    /**
+     * 插入商家订单 (包含支付批次号字段 payBatchNum)
+     */
+    int insertMerchantOrder(@Param("order") Order order);
+
+    /**
+     * 批量插入订单明细
+     */
+    int batchInsertOrderItems(@Param("list") List<OrderItemDTO> list);
+
+    /**
+     * 动态查询地址信息
+     * 用于 initOrder 时查默认地址，或 updateOrderInfo 时查用户选中的地址
+     * @param outUserId 用户ID
+     * @param addressId 地址表主键 (若为null，则匹配 defaultFlag='1' 的记录)
+     * @return 匹配的地址实体类
+     */
+    OrderUserAddress selectOrderAddress(@Param("outUserId") Integer outUserId, @Param("addressId") Integer addressId);
+
+    /**
+     * 支付确认后更新订单最终信息
+     * 将地址、买家姓名、备注固化到订单表，并更新订单状态
+     * @param orderId 订单ID (主键)
+     * @param address 拼接后的完整收货地址快照 (对应表 address 字段)
+     * @param outUserName 地址中的联系人姓名 (对应表 outUserName 字段)
+     * @param remark 用户填写的订单备注 (对应表 serviceName 字段)
+     * @param status 目标订单状态 (例如 "2" 代表待收货)
+     * @return 影响行数
+     */
+    int updateOrderFinalInfo(@Param("orderId") Integer orderId,
+                             @Param("address") String address,
+                             @Param("outUserName") String outUserName,
+                             @Param("contactTel") String contactTel,
+                             @Param("remark") String remark,
+                             @Param("status") String status,
+                             @Param("newAmount") BigDecimal newAmount);
+
+    /**
+     * 支付超时自动取消订单
+     * 只有当订单处于 '1'(待付款) 状态且未被删除时，才将其标记为逻辑删除 '1'
+     * @param orderId 订单ID
+     * @return 影响行数
+     */
+    int cancelOrderIfUnpaid(@Param("orderId") Integer orderId);
+
+    /**
+     * 根据主键 ID 查询订单详情
+     */
+    Order selectOrderById(@Param("orderId") Integer orderId);
+
+    /**
+     * 获取配送费设置规则
+     */
+    Map<String, Object> selectRiderRule();
+
+    /**
+     * 根据外部用户ID查询其对应的微信openid
+     * @param outUserId 外部用户ID
+     * @return 用户的openid
+     */
+    String selectOpenidByOutUserId(@Param("outUserId") Integer outUserId);
+
+    /**
+     * 微信支付成功后的订单状态更新
+     * 采用幂等设计：必须匹配订单号、金额且原状态为待支付，才允许更新
+     * @param orderNum 订单编号 (对应微信的 out_trade_no)
+     * @param payAmount 微信实付金额 (校验用)
+     * @param targetStatus 目标状态 (如 "3" 代表待配送)
+     * @return 影响行数
+     */
+    int updateOrderStatusAfterPay(@Param("orderNum") String orderNum,
+                                  @Param("payAmount") BigDecimal payAmount,
+                                  @Param("targetStatus") String targetStatus);
+
+    /**
+     * 查询商家地址
+     * @param merchantId 商家ID
+     * @return 商家地址
+     */
+    String selectMerchantAddressById(@Param("merchantId") Integer merchantId);
+
+    /**
+     * 根据订单号查询订单（修复回调中查询订单的问题）
+     * @param orderNum 订单号
+     * @return 订单实体
+     */
+    Order selectOrderByOrderNum(@Param("orderNum") String orderNum);
+
+    /**
+     * 根据支付批次号查询该批次下的所有订单记录
+     * 用于合并支付时计算总金额及校验状态
+     * @param payBatchNum 支付批次号 (对应微信支付的 out_trade_no)
+     * @return 订单列表
+     */
+    List<Order> selectOrdersByBatchNum(@Param("payBatchNum") String payBatchNum);
+
+    /**
+     * 根据支付批次号批量更新订单状态 (用于合并支付回调)
+     * 匹配批次号且处于待支付状态的订单，统一更新为目标状态
+     * @param payBatchNum 支付批次号
+     * @param payAmount 微信支付通知的总金额（用于金额校验逻辑）
+     * @param targetStatus 目标状态 (如 "3")
+     * @return 影响行数
+     */
+    int updateStatusByBatchNum(@Param("payBatchNum") String payBatchNum,
+                               @Param("payAmount") BigDecimal payAmount,
+                               @Param("targetStatus") String targetStatus);
 }

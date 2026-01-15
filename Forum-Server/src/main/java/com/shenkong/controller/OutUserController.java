@@ -1,5 +1,6 @@
 package com.shenkong.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.shenkong.vo.PageResult;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.OutUserDTO;
@@ -31,6 +32,7 @@ public class OutUserController{
     public Result queryOutuser(@RequestBody OutUserDTO outuser){
         return outUserService.queryOutUser(outuser);
     }
+
     @PutMapping("/update")
     public Result updateOutuser(@RequestBody Outuser outuser){
         return outUserService.updateOutuser(outuser);

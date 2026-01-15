@@ -6,6 +6,7 @@ import com.shenkong.service.RiderApplyService;
 import com.shenkong.service.RiderService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.RiderApplyVO;
+import com.shenkong.vo.RiderListVO;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,14 +25,14 @@ public class RiderController {
     private RiderApplyService riderApplyService;
     //查询骑手列表
     @RequestMapping("/getAllRider")
-    public Result<IPage<Rider>> getRiderWithBalancePage(@RequestBody Map<String, Object> paramMap) {
+    public Result<IPage<RiderListVO>> getRiderWithBalancePage(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         return riderService.getRiderWithBalancePage(pageNum, pageSize);
     }
     //根据姓名/手机号查询骑手列表
     @RequestMapping("/getRiderByCondition")
-    public Result<IPage<Rider>> getRiderWithBalanceByCondition(@RequestBody Map<String, Object> paramMap) {
+    public Result<IPage<RiderListVO>> getRiderWithBalanceByCondition(@RequestBody Map<String, Object> paramMap) {
         Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
         Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
         String riderName = (String) paramMap.get("riderName");
@@ -62,9 +63,17 @@ public class RiderController {
     //修改骑手审核状态
     @RequestMapping("/updateRiderStatus")
     public Result<?> updateRiderStatus(@RequestBody Map<String, Object> paramMap) {
-        Integer riderId = paramMap.containsKey("riderId") ? Integer.parseInt(paramMap.get("riderId").toString()) : null;
-        String status = paramMap.getOrDefault("status", "").toString().trim();
-        return riderService.updateRiderStatus(riderId, status);
+        Integer riderId = null;
+        String status = "";
+        String remark = "";
+        try {
+            riderId = paramMap.containsKey("riderId") ? Integer.parseInt(paramMap.get("riderId").toString()) : null;
+            status = paramMap.getOrDefault("status", "").toString().trim();
+            remark = paramMap.getOrDefault("remark", "").toString().trim();
+        } catch (Exception e) {
+            return Result.error("参数格式错误：riderId必须为整数，status/remark为字符串");
+        }
+        return riderService.updateRiderStatus(riderId, status, remark); // 传递remark参数
     }
 
     //查询骑手提现记录
@@ -91,5 +100,30 @@ public class RiderController {
             return Result.error("骑手ID格式错误，必须为整数");
         }
         return riderService.deleteRider(riderId);
+    }
+    //修改骑手信息
+    @RequestMapping("/updateRiderInfo")
+    public Result<?> updateRiderInfo(@RequestBody Rider rider) {
+        return riderService.updateRiderInfo(rider);
+    }
+    //根据骑手姓名/手机号查询提现申请列表
+    @RequestMapping("/getRiderApplyListByCondition")
+    public Result<IPage<RiderApplyVO>> getRiderApplyListByCondition(@RequestBody Map<String, Object> paramMap) {
+        Integer pageNum = paramMap.get("pageNum") != null ? (Integer) paramMap.get("pageNum") : 1;
+        Integer pageSize = paramMap.get("pageSize") != null ? (Integer) paramMap.get("pageSize") : 10;
+        String riderName = (String) paramMap.get("riderName");
+        String tel = (String) paramMap.get("tel");
+        return riderApplyService.getRiderApplyListByCondition(riderName, tel, pageNum, pageSize);
+    }
+    //根据骑手ID查询骑手详细信息
+    @RequestMapping("/getRiderById")
+    public Result<Rider> getRiderById(@RequestBody Map<String, Object> paramMap) {
+        Integer riderId = null;
+        try {
+            riderId = Integer.parseInt(paramMap.get("riderId").toString());
+        } catch (Exception e) {
+            return Result.error("骑手ID格式错误，必须为整数");
+        }
+        return riderService.getRiderById(riderId);
     }
 }

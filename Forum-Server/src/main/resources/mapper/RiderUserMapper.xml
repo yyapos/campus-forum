@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.RiderUserDao">
+
+    <!-- 通用返回字段 -->
+    <sql id="riderUserColumns">
+        r.riderId, r.riderName, r.tel, r.pwd, r.sex, r.address,
+        r.emergencyContact, r.idCard, r.riderAvatar, r.nickName,
+        r.status, r.delflag, r.withdrawal,
+        -- 子查询：从t_rider_apply获取该骑手最新的提现申请金额（无则返回0.00）
+        IFNULL((SELECT ra.applyMoney
+                FROM t_rider_apply ra
+                WHERE ra.riderId = r.riderId
+                ORDER BY ra.riderApplyId DESC
+                LIMIT 1), 0.00) AS applyMoney,
+        IFNULL(d.dictionaryName, '未知状态') AS statusName
+    </sql>
+
+    <!-- 根据手机号查询骑手-->
+    <select id="selectRiderByTel" parameterType="java.lang.String" resultType="com.shenkong.entity.Rider">
+        SELECT <include refid="riderUserColumns"/>
+        FROM t_rider r
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId FROM t_dictionary
+        WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+        )
+        AND d.delflag = '0'
+        WHERE r.tel = #{tel} AND r.delflag = '0'
+    </select>
+    <!--骑手注册 -->
+    <insert id="insertRider" parameterType="com.shenkong.entity.Rider">
+        INSERT INTO t_rider (
+            tel, pwd, nickName, withdrawal, riderAvatar, status,delflag
+        ) VALUES (
+                     #{tel}, #{pwd}, #{nickName}, #{withdrawal}, #{riderAvatar}, #{status},0
+                 )
+    </insert>
+    <!--根据riderId查询骑手信息-->
+    <select id="selectRiderInfoById" parameterType="java.lang.Integer" resultType="com.shenkong.vo.RiderInfoVO">
+        SELECT
+            r.nickName, r.tel, r.sex, r.address,
+            r.emergencyContact, r.riderAvatar
+        FROM t_rider r
+        WHERE r.riderId = #{riderId} AND r.delflag = '0'
+    </select>
+    <!--根据riderId查询骑手完整信息（用于校验存在性）-->
+    <select id="selectRiderById" parameterType="java.lang.Integer" resultType="com.shenkong.entity.Rider">
+        SELECT
+            riderId,
+            riderName,
+            tel,
+            status,
+            delflag,
+            withdrawal
+        FROM t_rider
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </select>
+    <!--动态修改骑手信息-->
+    <update id="updateRiderInfo" parameterType="com.shenkong.dto.RiderUpdateDTO">
+        UPDATE t_rider
+        <set>
+            <if test="nickName != null and nickName != ''">nickName = #{nickName},</if>
+            <if test="tel != null and tel != ''">tel = #{tel},</if>
+            <if test="sex != null and sex != ''">sex = #{sex},</if>
+            <if test="address != null and address != ''">address = #{address},</if>
+            <if test="emergencyContact != null and emergencyContact != ''">emergencyContact = #{emergencyContact},</if>
+            <if test="riderAvatar != null and riderAvatar != ''">riderAvatar = #{riderAvatar}</if>
+        </set>
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <!--根据riderId查询骑手余额-->
+    <select id="selectRiderWithdrawalById" parameterType="java.lang.Integer" resultType="java.math.BigDecimal">
+        SELECT r.withdrawal
+        FROM t_rider r
+        WHERE r.riderId = #{riderId} AND r.delflag = '0'
+    </select>
+    <!-- 校验提现平台是否存在-->
+    <select id="countPlatformById" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM t_platform WHERE platformId = #{platformId}
+    </select>
+    <!-- 插入提现申请记录-->
+    <insert id="insertRiderApply" parameterType="com.shenkong.dto.RiderApplyDTO">
+        INSERT INTO t_rider_apply (
+            riderId, withdrawal, applyMoney, applyStatus, platformId
+        ) VALUES (
+                     #{riderId}, #{withdrawal}, #{applyMoney}, #{applyStatus}, #{platformId}
+                 )
+    </insert>
+    <!--查询所有提现平台-->
+    <select id="selectAllWithdrawalPlatforms" resultType="com.shenkong.vo.PlatformVO">
+        SELECT platformId, platformName FROM t_platform ORDER BY platformId ASC
+    </select>
+    <!--根据riderId查询订单数量-->
+    <select id="selectRiderOrderCount" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT COUNT(riderOrderId) FROM t_rider_order WHERE riderId = #{riderId}
+    </select>
+    <!--申请成为骑手-->
+    <insert id="insertRiderImage">
+        INSERT INTO t_rider_image (
+            riderId, imageType, imageUrl, delflag
+        ) VALUES (
+                     #{riderId}, #{imageType}, #{imageUrl}, '0'
+                 )
+    </insert>
+    <update id="updateRiderNameAndIdCard">
+        UPDATE t_rider
+        SET riderName = #{riderName}, idCard = #{idCard}
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <!--更新骑手status为1 -->
+    <update id="updateRiderStatus">
+        UPDATE t_rider
+        SET status = #{status}
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <!--校验身份证号是否重复-->
+    <select id="countRiderByCardId" parameterType="map" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_rider
+        WHERE idCard = #{idCard}
+          AND riderId != #{excludeRiderId}
+          AND delflag = '0'
+    </select>
+    <!-- 分页查询骑手通知列表 -->
+    <select id="selectNoticeListByRiderId" parameterType="map" resultType="com.shenkong.entity.RiderNotice">
+        SELECT noticeId, riderId, noticeType, title, content, createTime, delflag
+        FROM t_rider_notice
+        WHERE riderId = #{riderId} AND delflag = '0'
+        ORDER BY createTime DESC
+    </select>
+    <!-- 查询单条通知详情 -->
+    <select id="selectNoticeById" parameterType="java.lang.Integer" resultType="com.shenkong.entity.RiderNotice">
+        SELECT noticeId, riderId, noticeType, title, content, createTime, delflag
+        FROM t_rider_notice
+        WHERE noticeId = #{noticeId} AND delflag = '0'
+    </select>
+    <!--更新骑手remark字段 -->
+    <update id="updateRiderRemark">
+        UPDATE t_rider
+        SET remark = #{remark}
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <!-- 查询所有有效商家（未删除、审核通过） -->
+    <select id="selectAllValidMerchant" resultType="com.shenkong.entity.Merchant">
+        SELECT * FROM t_merchant
+        WHERE delflag = '0' AND status = '2'
+    </select>
+    <!-- 分页查询商家待接单订单 -->
+    <select id="selectMerchantWaitOrder" resultType="com.shenkong.vo.RiderNearbyOrderVO">
+        SELECT
+        o.orderId,
+        o.orderNum,
+        o.address as orderAddress,
+        o.outUserName,
+        o.contactTel,
+        o.merchantId,
+        m.merchantName,
+        m.address as merchantAddress,
+        m.manager,
+        m.tel
+        FROM t_order o
+        LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
+        WHERE o.serviceStaffId IS NULL
+        AND o.orderStatus = '3'
+        AND o.delflag = '0'
+        AND o.merchantId IN
+        <foreach collection="merchantIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <!-- 查询最新配送规则 -->
+    <select id="selectLatestRiderRule" resultType="com.shenkong.entity.TRiderRule">
+        SELECT * FROM t_rider_rule ORDER BY ruleId DESC LIMIT 1
+    </select>
+    <!-- 查询商家地址 -->
+    <select id="selectMerchantAddressById" resultType="java.lang.String">
+        SELECT address FROM t_merchant WHERE merchantId = #{merchantId} AND delflag = '0'
+    </select>
+    <!-- 插入骑手接单记录 -->
+    <insert id="insertRiderOrder">
+        INSERT INTO t_rider_order (
+            riderName, serviceName, riderOrderNum, address,
+            orderTime, outUserTel, riderTel, riderProfit,
+            status, riderId, riderOrderMileage
+        ) VALUES (
+                     #{riderName}, #{serviceName}, #{riderOrderNum}, #{address},
+                     #{orderTime}, #{outUserTel}, #{riderTel}, #{riderProfit},
+                     #{status}, #{riderId}, #{riderOrderMileage}
+                 )
+    </insert>
+    <!-- 分页查询骑手status=6的订单-->
+    <select id="selectRiderOrderByStatus6" resultType="com.shenkong.vo.RiderOrderDetailVO">
+        SELECT
+            o.orderId,
+            ro.riderOrderNum,
+            ro.riderProfit,
+            o.merchantName,
+            m.address AS merchantAddress,
+            m.manager AS merchantManager,
+            m.tel AS merchantTel
+        FROM t_rider_order ro
+                 LEFT JOIN t_order o ON ro.riderOrderNum = o.orderNum
+                 LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
+        WHERE ro.riderId = #{riderId}
+          AND ro.status = '6'
+          AND o.delflag = '0'
+          AND m.delflag = '0'
+        ORDER BY o.orderTime DESC
+    </select>
+
+    <!-- 根据订单编号查询下单时间 -->
+    <select id="selectOrderTimeByNum" resultType="java.time.LocalDateTime">
+        SELECT orderTime FROM t_order WHERE orderNum = #{orderNum} AND delflag = '0'
+    </select>
+    <!-- 分页查询骑手配送中的订单 -->
+    <select id="selectRiderSend" resultType="com.shenkong.vo.RiderSendVO">
+        SELECT
+            o.orderId,
+            ro.riderOrderNum,
+            o.outUserName,
+            o.address,
+            o.contactTel,
+            ro.riderProfit,
+            DATE_FORMAT(o.orderTime, '%Y/%m/%d %H:%i:%s') as orderTime
+        FROM t_rider_order ro
+                 LEFT JOIN t_order o ON ro.riderOrderNum = o.orderNum
+        WHERE ro.riderId = #{riderId}
+          AND ro.status = '7'
+    </select>
+
+    <!-- 累加商家总收益-->
+    <update id="addMerchantTotalIncome" parameterType="map">
+        UPDATE t_merchant
+        SET totalincome = IFNULL(totalincome, 0) + #{merchantProfit}
+        WHERE merchantId = #{merchantId} AND delflag = '0'
+    </update>
+
+    <!-- 累加骑手余额-->
+    <update id="addRiderWithdrawal" parameterType="map">
+        UPDATE t_rider
+        SET withdrawal = IFNULL(withdrawal, 0) + #{riderProfit}
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <!-- 根据订单ID查询订单 -->
+    <select id="selectOrderByOrderId" resultType="com.shenkong.entity.Order">
+        SELECT
+            orderId, orderNum, orderTime, paymentAmount, address,
+            orderStatus, delflag, serviceProfit, partnerProfit,
+            platformProfit, merchantProfit, outUserName, serviceStaffName,
+            serviceName, merchantName, merchantId, serviceStaffId,
+            outUserId, contactTel
+        FROM t_order
+        WHERE orderId = #{orderId} AND delflag = #{delflag}
+    </select>
+
+    <!-- 更新订单状态（按订单ID） -->
+    <update id="updateOrderStatusByOrderId">
+        UPDATE t_order
+        SET orderStatus = #{newStatus}
+        WHERE orderId = #{orderId}
+    </update>
+
+    <!-- 查询t_rider_order表中该orderId的记录数 -->
+    <select id="countRiderOrderByOrderId" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_rider_order ro
+                 INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
+        WHERE o.orderId = #{orderId}
+    </select>
+
+    <!-- 根据订单ID查询t_order表的订单状态 -->
+    <select id="selectOrderStatusByOrderId" resultType="java.lang.String">
+        SELECT orderStatus FROM t_order
+        WHERE orderId = #{orderId}
+          AND delflag = '0'
+    </select>
+
+    <!-- 更新t_rider_order表的status字段（按订单ID） -->
+    <update id="updateRiderOrderStatusByOrderId">
+        UPDATE t_rider_order ro
+            INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
+            SET ro.status = #{status}
+        WHERE o.orderId = #{orderId}
+    </update>
+
+    <!-- 根据订单ID查询骑手收益 -->
+    <select id="selectRiderProfitByOrderId" resultType="java.math.BigDecimal">
+        SELECT ro.riderProfit
+        FROM t_rider_order ro
+                 INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
+        WHERE o.orderId = #{orderId}
+    </select>
+    <!-- 更新骑手订单为完成状态，设置完成时间（按订单ID） -->
+    <update id="updateRiderOrderCompleteStatusByOrderId">
+        UPDATE t_rider_order ro
+            INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
+            SET ro.status = #{status}, ro.completeTime = #{completeTime}
+        WHERE o.orderId = #{orderId}
+    </update>
+</mapper>
