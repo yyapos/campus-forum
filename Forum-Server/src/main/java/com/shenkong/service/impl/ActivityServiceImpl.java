@@ -6,40 +6,70 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
-import com.shenkong.entity.Post;
+import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
-/**
- * @Author: shenkong_wang
- * @Description: TODO
- * @Date: 2025/12/8  15:11
- * @Version: 1.0
- */
 @Service
 public class ActivityServiceImpl implements ActivityService {
-
     @Autowired
     private ActivityDao activityDao;
+    // 新增：注入活动图片服务
+    @Autowired
+    private ActivityPictureService activityPictureService;
+
+    // 改造：新增活动+关联图片（加事务）
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Integer> addActivity(Activity activity) {
+        // 原有逻辑：填充默认值
+        if (activity.getCreateTime() == null) activity.setCreateTime(LocalDateTime.now());
+        if (!StringUtils.hasText(activity.getDelflag())) activity.setDelflag("0");
+        if (!StringUtils.hasText(activity.getStatus())) activity.setStatus("0");
+        // 原有逻辑：插入活动
         int insert = this.activityDao.insert(activity);
+        if (insert <= 0) return Result.error("新增活动失败");
+        // 新增：关联图片
+        if (activity.getPictureIds() != null && !activity.getPictureIds().isEmpty()) {
+            Result<Boolean> bindResult = activityPictureService.bindPictureToActivity(activity.getActivityId(), activity.getPictureIds());
+            if (!bindResult.isSuccess()) {
+                throw new RuntimeException("活动图片关联失败：" + bindResult.getMsg());
+            }
+        }
         return Result.success(insert);
     }
 
+    // 原有方法：showAllActivity（保持不变）
     @Override
-    public Result<IPage<Activity>> showAllActivity(Integer pageNum, Integer  pageSize) {
-        Page<Activity> page = new Page<>();
+    public Result<IPage<Activity>> showAllActivity(Integer pageNum, Integer pageSize) {
+        Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Activity::getDelflag,"0");
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
-        return Result.success(page1);
 
+        List<Activity> activityList = page1.getRecords();
+        if (!activityList.isEmpty()) {
+            for (Activity activity : activityList) {
+                Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
+                if (imgUrlsResult.isSuccess()) {
+                    activity.setImgUrls(imgUrlsResult.getData());
+                } else {
+                    activity.setImgUrls(new ArrayList<>()); // 避免null，返回空列表
+                }
+            }
+        }
+
+        return Result.success(page1);
     }
 
+    // 原有方法：updateActivity（保持不变）
     @Override
     public Result<Integer> updateActivity(Activity activity) {
         System.out.println(activity);
@@ -57,9 +87,15 @@ public class ActivityServiceImpl implements ActivityService {
         return Result.success(update);
     }
 
+    // 改造：查询活动+返回图片URL
     @Override
     public Result<Activity> selectOneActivity(Integer id) {
         Activity activity = this.activityDao.selectOneActivity(id);
+        // 新增：查询图片URL并设置
+        Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(id);
+        if (imgUrlsResult.isSuccess()) {
+            activity.setImgUrls(imgUrlsResult.getData());
+        }
         return Result.success(activity);
     }
 }

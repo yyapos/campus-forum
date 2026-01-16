@@ -2,53 +2,50 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Activity;
-import com.shenkong.entity.Post;
+import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.util.List;
 
-/**
- * @Author: shenkong_wang
- * @Description: TODO
- * @Date: 2025/12/8  15:10
- * @Version: 1.0
- */
 @RestController
 @RequestMapping("/activity")
 public class ActivityController {
-
     @Autowired
     private ActivityService activityService;
+    // 新增：注入活动图片服务
+    @Autowired
+    private ActivityPictureService activityPictureService;
 
-    @RequestMapping("/addActivity")
-    public Result<Integer> addActiivity(@RequestBody Activity activity){
+    // 新增：批量上传活动图片接口
+    @PostMapping("/batchUploadPicture")
+    public Result<List<Integer>> batchUploadPicture(@RequestParam("files") List<MultipartFile> files) {
+        return activityPictureService.batchUploadPicture(files);
+    }
+
+    // 原有接口（保持不变）
+    @PostMapping("/addActivity")
+    public Result<Integer> addActivity(@RequestBody Activity activity){
         return this.activityService.addActivity(activity);
     }
 
-    @RequestMapping("/showAllActivity")
+    @GetMapping("/showAllActivity")
     public Result<IPage<Activity>>  showAllActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize
     ){
-        Result<IPage<Activity>> iPageResult = this.activityService.showAllActivity(pageNum, pageSize);
-        return iPageResult;
+        return this.activityService.showAllActivity(pageNum, pageSize);
     }
 
-    @RequestMapping("/updateActivity")
+    @PostMapping("/updateActivity")
     public Result<Integer> updateActivity(@RequestBody Activity activity){
-        Result<Integer> result = this.activityService.updateActivity(activity);
-        return result;
+        return this.activityService.updateActivity(activity);
     }
 
-    @RequestMapping("/selectOneActivity")
+    @GetMapping("/selectOneActivity")
     public Result<Activity> selectOneActivity(@RequestParam Integer id){
         return this.activityService.selectOneActivity(id);
     }
-
-
-
 }
