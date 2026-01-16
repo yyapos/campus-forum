@@ -17,8 +17,6 @@ public class RiderOrderDetailVO {
     private String merchantName;
     //商家地址
     private String merchantAddress;
-    //商家负责人
-    private String merchantManager;
     //商家电话
     private String merchantTel;
     //时段配送费
