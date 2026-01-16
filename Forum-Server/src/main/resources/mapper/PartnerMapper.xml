@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.PartnerDao">
+    <!-- 分页查询合伙人列表 -->
+    <select id="selectAllPartners" resultType="com.shenkong.vo.PartnerListVO">
+        SELECT
+            p.partnerId,                -- 合伙人ID
+            p.partnerName,              -- 合伙人姓名
+            p.tel,                      -- 联系方式
+            -- 校区名称（多个用逗号分隔，无则为空）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolName,
+            p.applyTime,                -- 申请时间
+            p.paymentAccount,           -- 打款账户
+            -- 审核状态名称（从字典表关联）
+            MAX(d.dictionaryName) AS auditStatus,
+            p.partnerAvatar,            -- 合伙人头像
+            IFNULL(p.remark, '') AS remark,
+            p.isDelete
+        FROM t_partner p
+                 LEFT JOIN t_dictionary d
+                           ON p.status = d.dkey
+                               AND d.preId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
+                               )
+                               AND d.delflag = '0'
+                 LEFT JOIN t_partner_school ps ON p.partnerId = ps.partnerId
+                 LEFT JOIN t_school s ON ps.schoolId = s.schoolId AND s.delflag = '0'
+        WHERE p.isDelete = '0'
+        GROUP BY p.partnerId
+        ORDER BY p.partnerId DESC
+    </select>
+    <!-- 按条件查询合伙人 -->
+    <select id="selectPartnerByCondition" resultType="com.shenkong.dto.PartnerDTO">
+        SELECT
+        p.partnerId,
+        p.partnerName,
+        p.preId,
+        p.tel,
+        p.email,
+        p.isPre,
+        p.referralCode,
+        p.paymentAccount,
+        MAX(d.dictionaryName) AS auditStatus,
+        MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
+        IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
+        IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
+        FROM t_partner p
+        LEFT JOIN t_dictionary d
+        ON p.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '审核组'
+        AND delflag = '0'
+        )
+        AND d.delflag = '0'
+        LEFT JOIN t_partner p2
+        ON p.preId = p2.partnerId
+        AND p2.delflag = '0'
+        INNER JOIN t_partner_school ps
+        ON p.partnerId = ps.partnerId
+        INNER JOIN t_school s
+        ON ps.schoolId = s.schoolId
+        AND s.delflag = '0'
+        WHERE p.delflag = '0'
+        AND p.status = '2'
+        <if test="schoolName != null and schoolName.trim() != ''">
+            AND s.schoolName LIKE CONCAT('%', #{schoolName}, '%')
+        </if>
+        <if test="partnerName != null and partnerName.trim() != ''">
+            AND p.partnerName LIKE CONCAT('%', #{partnerName}, '%')
+        </if>
+        GROUP BY p.partnerId
+        ORDER BY p.partnerId DESC
+    </select>
+
+    <!-- 查询审核通过的合伙人 -->
+    <select id="selectPassedPartners" resultType="com.shenkong.dto.PartnerDTO">
+        SELECT
+            p.partnerId,
+            p.partnerName,
+            p.preId,
+            p.tel,
+            p.email,
+            p.isPre,
+            p.referralCode,
+            p.paymentAccount,
+            MAX(d.dictionaryName) AS auditStatus,
+            MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
+        FROM t_partner p
+                 LEFT JOIN t_dictionary d
+                           ON p.status = d.dkey
+                               AND d.preId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
+                               )
+                               AND d.delflag = '0'
+                 LEFT JOIN t_partner p2
+                           ON p.preId = p2.partnerId
+                               AND p2.delflag = '0'
+                 LEFT JOIN t_partner_school ps ON p.partnerId = ps.partnerId
+                 LEFT JOIN t_school s ON ps.schoolId = s.schoolId AND s.delflag = '0'
+        WHERE p.delflag = '0'
+          AND p.status = '2'
+        GROUP BY p.partnerId
+        ORDER BY p.partnerId DESC
+    </select>
+    <!-- 查询所有未删除的校区（供前端选择） -->
+    <select id="selectAllSchools" resultType="com.shenkong.dto.SchoolSimpleDTO">
+        SELECT
+            schoolId,
+            schoolName
+        FROM t_school
+        WHERE delflag = '0'
+        ORDER BY schoolId DESC
+    </select>
+
+    <!-- 批量插入合伙人-校区关联（Map列表，无中间表实体） -->
+    <insert id="insertPartnerSchoolBatch">
+        INSERT INTO t_partner_school (partnerId, schoolId)
+        VALUES
+        <foreach collection="list" item="map" separator=",">
+            (#{map.partnerId}, #{map.schoolId})
+        </foreach>
+    </insert>
+
+    <!--根据合伙人ID删除所有关联校区 -->
+    <delete id="deletePartnerSchoolByPartnerId">
+        DELETE FROM t_partner_school
+        WHERE partnerId = #{partnerId}
+    </delete>
+
+    <!--校验校区ID是否存在（未删除） -->
+    <select id="checkSchoolIdExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_school
+        WHERE schoolId = #{schoolId}
+          AND delflag = '0'
+    </select>
+
+    <!--判断合伙人是否存在-->
+    <select id="checkPartnerIdExists" resultType="java.lang.Integer">
+        select count(1) from t_partner where partnerId = #{partnerId} and delflag = '0'
+    </select>
+    <!--更新二维码路径 -->
+    <update id="updateReferralCode">
+        UPDATE t_partner
+        SET referralCode = #{referralCode}
+        WHERE partnerId = #{partnerId} AND delflag = '0'
+    </update>
+    <!--查询「审核组」字典表的有效key（仅返回存在的status值） -->
+    <select id="selectValidAuditStatusKeys" resultType="java.lang.String">
+        SELECT d.dkey
+        FROM t_dictionary d
+        WHERE d.preId = (
+            SELECT dictionaryId
+            FROM t_dictionary
+            WHERE dictionaryName = '审核组'
+              AND delflag = '0'
+        )
+          AND d.delflag = '0'
+    </select>
+    <!-- 根据ID查询合伙人详情 -->
+    <select id="selectPartnerDetailById" resultType="com.shenkong.dto.PartnerDTO">
+        SELECT
+            p.partnerId,
+            p.partnerName,
+            p.preId,
+            p.tel,
+            p.email,
+            p.isPre,
+            p.referralCode,
+            p.paymentAccount,
+            p.status,
+            -- 审核状态名称
+            MAX(d.dictionaryName) AS auditStatus,
+            -- 上级合伙人姓名
+            MAX(IFNULL(p2.partnerName, '无')) AS parentPartnerName,
+            -- 校区名称（多个用逗号分隔）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolName SEPARATOR ','), '') AS schoolNames,
+            -- 校区ID（多个用逗号分隔）
+            IFNULL(GROUP_CONCAT(DISTINCT s.schoolId SEPARATOR ','), '') AS schoolIdsStr
+        FROM t_partner p
+                 LEFT JOIN t_dictionary d
+                           ON p.status = d.dkey
+                               AND d.preId = (
+                                   SELECT dictionaryId
+                                   FROM t_dictionary
+                                   WHERE dictionaryName = '审核组'
+                                     AND delflag = '0'
+                               )
+                               AND d.delflag = '0'
+                 LEFT JOIN t_partner p2
+                           ON p.preId = p2.partnerId
+                               AND p2.delflag = '0'
+                 LEFT JOIN t_partner_school ps
+                           ON p.partnerId = ps.partnerId
+                 LEFT JOIN t_school s
+                           ON ps.schoolId = s.schoolId
+                               AND s.delflag = '0'
+        WHERE p.partnerId = #{partnerId}
+          AND p.delflag = '0'
+        GROUP BY p.partnerId
+    </select>
+</mapper>

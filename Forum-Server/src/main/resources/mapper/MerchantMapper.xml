@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.MerchantDao">
+    
+    <insert id="addMerchantRate" parameterType="com.shenkong.entity.MerchantRate">
+        insert into t_merchantrate(merchantName,commissionRate) values(#{merchantName},#{commissionRate})
+    </insert>
+
+    <update id="delMerchantRate" parameterType="string">
+        update t_merchantrate set delflag = 1 where merchantName = #{merchantName}
+    </update>
+
+    <select id="getRateValue" parameterType="string" resultType="decimal">
+        select rateValue from t_commissionrate where rateName = #{rateName}
+    </select>
+
+    <select id="getPartnerName" parameterType="int" resultType="string">
+        select partnerName from t_partner where partnerId = #{partnerId}
+    </select>
+
+    <select id="getPartnerIdAndName" resultType="com.shenkong.dto.PartnerIdNameDTO">
+        select partnerId,partnerName from t_partner where delflag = 0
+    </select>
+
+
+    <select id="getDictionaryIdByName" resultType="int">
+        SELECT
+            dictionaryId
+        FROM t_dictionary
+        WHERE
+            dictionaryName = #{dictName}
+          AND delflag = '0'
+          AND status = '0'
+            LIMIT 1
+    </select>
+
+    <select id="getDictionaryName" resultType="string">
+        SELECT
+            dictionaryName
+        FROM t_dictionary
+        WHERE
+            preId = #{preId}
+          AND dkey = #{dKey}
+          AND delflag = '0'
+          AND status = '0'
+            LIMIT 1
+    </select>
+
+    <select id="getAllStatusNamesByPreId" resultType="map">
+        SELECT
+            dkey,
+            dictionaryName
+        FROM t_dictionary
+        WHERE
+            preId = #{preId}
+          AND delflag = '0'
+          AND status = '0'
+    </select>
+    <select id="getPersonal" resultType="com.shenkong.vo.MPVO">
+        select m.merchantId,m.manager,m.merchantName,m.tel,p.partnerName,m.email,m.logo from t_merchant m left join t_partner p on p.partnerId = m.partnerId
+        where m.merchantId = #{merchantId}
+    </select>
+
+    <select id="getAuditStatusByTel" resultType="string">
+        select status from t_merchant where tel = #{tel}
+    </select>
+    <select id="getMerchantIdByGoodsName" resultType="com.shenkong.entity.Merchant">
+        select mg.merchantId from t_merchant_goods mg where merchantId in 
+                                                      <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
+                                                          #{goodId}
+                                                      </foreach>
+    </select>
+
+</mapper>

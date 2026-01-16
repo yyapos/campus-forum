@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.PostDao">
+    <insert id="addLikeMessage">
+        insert into t_outuser_post(outUserId, postId) VALUES (#{userId},#{id})
+    </insert>
+
+    <!-- 取消点赞：删除关联记录（注意方法名是 addunLikeMessage，建议改为 deleteLikeMessage 更语义化） -->
+    <delete id="addunLikeMessage">
+        delete from t_outuser_post where outUserId = #{userId} and postId = #{id}
+    </delete>
+
+    <!-- 修复：resultType 改为 java.lang.Integer（查询的是 postId 整数） -->
+    <select id="getIsLike" resultType="java.lang.Integer">
+        select postId from t_outuser_post where outUserId = #{userId}
+    </select>
+    <select id="getLike" resultType="java.lang.Integer">
+        select outUserId from t_outuser_post where postId = #{id}
+    </select>
+
+
+</mapper>

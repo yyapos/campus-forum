@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.CommentDao">
+    <insert id="addLikeComment">
+        insert into t_outuser_comment(outUserId, commentId) VALUES (#{userId},#{id})
+    </insert>
+    <delete id="deleteLikeComment">
+        delete from t_outuser_comment where commentId = #{id} and outUserId = #{userId}
+    </delete>
+
+    <select id="selectFirstLevelCommentsByPostId" resultType="com.shenkong.entity.Comment">
+        SELECT * FROM t_comment
+        WHERE postId = #{postId} AND parentId = 0
+        ORDER BY commentId DESC limit #{pageNum},#{pageSize}
+    </select>
+
+    <!-- 查询指定评论的回复 -->
+    <select id="selectRepliesByParentId" resultType="com.shenkong.entity.Comment">
+        SELECT * FROM t_comment
+        WHERE parentId = #{parentId}
+        ORDER BY commentId ASC
+    </select>
+    <select id="getLike" resultType="java.lang.Integer">
+        select commentId from t_outuser_comment where outUserId = #{userId}
+    </select>
+    <select id="getList" resultType="com.shenkong.entity.Comment">
+        select * from t_comment where userId = #{userId} and postId = #{id} limit #{pageNum},#{pageSize}
+    </select>
+
+
+</mapper>

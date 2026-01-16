@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shenkong.dao.NearByCommodityDao">
+    <!-- SQL 语句和映射配置 -->
+    <select id="getNearByCommodity" resultType="com.shenkong.vo.CommodityVO">
+        select mg.merchantId,m.minorderamount,g.goodsName as commodityName,g.price,g.goodsPicture,g.goodsId as commodityId from t_merchant m
+                                                                                           inner join t_merchant_goods mg on m.merchantId = mg.merchantId
+                                                                                           inner join t_goods g on g.goodsId = mg.goodsId
+        where substring_index(m.area,'|',-1) = #{area}
+        and g.delflag = '0'
+        and g.status = '2'
+        and g.shelfStatus = '0'
+    </select>
+</mapper>

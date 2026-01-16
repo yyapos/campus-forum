@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shenkong.dao.LogDao">
+    <!-- SQL 语句和映射配置 -->
+    <select id="getAllPostByLog" resultType="com.shenkong.vo.LogVO">
+        select l.logId,l.pageUrl,l.outUserId,p.postTitle,p.postContent,l.accessTime from t_log l
+        left join t_post p on l.contentId = p.postId
+        where l.outUserId = #{outUserId} and l.contentType = '论坛'
+        order by l.accessTime desc
+        limit #{pageIndex},#{pageSize}
+    </select>
+    <select id="getAllPostByLogCount" resultType="java.lang.Long">
+        select COUNT(distinct l.logId)
+        from t_log l
+        left join t_post p on l.contentId = p.postId
+        where l.outUserId = #{outUserId}
+          and l.contentType = '论坛'
+    </select>
+    <select id="getAllDDByLog" resultType="com.shenkong.vo.LogDDVO">
+        select l.logId,l.pageUrl,l.outUserId,m.merchantName,m.logo,l.accessTime from t_log l
+        left join t_merchant m  on l.contentId = m.merchantId
+        where l.outUserId = #{outUserId}
+        and l.contentType = '外卖'
+        order by l.accessTime desc
+        limit #{pageIndex},#{pageSize}
+    </select>
+    <select id="getAllDDByLogCount" resultType="java.lang.Long">
+        select count(distinct l.logId)
+        from t_log l
+        left join t_merchant m on l.contentId = m.merchantId
+        where l.outUserId = #{outUserId}
+        and l.contentType = '外卖'
+    </select>
+
+</mapper>

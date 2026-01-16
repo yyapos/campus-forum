@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.ServicesDao">
+
+    <insert id="addCommission" parameterType="com.shenkong.entity.Commission">
+        insert into t_commission (commissionName, preId)
+        values (#{commissionName}, #{preId})
+    </insert>
+    <update id="delCommission" parameterType="int">
+        update t_commission
+        set delFlag = 1
+        where commissionId = #{commissionId}
+    </update>
+
+    <update id="updateCommission">
+        update t_commission
+        <set>
+            <if test="commissionName != null">
+                commissionName = #{commissionName},
+            </if>
+            <if test="preId != null">
+                preId = #{preId},
+            </if>
+        </set>
+        where commissionId = #{serviceId}
+    </update>
+</mapper>

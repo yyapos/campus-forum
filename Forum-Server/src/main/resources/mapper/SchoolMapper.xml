@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.SchoolDao">
+    <!--查询校区列表-->
+    <select id="selectAllSchool" resultType="com.shenkong.dto.SchoolDTO">
+        SELECT
+            s.schoolId,
+            s.schoolName,
+            s.province,
+            s.city,
+            s.area,
+            s.address,
+            IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames,
+            IFNULL(GROUP_CONCAT(p.partnerId SEPARATOR ','), '') AS partnerIdsStr -- 别名改为partnerIdsStr
+        FROM t_school s
+                 LEFT JOIN t_partner_school ps ON s.schoolId = ps.schoolId
+                 LEFT JOIN t_partner p ON ps.partnerId = p.partnerId AND p.status = '2'
+        WHERE s.delflag = 0
+        GROUP BY s.schoolId
+        ORDER BY s.schoolId DESC
+    </select>
+    <!--根据合伙人姓名（校区名称）查询校区列表-->
+    <select id="selectAllSchoolByCondition" resultType="com.shenkong.dto.SchoolDTO">
+        SELECT
+        s.schoolId,
+        s.schoolName,
+        s.province,
+        s.city,
+        s.area,
+        s.address,
+        IFNULL(GROUP_CONCAT(p.partnerName SEPARATOR ','), '') AS partnerNames,
+        IFNULL(GROUP_CONCAT(p.partnerId SEPARATOR ','), '') AS partnerIdsStr -- 别名改为partnerIdsStr
+        FROM t_school s
+        LEFT JOIN t_partner_school ps ON s.schoolId = ps.schoolId
+        LEFT JOIN t_partner p ON ps.partnerId = p.partnerId AND p.status = '2'
+        WHERE s.delflag = 0
+        <if test="partnerName != null and partnerName != ''">
+            AND p.partnerName LIKE CONCAT('%', #{partnerName}, '%')
+        </if>
+        <if test="schoolName != null and schoolName != ''">
+            AND s.schoolName LIKE CONCAT('%', #{schoolName}, '%')
+        </if>
+        GROUP BY s.schoolId
+        ORDER BY s.schoolId DESC
+    </select>
+    <!--查询所有审核通过的合伙人（status=2+未删除） -->
+    <select id="selectAllPartners" resultType="com.shenkong.dto.PartnerSimpleDTO">
+        SELECT
+            partnerId,
+            partnerName
+        FROM t_partner
+        WHERE delflag = 0
+          AND status = '2' -- 仅返回审核通过的合伙人
+        ORDER BY partnerId DESC;
+    </select>
+    <!--校验 partnerId 是否存在于 t_partner（未删除） -->
+    <select id="checkPartnerIdExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_partner
+        WHERE partnerId = #{partnerId}
+          AND delflag = 0
+          AND status = '2'; -- 关键：仅允许审核通过的合伙人被关联
+    </select>
+    <!-- 校验 schoolId 是否存在（未删除） -->
+    <select id="checkSchoolIdExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_school
+        WHERE schoolId = #{schoolId}
+          AND delflag = 0;
+    </select>
+    <!--校验校区名称是否存在（未删除） -->
+    <select id="checkSchoolNameExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_school
+        WHERE schoolName = #{schoolName}
+        AND delflag = 0; <!-- 只校验未被逻辑删除的校区 -->
+    </select>
+    <!--批量插入校区-合伙人关联 -->
+    <insert id="insertPartnerSchoolBatch">
+        INSERT INTO t_partner_school (partnerId, schoolId)
+        VALUES
+        <foreach collection="list" item="map" separator=",">
+            (#{map.partnerId}, #{map.schoolId})
+        </foreach>
+    </insert>
+
+    <!--根据校区ID删除所有关联 -->
+    <delete id="deletePartnerSchoolBySchoolId">
+        DELETE FROM t_partner_school
+        WHERE schoolId = #{schoolId};
+    </delete>
+</mapper>

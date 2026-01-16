@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.PayHistoryDao">
+    <insert id="addPayHistory">
+        insert into t_payhistory( payId, toPayType, payMoney, payTime, receivingAccount,payName,tel) values
+            (#{payId},#{toPayType},#{payMoney},#{payTime},#{receivingAccount},#{payName},#{tel})
+    </insert>
+
+
+    <select id="payhistoryList" resultType="com.shenkong.entity.PayHistory">
+        select p.*,(select count(*)  from t_payhistory) as total from t_payhistory p  limit #{pageNum},#{pageSize};
+    </select>
+</mapper>

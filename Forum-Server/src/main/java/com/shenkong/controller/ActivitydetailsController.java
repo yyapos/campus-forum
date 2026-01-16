@@ -1,0 +1,35 @@
+package com.shenkong.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.entity.Activitydetails;
+import com.shenkong.service.ActivitydetailsService;
+import com.shenkong.util.Result;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * @Author: shenkong_wang
+ * @Description: TODO
+ * @Date: 2025/12/8  16:20
+ * @Version: 1.0
+ */
+@RestController
+@RequestMapping("/activitydetails")
+public class ActivitydetailsController {
+
+    @Autowired
+    private ActivitydetailsService activitydetailsService;
+
+    @RequestMapping("/showAll")
+    public Result<IPage<Activitydetails>> showAll(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false) String tel,
+            @RequestParam(required = false) String joinName,
+            @RequestParam Integer id
+    ){
+        return this.activitydetailsService.showActivitydetails(pageNum,pageSize,tel,joinName,id);
+    }
+}

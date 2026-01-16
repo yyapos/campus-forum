@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.RiderOrderDao">
+    <select id="selectRiderOrderPage" resultType="com.shenkong.entity.RiderOrder">
+        SELECT
+            ro.riderOrderId,          -- 数据库字段 = 实体属性名
+            ro.riderId,
+            ro.riderName,
+            ro.serviceName,
+            ro.riderOrderNum,
+            ro.address,
+            ro.orderTime,             -- datetime→LocalDateTime（自动映射）
+            ro.outUserTel,
+            ro.riderTel,
+            ro.riderProfit,
+            ro.status,
+            d.dictionaryName AS statusName -- statusName由字典表关联得到
+        FROM t_rider_order ro
+                 -- 关联字典表：翻译status为状态名称 - 修改为新的字典表结构
+                 LEFT JOIN t_dictionary d ON ro.status = d.dkey
+            AND d.preId = (
+                SELECT dictionaryId
+                FROM t_dictionary
+                WHERE dictionaryName = '订单组'
+                  AND delflag = '0'
+            )
+            AND d.delflag = '0'
+    </select>
+
+    <!-- 多条件分页查询 -->
+    <select id="selectRiderOrderByCondition" resultType="com.shenkong.entity.RiderOrder">
+        SELECT
+        ro.riderOrderId,
+        ro.riderId,
+        ro.riderName,
+        ro.serviceName,
+        ro.riderOrderNum,
+        ro.address,
+        ro.orderTime,
+        ro.outUserTel,
+        ro.riderTel,
+        ro.riderProfit,
+        ro.status,
+        d.dictionaryName AS statusName
+        FROM t_rider_order ro
+        LEFT JOIN t_dictionary d ON ro.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId
+        FROM t_dictionary
+        WHERE dictionaryName = '订单组'
+        AND delflag = '0'
+        )
+        AND d.delflag = '0'
+        <where>
+            1=1
+            <!-- 动态条件：订单信息（模糊查询） -->
+            <if test="serviceName != null and serviceName != ''">
+                AND ro.serviceName LIKE CONCAT('%', #{serviceName}, '%')
+            </if>
+            <!-- 动态条件：订单编号（精确查询） -->
+            <if test="riderOrderNum != null and riderOrderNum != ''">
+                AND ro.riderOrderNum = #{riderOrderNum}
+            </if>
+            <!-- 动态条件：骑手姓名（模糊查询） -->
+            <if test="riderName != null and riderName != ''">
+                AND ro.riderName LIKE CONCAT('%', #{riderName}, '%')
+            </if>
+            <!-- 动态条件：订单状态（精确查询） -->
+            <if test="status != null and status != ''">
+                AND ro.status = #{status}
+            </if>
+        </where>
+    </select>
+</mapper>

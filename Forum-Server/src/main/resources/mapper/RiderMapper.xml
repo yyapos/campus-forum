@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.RiderDao">
+    <!-- 通用返回字段映射 -->
+    <sql id="riderColumns">
+        r.riderId, r.riderName, r.pwd,r.tel, r.sex, r.address, r.emergencyContact,
+        ra.withdrawal, ra.applyMoney, r.status, d.dictionaryName AS statusName, r.delflag
+    </sql>
+    <sql id="riderListColumns">
+        r.riderId,
+        r.riderName,
+        r.tel,
+        r.idCard,
+        -- 身份证正面图片（子查询）
+        (SELECT imageUrl FROM t_rider_image ti WHERE ti.riderId = r.riderId AND ti.imageType = 1 AND ti.delflag = '0' LIMIT 1) AS idCardFrontUrl,
+        -- 身份证反面图片（子查询）
+        (SELECT imageUrl FROM t_rider_image ti WHERE ti.riderId = r.riderId AND ti.imageType = 2 AND ti.delflag = '0' LIMIT 1) AS idCardBackUrl,
+        d.dictionaryName AS statusName,
+        r.remark
+    </sql>
+
+    <!-- 分页联查：MyBatis-Plus会自动拼接LIMIT分页条件 -->
+    <select id="selectRiderWithBalance" resultType="com.shenkong.vo.RiderListVO">
+        SELECT <include refid="riderListColumns"/>
+        FROM t_rider r
+        -- 关联字典表：匹配审核状态名称
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+        )
+        AND d.delflag = '0'
+        WHERE r.delflag = '0'
+        AND r.status != 0
+    </select>
+    <!--根据姓名/手机号查询骑手列表 -->
+    <select id="selectRiderWithBalanceByCondition" resultType="com.shenkong.vo.RiderListVO">
+        SELECT <include refid="riderListColumns"/>
+        FROM t_rider r
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+        )
+        AND d.delflag = '0'
+        <where>
+            r.delflag = '0'
+            AND r.status != 0
+            <if test="riderName != null and riderName.trim() != ''">
+                AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
+            </if>
+            <if test="tel != null and tel.trim() != ''">
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
+            </if>
+        </where>
+    </select>
+
+    <!--新增骑手 -->
+    <insert id="insertRider" parameterType="com.shenkong.entity.Rider">
+        INSERT INTO t_rider (
+            riderName, tel, pwd, sex, address, emergencyContact, status, delflag, remark
+        ) VALUES (
+                     #{riderName}, #{tel}, #{pwd}, #{sex}, #{address}, #{emergencyContact}, #{status}, #{delflag}, #{remark}
+                 )
+    </insert>
+
+    <!--查询审核通过（status=2）的骑手 -->
+    <select id="selectAuditPassedRider" resultType="com.shenkong.entity.Rider">
+        SELECT
+            r.riderId,
+            r.riderName,
+            r.pwd,
+            r.tel,
+            r.sex,
+            r.address,
+            r.emergencyContact,
+            r.idCard,
+            r.status,
+            r.delflag,
+            r.withdrawal,
+            -- 子查询取最新提现申请金额
+            (SELECT IFNULL(ra.applyMoney, 0.00)
+             FROM t_rider_apply ra
+             WHERE ra.riderId = r.riderId
+             ORDER BY ra.riderApplyId DESC
+                LIMIT 1) AS applyMoney,
+        -- 用MAX聚合字典名称（兼容严格模式，结果不变）
+        MAX(d.dictionaryName) AS statusName
+        FROM t_rider r
+            LEFT JOIN t_dictionary d ON r.status = d.dkey
+            AND d.preId = (
+            SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+            )
+            AND d.delflag = '0'
+        WHERE r.delflag = '0' AND r.status = '2'
+        -- GROUP BY 包含所有非聚合的主表字段（riderId是主键，其他字段由主键唯一确定）
+        GROUP BY r.riderId, r.riderName, r.pwd, r.tel, r.sex, r.address,
+            r.emergencyContact, r.idCard, r.status, r.delflag, r.withdrawal
+    </select>
+
+
+    <!--根据姓名/手机号查询审核通过（status=2）的骑手 -->
+    <select id="selectAuditPassedRiderByCondition" resultType="com.shenkong.entity.Rider">
+        SELECT
+        r.riderId,
+        r.riderName,
+        r.pwd,
+        r.tel,
+        r.sex,
+        r.address,
+        r.emergencyContact,
+        r.idCard,
+        r.status,
+        r.delflag,
+        r.withdrawal,
+        (SELECT IFNULL(ra.applyMoney, 0.00)
+        FROM t_rider_apply ra
+        WHERE ra.riderId = r.riderId
+        ORDER BY ra.riderApplyId DESC
+        LIMIT 1) AS applyMoney,
+        MAX(d.dictionaryName) AS statusName
+        FROM t_rider r
+        LEFT JOIN t_dictionary d ON r.status = d.dkey
+        AND d.preId = (
+        SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+        )
+        AND d.delflag = '0'
+        <where>
+            r.delflag = '0' AND r.status = '2'
+            <if test="riderName != null and riderName.trim() != ''">
+                AND r.riderName LIKE CONCAT('%', #{riderName}, '%')
+            </if>
+            <if test="tel != null and tel.trim() != ''">
+                AND r.tel LIKE CONCAT('%', #{tel}, '%')
+            </if>
+        </where>
+        GROUP BY r.riderId, r.riderName, r.pwd, r.tel, r.sex, r.address,
+        r.emergencyContact, r.idCard, r.status, r.delflag, r.withdrawal
+    </select>
+    <!--修改骑手审核状态 -->
+    <update id="updateRiderStatus">
+        UPDATE t_rider
+        SET status = #{status}
+        <if test="status == '3' and remark != null and remark.trim() != ''">
+            , remark = #{remark}
+        </if>
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <!--动态更新骑手基础信息-->
+    <update id="updateRiderInfo" parameterType="com.shenkong.entity.Rider">
+        UPDATE t_rider
+        <set>
+            <if test="riderName != null and riderName.trim() != ''">
+                riderName = #{riderName},
+            </if>
+            <if test="tel != null and tel.trim() != ''">
+                tel = #{tel},
+            </if>
+            <if test="pwd != null and pwd.trim() != ''">
+                pwd = #{pwd},
+            </if>
+            <if test="sex != null and sex.trim() != ''">
+                sex = #{sex},
+            </if>
+            <if test="address != null and address.trim() != ''">
+                address = #{address},
+            </if>
+            <if test="emergencyContact != null and emergencyContact.trim() != ''">
+                emergencyContact = #{emergencyContact},
+            </if>
+        </set>
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </update>
+    <select id="selectByRiderId" resultType="com.shenkong.entity.RiderImage">
+        SELECT imageId, riderId, imageType, imageUrl, delflag
+        FROM t_rider_image
+        WHERE riderId = #{riderId} AND delflag = '0'
+    </select>
+    <!-- 根据骑手ID查询骑手详细信息 -->
+    <select id="selectRiderById" resultType="com.shenkong.entity.Rider">
+        SELECT
+            r.riderId,
+            r.riderName,
+            r.pwd,
+            r.tel,
+            r.sex,
+            r.address,
+            r.emergencyContact,
+            r.idCard,
+            r.status,
+            r.delflag,
+            r.withdrawal, -- 实时余额（最新）
+            -- 子查询：最新提现申请金额（无则返回0.00）
+            IFNULL((SELECT ra.applyMoney
+                    FROM t_rider_apply ra
+                    WHERE ra.riderId = r.riderId
+                    ORDER BY ra.riderApplyId DESC
+                LIMIT 1), 0.00) AS applyMoney,
+            MAX(d.dictionaryName) AS statusName
+        FROM t_rider r
+                 LEFT JOIN t_dictionary d ON r.status = d.dkey
+            AND d.preId = (
+                SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '审核组' AND delflag = '0' LIMIT 1
+            )
+            AND d.delflag = '0'
+        WHERE r.riderId = #{riderId} AND r.delflag = '0'
+        GROUP BY r.riderId, r.riderName, r.pwd, r.tel, r.sex, r.address,
+            r.emergencyContact, r.idCard, r.status, r.delflag, r.withdrawal
+    </select>
+</mapper>
