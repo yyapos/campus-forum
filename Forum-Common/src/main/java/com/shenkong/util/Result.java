@@ -41,4 +41,9 @@ public class Result<T> implements Serializable {
         result.code = 500;
         return result;
     }
+
+    public boolean isSuccess() {
+        // 约定：code=200代表成功
+        return this.code != null && this.code == 200;
+    }
 }
