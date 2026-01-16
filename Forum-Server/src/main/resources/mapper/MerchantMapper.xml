@@ -66,11 +66,20 @@
     <select id="getAuditStatusByTel" resultType="string">
         select status from t_merchant where tel = #{tel}
     </select>
-    <select id="getMerchantIdByGoodsName" resultType="com.shenkong.entity.Merchant">
-        select mg.merchantId from t_merchant_goods mg where merchantId in 
-                                                      <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
-                                                          #{goodId}
-                                                      </foreach>
+    <select id="getMerchantIdByGoodsName" resultType="java.lang.Integer">
+        select mg.merchantId from t_merchant_goods mg
+        <where>
+        <if test="goodIds != null and goodIds.size() > 0">
+            merchantId in
+            <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
+                #{goodId}
+            </foreach>
+        </if>
+            <if test="goodIds == null or goodIds.size() == 0">
+            1 = 2
+            </if>
+        </where>
+
     </select>
 
 </mapper>
