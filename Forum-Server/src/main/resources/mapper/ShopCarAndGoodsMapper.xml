@@ -97,15 +97,11 @@
                 AND outUserId = #{outUserId}
             </if>
             AND delflag = '0'
-            <choose>
-                <when test="addressId != null">
-                    AND outUserAddressId = #{addressId}
-                </when>
-                <otherwise>
-                    AND defaultFlag = '1'
-                </otherwise>
-            </choose>
+            <if test="addressId != null">
+                AND outUserAddressId = #{addressId}
+            </if>
         </where>
+        ORDER BY defaultFlag DESC, outUserAddressId ASC
         LIMIT 1
     </select>
 

@@ -603,7 +603,7 @@ public class MerchantServiceImpl implements MerchantService {
         if (merchant.getClosetime() != null) {
             updateWrapper.set(Merchant::getClosetime, merchant.getClosetime());
         }
-        if (merchant.getTotalincome() != null && merchant.getTotalincome().compareTo(BigDecimal.ZERO) >= 0){
+        if(merchant.getTotalincome() != null){
             updateWrapper.set(Merchant::getTotalincome, merchant.getTotalincome());
         }
         if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
@@ -640,11 +640,6 @@ public class MerchantServiceImpl implements MerchantService {
      * @param tel 商家手机号
      * @return
      */
-    @Override
-    public Result<String> getMerchantStatus(String tel) {
-        String merchantStatus = merchantDao.getAuditStatusByTel(tel);
-        return merchantStatus != null ? Result.success(merchantStatus) : Result.error("获取商家状态失败");
-    }
 
 
 }
