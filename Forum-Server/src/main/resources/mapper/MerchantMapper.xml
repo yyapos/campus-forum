@@ -63,14 +63,4 @@
         where m.merchantId = #{merchantId}
     </select>
 
-    <select id="getAuditStatusByTel" resultType="string">
-        select status from t_merchant where tel = #{tel}
-    </select>
-    <select id="getMerchantIdByGoodsName" resultType="com.shenkong.entity.Merchant">
-        select mg.merchantId from t_merchant_goods mg where merchantId in 
-                                                      <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
-                                                          #{goodId}
-                                                      </foreach>
-    </select>
-
 </mapper>

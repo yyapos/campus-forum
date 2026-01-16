@@ -97,12 +97,14 @@ public class Merchant {
      */
     private String del;
 
+
+    //审核失败备注
+    private String note;
+
     // 店长名
     private String manager;
-    // 当前收益
+    // 商家余额
     private BigDecimal totalincome;
-    //备注
-    private String note;
     // 相关资质 (多张图用逗号隔开)
     private String licenseimgs;
     // 经营范围

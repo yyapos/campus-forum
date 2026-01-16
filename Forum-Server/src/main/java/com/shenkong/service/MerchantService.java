@@ -127,5 +127,5 @@ public interface MerchantService {
      * @param tel 商家手机号
      * @return 商家审核状态
      */
-    Result<String> getMerchantStatus(String tel);
+
 }

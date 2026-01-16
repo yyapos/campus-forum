@@ -229,9 +229,5 @@ public class MerchantController {
 
 
 
-    // 商家端
-    @RequestMapping("/getMerchantStatus")
-    public Result<String> getMerchantStatus(String tel) {
-        return merchantService.getMerchantStatus(tel);
-    }
+    // l商家端
 }
