@@ -70,7 +70,7 @@
         select mg.merchantId from t_merchant_goods mg
         <where>
         <if test="goodIds != null and goodIds.size() > 0">
-            merchantId in
+            mg.goodsId in
             <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
                 #{goodId}
             </foreach>

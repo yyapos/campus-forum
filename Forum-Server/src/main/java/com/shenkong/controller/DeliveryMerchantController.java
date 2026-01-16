@@ -45,8 +45,8 @@ public class DeliveryMerchantController {
         return Result.success(merchant);
 
     }
-    @GetMapping("/searchGoodsByfruits")
-    public Result serachGoodsByfruits(){
+    @GetMapping("/searchGoodsByApple")
+    public Result searchGoodsByApple(){
         Integer goodsTypeId = 6;
         Result result = new Result();
         Map<String,Object> map = new HashMap<>();
@@ -60,6 +60,105 @@ public class DeliveryMerchantController {
             result.setCode(200);
             result.setMsg("未查询到水果类商品");
             log.info("未查询到水果类商品，goodsTypeId：{}", goodsTypeId);
+            result.setData(null);
+            return result;
+        }
+        List<Integer> goodsIds = goods.stream().map(Goods::getGoodsId).collect(Collectors.toList());
+        List<Integer> merchantIds = merchantDao.getMerchantIdByGoodsName(goodsIds);
+        if (CollectionUtils.isEmpty(merchantIds)) {
+            result.setCode(200);
+            result.setMsg("未查询到关联商户");
+            log.info("未查询到关联商户，goodsTypeId：{}", goodsTypeId);
+            result.setData(null);
+            return result;
+        }
+        map.put("goods",goods);
+        List<Merchant> merchants = merchantDao.selectBatchIds(merchantIds);
+        map.put("merchants",merchants);
+
+        return Result.success(map);
+    }
+    @GetMapping("/searchGoodsByJuice")
+    public Result searchGoodsByJuice(){
+        Integer goodsTypeId = 3;
+        Result result = new Result();
+        Map<String,Object> map = new HashMap<>();
+        LambdaQueryWrapper<Goods> wrapper=  new LambdaQueryWrapper<>();
+        wrapper.eq(Goods::getGoodsTypeId,goodsTypeId)
+                .eq(Goods::getDelflag,"0")
+                .eq(Goods::getShelfStatus,"0");
+        List<Goods> goods = goodsDao.selectList(wrapper);
+
+        if (CollectionUtils.isEmpty(goods)) {
+            result.setCode(200);
+            result.setMsg("未查询到饮品类商品");
+            log.info("未查询到饮品类商品，goodsTypeId：{}", goodsTypeId);
+            result.setData(null);
+            return result;
+        }
+        List<Integer> goodsIds = goods.stream().map(Goods::getGoodsId).collect(Collectors.toList());
+        List<Integer> merchantIds = merchantDao.getMerchantIdByGoodsName(goodsIds);
+        if (CollectionUtils.isEmpty(merchantIds)) {
+            result.setCode(200);
+            result.setMsg("未查询到关联商户");
+            log.info("未查询到关联商户，goodsTypeId：{}", goodsTypeId);
+            result.setData(null);
+            return result;
+        }
+        map.put("goods",goods);
+        List<Merchant> merchants = merchantDao.selectBatchIds(merchantIds);
+        map.put("merchants",merchants);
+
+        return Result.success(map);
+    }
+    @GetMapping("/searchGoodsBySnack")
+    public Result searchGoodsBySnack(){
+        Integer goodsTypeId = 4;
+        Result result = new Result();
+        Map<String,Object> map = new HashMap<>();
+        LambdaQueryWrapper<Goods> wrapper=  new LambdaQueryWrapper<>();
+        wrapper.eq(Goods::getGoodsTypeId,goodsTypeId)
+                .eq(Goods::getDelflag,"0")
+                .eq(Goods::getShelfStatus,"0");
+        List<Goods> goods = goodsDao.selectList(wrapper);
+
+        if (CollectionUtils.isEmpty(goods)) {
+            result.setCode(200);
+            result.setMsg("未查询到零食类商品");
+            log.info("未查询到零食类商品，goodsTypeId：{}", goodsTypeId);
+            result.setData(null);
+            return result;
+        }
+        List<Integer> goodsIds = goods.stream().map(Goods::getGoodsId).collect(Collectors.toList());
+        List<Integer> merchantIds = merchantDao.getMerchantIdByGoodsName(goodsIds);
+        if (CollectionUtils.isEmpty(merchantIds)) {
+            result.setCode(200);
+            result.setMsg("未查询到关联商户");
+            log.info("未查询到关联商户，goodsTypeId：{}", goodsTypeId);
+            result.setData(null);
+            return result;
+        }
+        map.put("goods",goods);
+        List<Merchant> merchants = merchantDao.selectBatchIds(merchantIds);
+        map.put("merchants",merchants);
+
+        return Result.success(map);
+    }
+    @GetMapping("/searchGoodsByFood")
+    public Result searchGoodsByFood(){
+        Integer goodsTypeId = 26;
+        Result result = new Result();
+        Map<String,Object> map = new HashMap<>();
+        LambdaQueryWrapper<Goods> wrapper=  new LambdaQueryWrapper<>();
+        wrapper.eq(Goods::getGoodsTypeId,goodsTypeId)
+                .eq(Goods::getDelflag,"0")
+                .eq(Goods::getShelfStatus,"0");
+        List<Goods> goods = goodsDao.selectList(wrapper);
+
+        if (CollectionUtils.isEmpty(goods)) {
+            result.setCode(200);
+            result.setMsg("未查询到美食类商品");
+            log.info("未查询到美食类商品，goodsTypeId：{}", goodsTypeId);
             result.setData(null);
             return result;
         }
