@@ -50,4 +50,8 @@ public interface RiderUserService {
     Result<?> completeDeliveryOrder(Integer riderId, Integer orderId, String token);
     // 骑手里程
     Result<BigDecimal> getRiderOrderMileage(Integer riderId, String token);
+    // 分页查询骑手已完成订单
+    Result<IPage<RiderCompletedOrderVO>> getRiderCompletedOrder(RiderCompletedOrderQueryDTO dto, String token);
+    //根据riderOrderId查询骑手订单详情
+    Result<RiderOrderDetailInfoVO> getRiderOrderDetailById(Integer riderOrderId, String token);
 }

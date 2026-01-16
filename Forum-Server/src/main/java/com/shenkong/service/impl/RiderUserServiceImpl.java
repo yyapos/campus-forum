@@ -1242,4 +1242,134 @@ public class RiderUserServiceImpl implements RiderUserService {
         BigDecimal riderOrderMileages = riderUserDao.selectRiderOrderMileage(riderId);
         return Result.success(riderOrderMileages);
     }
+    // 时间格式化器：月份+日期（1月16日）
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MM-dd");
+    // 时间格式化器：时分（13:47）
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
+
+    @Override
+    public Result<IPage<RiderCompletedOrderVO>> getRiderCompletedOrder(RiderCompletedOrderQueryDTO dto, String token) {
+        // 1. 入参校验
+        if (dto.getRiderId() == null || dto.getRiderId() < 1) {
+            return Result.error("骑手ID不能为空且必须为正整数");
+        }
+        if (dto.getPageNum() == null || dto.getPageNum() < 1) {
+            dto.setPageNum(1);
+        }
+        if (dto.getPageSize() == null || dto.getPageSize() < 1) {
+            dto.setPageSize(10);
+        }
+
+        try {
+            // 2. 分页查询基础数据（关联t_rider_order和t_order）
+            Page<RiderCompletedOrderVO> page = new Page<>(dto.getPageNum(), dto.getPageSize());
+            IPage<RiderCompletedOrderVO> orderPage = riderUserDao.selectRiderCompletedOrder(page, dto.getRiderId());
+            if (orderPage.getRecords().isEmpty()) {
+                return Result.success(orderPage);
+            }
+
+            // 3. 查询最新配送规则（获取dayFee/nightFee）
+            TRiderRule riderRule = riderUserDao.selectLatestRiderRule();
+            if (riderRule == null) {
+                return Result.error("未配置配送规则，请联系管理员");
+            }
+
+            // 4. 遍历处理每条记录：格式化时间、计算时段费和收益差值
+            for (RiderCompletedOrderVO vo : orderPage.getRecords()) {
+                // 4.1 格式化配送耗时描述（某月某日 开始时间-结束时间）
+                vo.setDeliveryTimeDesc(formatDeliveryTime(vo.getRiderOrderNum()));
+
+                // 4.2 根据订单时间判断时段费（dayFee/nightFee）
+                LocalDateTime orderTime = riderUserDao.selectOrderTimeByNum(vo.getRiderOrderNum());
+                boolean isDayTime = isDayTime(orderTime);
+                BigDecimal timeFee = getBaseFeeByTime(riderRule, isDayTime);
+                vo.setTimeFee(timeFee);
+
+                // 4.3 计算收益差值（空值兜底0）
+                BigDecimal riderProfit = vo.getRiderProfit() == null ? BigDecimal.ZERO : vo.getRiderProfit();
+                BigDecimal profitDifference = riderProfit.subtract(timeFee).setScale(2, RoundingMode.HALF_UP);
+                vo.setProfitDifference(profitDifference);
+            }
+
+            return Result.success(orderPage);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("查询骑手已完成订单失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 格式化配送耗时
+     */
+    private String formatDeliveryTime(String orderNum) {
+        // 4.1 查询订单的下单时间和完成时间
+        Map<String, LocalDateTime> timeMap = riderUserDao.selectOrderCompleteTimeByNum(orderNum);
+        LocalDateTime orderTime = timeMap.get("orderTime");
+        LocalDateTime completeTime = timeMap.get("completeTime");
+        // 空值处理
+        if (orderTime == null || completeTime == null) {
+            return "时间未知";
+        }
+        // 格式化
+        String dateDesc = orderTime.format(DATE_FORMATTER);
+        String startTime = orderTime.format(TIME_FORMATTER);
+        String endTime = completeTime.format(TIME_FORMATTER);
+        return String.format("%s %s-%s", dateDesc, startTime, endTime);
+    }
+    //查询骑手完成的订单的详情
+    @Override
+    public Result<RiderOrderDetailInfoVO> getRiderOrderDetailById(Integer riderOrderId, String token) {
+        // 1. 参数校验
+        if (riderOrderId == null || riderOrderId < 1) {
+            return Result.error("骑手订单ID不能为空且必须为正整数");
+        }
+
+        try {
+            // 2. 查询骑手订单基础信息
+            RiderOrder riderOrder = riderUserDao.selectRiderOrderById(riderOrderId);
+            if (riderOrder == null) {
+                return Result.error("骑手订单不存在或已被删除");
+            }
+
+            // 3. 根据订单编号关联查询t_order表信息
+            Order order = riderUserDao.selectOrderByOrderNum(riderOrder.getRiderOrderNum(), "0");
+            if (order == null) {
+                return Result.error("关联的主订单不存在或已被删除");
+            }
+
+            // 4. 查询最新配送规则
+            TRiderRule riderRule = riderUserDao.selectLatestRiderRule();
+            if (riderRule == null) {
+                return Result.error("未配置配送规则，无法计算时段费");
+            }
+
+            // 5. 判断订单时段（白天/黑夜），获取对应时段费
+            boolean isDayTime = isDayTime(riderOrder.getOrderTime());
+            BigDecimal timeFee = getBaseFeeByTime(riderRule, isDayTime);
+
+            // 6. 计算骑手收益差值（riderProfit - 时段费，空值兜底0）
+            BigDecimal riderProfit = riderOrder.getRiderProfit() == null ? BigDecimal.ZERO : riderOrder.getRiderProfit();
+            BigDecimal profitDifference = riderProfit.subtract(timeFee).setScale(2, RoundingMode.HALF_UP);
+
+            RiderOrderDetailInfoVO vo = new RiderOrderDetailInfoVO();
+
+            vo.setRiderOrderId(riderOrderId);
+            vo.setAddress(riderOrder.getAddress());
+            vo.setRiderName(riderOrder.getRiderName());
+            vo.setRiderTel(riderOrder.getRiderTel());
+            vo.setRiderOrderNum(riderOrder.getRiderOrderNum());
+            vo.setCompleteTime(riderOrder.getCompleteTime());
+            vo.setRiderProfit(riderProfit);
+            vo.setOutUserName(order.getOutUserName());
+            vo.setContactTel(order.getContactTel());
+            vo.setServiceName(order.getServiceName());
+            vo.setTimeFee(timeFee);
+            vo.setProfitDifference(profitDifference);
+
+            return Result.success(vo);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("查询骑手订单详情失败：" + e.getMessage());
+        }
+    }
 }

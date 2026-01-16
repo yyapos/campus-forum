@@ -213,4 +213,25 @@ public class RiderUserController {
         }
         return riderUserService.getRiderOrderMileage(riderId, token);
     }
+    // 分页查询骑手已完成订单
+    @PostMapping("/completedOrder")
+    public Result<IPage<RiderCompletedOrderVO>> getRiderCompletedOrder(
+            @RequestBody RiderCompletedOrderQueryDTO dto,
+            @RequestHeader(value = "token", required = false) String token) {
+        return riderUserService.getRiderCompletedOrder(dto, token);
+    }
+    //根据riderOrderId查询骑手订单详情
+    @RequestMapping("/getRiderOrderDetailById")
+    public Result<RiderOrderDetailInfoVO> getRiderOrderDetailById(
+            @RequestBody Map<String, Object> paramMap,
+            HttpServletRequest request) {
+        String token = request.getHeader("token");
+        Integer riderOrderId = null;
+        try {
+            riderOrderId = Integer.parseInt(paramMap.get("riderOrderId").toString());
+        } catch (Exception e) {
+            return Result.error("骑手订单ID格式错误，必须为整数");
+        }
+        return riderUserService.getRiderOrderDetailById(riderOrderId, token);
+    }
 }
