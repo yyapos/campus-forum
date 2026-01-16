@@ -3,36 +3,23 @@ package com.shenkong.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Post;
 import com.shenkong.util.Result;
-import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Map;
+import java.util.List;
 
-/**
- * @Author: shenkong_wang
- * @Description: TODO
- * @Date: 2025/12/8  16:49
- * @Version: 1.0
- */
-@Service
 public interface PostService {
-    Result<IPage<Post>>  showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime, Integer id);
-
-    Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize,Integer id);
-
+    // 原有方法保持不变（showAllPost、showHotPost、deletePost等）
+    Result<IPage<Post>> showAllPost(Integer pageNum, Integer pageSize, String postTitle, LocalDateTime publishTime, Integer id);
+    Result<IPage<Post>> showHotPost(Integer pageNum, Integer pageSize, Integer id);
     Result<Integer> deletePost(Integer id);
-
-    Post getById(Integer id,Integer outuserId);
-
+    Post getById(Integer id, Integer outuserId);
     Result<Integer> addPost(Post post);
-
-    Integer likePost(Integer id,Integer userId);
-
-    Integer unlikePost(Integer id,Integer userId);
-
+    Integer likePost(Integer id, Integer userId);
+    Integer unlikePost(Integer id, Integer userId);
     Integer sharePost(Integer id);
-
     Integer unsharePost(Integer id);
-
     Result<Integer> updatePost(Post post);
+
+    // ========== 新增：和实现类对应的接口方法 ==========
+    Result<Post> getPostById(Integer postId);
 }

@@ -61,5 +61,12 @@ public interface PostDao extends BaseMapper<Post> {
     IPage<Post> selectPostWithUserInfo(Page<Post> page, @Param("postTitle") String postTitle, @Param("publishTime") LocalDateTime publishTime);
 
     List<Integer> getLike(Integer id);
+
+    // 在PostDao接口中新增
+    /**
+     * 根据帖子ID查询图片URL列表
+     */
+    @Select("select img from t_post_picture where postId = #{postId}")
+    List<String> selectImgUrlsByPostId(@Param("postId") Integer postId);
 }
 
