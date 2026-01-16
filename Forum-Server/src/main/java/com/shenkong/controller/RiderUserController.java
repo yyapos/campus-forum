@@ -124,9 +124,7 @@ public class RiderUserController {
         String token = request.getHeader("token");
         return riderUserService.uploadRiderIdCard(imageDTO, token);
     }
-    /**
-     * 分页查询骑手通知列表
-     */
+    //查询骑手通知列表
     @RequestMapping("/noticeList")
     public Result<IPage<RiderNoticeDTO>> getNoticeList(@RequestBody Map<String, Object> paramMap, HttpServletRequest request) {
         String token = request.getHeader("token");
@@ -148,9 +146,7 @@ public class RiderUserController {
         return riderUserService.getNoticeListByRiderId(riderId, pageNum, pageSize, token);
     }
 
-    /**
-     * 查询单条骑手通知详情
-     */
+    //查询单条骑手通知详情
     @RequestMapping("/noticeDetail")
     public Result<RiderNoticeDTO> getNoticeDetail(@RequestBody Map<String, Object> paramMap, HttpServletRequest request) {
         String token = request.getHeader("token");
@@ -204,5 +200,17 @@ public class RiderUserController {
             return Result.error("骑手ID格式错误（必须为整数）或订单ID为空/格式错误");
         }
         return riderUserService.completeDeliveryOrder(riderId, orderId, token);
+    }
+    //根据riderId查询骑手里程
+    @RequestMapping("/getRiderOrderMileage")
+    public Result<BigDecimal> getRiderOrderMileage(@RequestBody Map<String,Object> paramMap,HttpServletRequest request) {
+        String token = request.getHeader("token");
+        Integer riderId = null;
+        try{
+            riderId = Integer.parseInt(paramMap.get("riderId").toString());
+        }catch (Exception e){
+            return Result.error("骑手ID格式错误,必须为整数");
+        }
+        return riderUserService.getRiderOrderMileage(riderId, token);
     }
 }

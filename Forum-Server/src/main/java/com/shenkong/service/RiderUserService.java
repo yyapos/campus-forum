@@ -48,4 +48,6 @@ public interface RiderUserService {
     Result<IPage<RiderSendVO>> getRiderSend(RiderSendDTO dto, String token);
     // 骑手完成送达订单
     Result<?> completeDeliveryOrder(Integer riderId, Integer orderId, String token);
+    // 骑手里程
+    Result<BigDecimal> getRiderOrderMileage(Integer riderId, String token);
 }

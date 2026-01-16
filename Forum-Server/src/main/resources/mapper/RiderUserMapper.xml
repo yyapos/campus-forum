@@ -191,7 +191,7 @@
                      #{status}, #{riderId}, #{riderOrderMileage}
                  )
     </insert>
-    <!-- 分页查询骑手status=6的订单-->
+    <!-- 分页查询骑手待取货的订单-->
     <select id="selectRiderOrderByStatus6" resultType="com.shenkong.vo.RiderOrderDetailVO">
         SELECT
             o.orderId,
@@ -256,7 +256,7 @@
         WHERE orderId = #{orderId} AND delflag = #{delflag}
     </select>
 
-    <!-- 更新订单状态（按订单ID） -->
+    <!-- 更新订单状态-->
     <update id="updateOrderStatusByOrderId">
         UPDATE t_order
         SET orderStatus = #{newStatus}
@@ -278,7 +278,7 @@
           AND delflag = '0'
     </select>
 
-    <!-- 更新t_rider_order表的status字段（按订单ID） -->
+    <!-- 更新t_rider_order表的status-->
     <update id="updateRiderOrderStatusByOrderId">
         UPDATE t_rider_order ro
             INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
@@ -293,11 +293,15 @@
                  INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
         WHERE o.orderId = #{orderId}
     </select>
-    <!-- 更新骑手订单为完成状态，设置完成时间（按订单ID） -->
+    <!-- 更新骑手订单为完成状态，设置完成时间-->
     <update id="updateRiderOrderCompleteStatusByOrderId">
         UPDATE t_rider_order ro
             INNER JOIN t_order o ON ro.riderOrderNum = o.orderNum
             SET ro.status = #{status}, ro.completeTime = #{completeTime}
         WHERE o.orderId = #{orderId}
     </update>
+    <!--根据riderId查询骑手里程-->
+    <select id="selectRiderOrderMileage" parameterType="java.lang.Integer" resultType="java.math.BigDecimal">
+        SELECT SUM(riderOrderMileage) FROM t_rider_order WHERE riderId = #{riderId} and status = 4
+    </select>
 </mapper>

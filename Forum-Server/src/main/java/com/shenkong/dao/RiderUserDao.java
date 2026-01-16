@@ -138,4 +138,6 @@ public interface RiderUserDao {
             @Param("riderId") Integer riderId,
             @Param("riderProfit") BigDecimal riderProfit
     );
+    //根据riderId查询骑手里程
+    BigDecimal selectRiderOrderMileage(@Param("riderId")  Integer riderId);
 }

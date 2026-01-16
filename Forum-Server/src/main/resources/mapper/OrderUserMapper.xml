@@ -11,26 +11,26 @@
     <!--查询用户默认地址-->
     <select id="selectDefaultAddressByOutUserId" parameterType="java.lang.Integer" resultType="com.shenkong.dto.OrderUserDTO">
         SELECT
-        outUserAddressId,
-        contactName,
-        CONCAT(LEFT(contactTel, 3), '****', RIGHT(contactTel, 4)) AS desensitizedTel,
-        CONCAT_WS('-', contactAddress, doorNumber) AS contactAddress
+            outUserAddressId,
+            contactName,
+            contactTel AS desensitizedTel,
+            CONCAT_WS('-', contactAddress, doorNumber) AS contactAddress
         FROM t_outuser_address
         WHERE outUserId = #{outUserId}
-        AND defaultFlag = '1'
-        AND delflag = '0'
+          AND delflag = '0'
+        ORDER BY outUserAddressId ASC
+            LIMIT 1
     </select>
-
     <!--分页查询用户地址-->
     <select id="selectAddressByOutUserIdWithPage" resultType="com.shenkong.dto.OrderUserDTO">
         SELECT
-        outUserAddressId,
-        contactName,
-        CONCAT(LEFT(contactTel, 3), '****', RIGHT(contactTel, 4)) AS desensitizedTel,
-        CONCAT_WS('-', contactAddress, doorNumber) AS contactAddress
+            outUserAddressId,
+            contactName,
+            contactTel AS desensitizedTel,
+            CONCAT_WS('-', contactAddress, doorNumber) AS contactAddress
         FROM t_outuser_address
         WHERE outUserId = #{outUserId}
-        AND delflag = '0'
+          AND delflag = '0'
     </select>
 
     <!--插入用户地址-->

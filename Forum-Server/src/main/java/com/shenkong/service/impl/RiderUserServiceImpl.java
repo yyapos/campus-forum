@@ -667,7 +667,6 @@ public class RiderUserServiceImpl implements RiderUserService {
     }
 
     //骑手接单
-    // 骑手接单
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Result<?> receiveOrder(OrderReceiveDTO dto) {
@@ -1233,5 +1232,14 @@ public class RiderUserServiceImpl implements RiderUserService {
             e.printStackTrace();
             return Result.error("订单完成失败：系统异常");
         }
+    }
+    //根据riderId查询骑手里程
+    @Override
+    public Result<BigDecimal> getRiderOrderMileage(Integer riderId, String token) {
+        if(riderId == null || riderId < 1) {
+            return Result.error("骑手ID不能为空,且必须为整数");
+        }
+        BigDecimal riderOrderMileages = riderUserDao.selectRiderOrderMileage(riderId);
+        return Result.success(riderOrderMileages);
     }
 }
