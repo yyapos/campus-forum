@@ -531,19 +531,29 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
     // --- 内部辅助方法 ---
 
+    // --- 内部辅助方法 ---
+
     private BigDecimal getCachedDeliveryFee(Integer merchantId, Integer addressId, String merchantAddr, String userAddr) {
+        // 由于地址API暂时无法调用，此处简化逻辑，不再计算Hash和读取Redis，直接返回固定值
+        // 如果后续恢复，可取消注释下面的代码
+        /*
         String addrHash = Integer.toHexString((merchantAddr + userAddr).hashCode());
         String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId + ":" + addrHash;
         Object cached = redisUtil.getValue(cacheKey);
         if (cached != null) return new BigDecimal(cached.toString());
+        */
 
         BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
+        // 即使计算逻辑异常，也确保返回 2.00
         if (fee.compareTo(BigDecimal.ZERO) == 0) fee = new BigDecimal("2.00");
-        redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
         return fee;
     }
 
     private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
+        // 【临时逻辑】由于地址API无法调用，固定返回配送费 2.00 元
+        return new BigDecimal("2.00").setScale(2, RoundingMode.HALF_UP);
+
+        /* 原逻辑已暂时屏蔽
         if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
         try {
             Map<String, Object> rule = shopCarAndGoodsDao.selectRiderRule();
@@ -566,5 +576,6 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         } catch (Exception e) {
             return new BigDecimal("2.00");
         }
+        */
     }
 }
