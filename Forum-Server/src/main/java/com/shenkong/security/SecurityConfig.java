@@ -65,6 +65,7 @@ public class SecurityConfig {
                                         .requestMatchers("/images/partners/**").permitAll()
                                         .requestMatchers("/wx/**").permitAll()
                                         .requestMatchers("/personal/**").permitAll()
+                                        .requestMatchers("/app/**").permitAll()
                                         .anyRequest().access(dynamicAuthorizationManager)
 
                 )
