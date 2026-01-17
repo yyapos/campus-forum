@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -37,8 +38,10 @@ public class OrderServiceImpl implements OrderService {
     private RedisUtil redisUtil;
     @Autowired
     private DistanceAndTime distanceAndTime;
+
     /**
      * 查询服务人员订单列表
+     *
      * @param pageNum 第几页 pageSize 每页显示几条
      * @return返回成功或失败信息
      */
@@ -48,8 +51,10 @@ public class OrderServiceImpl implements OrderService {
         IPage<Order> resultPage = orderDao.selectAllServiceStaffOrders(page);
         return Result.success(resultPage);
     }
+
     /**
      * 根据条件查询服务人员订单列表
+     *
      * @param pageNum 第几页 pageSize 每页显示几条
      * @return返回成功或失败信息
      */
@@ -73,8 +78,10 @@ public class OrderServiceImpl implements OrderService {
         // 4. 有数据 → 返回正常分页结果
         return Result.success(resultPage);
     }
+
     /**
      * 查询订单组状态列表
+     *
      * @param
      * @return返回成功或失败信息
      */
@@ -86,6 +93,7 @@ public class OrderServiceImpl implements OrderService {
 
     /**
      * 根据orderId查询订单全部信息
+     *
      * @param
      * @return返回成功或失败信息
      */
@@ -107,8 +115,10 @@ public class OrderServiceImpl implements OrderService {
             return Result.error("未查询到orderId=" + orderId + "的有效订单（订单可能已删除、不存在或关联用户角色不合理）");
         }
     }
+
     /**
      * 根据orderId删除订单
+     *
      * @param
      * @return返回成功或失败信息
      */
@@ -151,7 +161,10 @@ public class OrderServiceImpl implements OrderService {
 //
 //        return updateRows > 0 ? Result.success("订单状态修改成功") : Result.error("订单状态修改失败（订单不存在或已删除）");
 //    }
-    /** 商家订单实现 **/
+
+    /**
+     * 商家订单实现
+     **/
     @Override
     public Result<IPage<Order>> getMerchantOrders(Integer pageNum, Integer pageSize) {
         // 分页参数校验（与服务人员一致）
@@ -193,11 +206,9 @@ public class OrderServiceImpl implements OrderService {
     }
 
 
-
-
-
     /**
      * 获取所有待服务订单
+     *
      * @param currentSchoolId 当前服务人员选中的校区ID
      * @return
      */
@@ -242,8 +253,10 @@ public class OrderServiceImpl implements OrderService {
         // 4. 返回结果
         return Result.success(dtoList);
     }
+
     /**
      * 接单
+     *
      * @param orderId 订单ID
      * @param staffId 服务人员ID
      * @return
@@ -264,6 +277,7 @@ public class OrderServiceImpl implements OrderService {
             return Result.error("接单失败：订单可能已被接走或您的账号权限不足");
         }
     }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<String> finishOrder(Integer orderId, Integer staffId) {
@@ -290,8 +304,9 @@ public class OrderServiceImpl implements OrderService {
 
     /**
      * 获取服务人员自己的订单列表（服务中、已完成）
+     *
      * @param staffId 当前登录的服务人员ID
-     * @param type 2:服务中, 3:已完成
+     * @param type    2:服务中, 3:已完成
      */
     @Override
     public Result<List<ServiceOrderDTO>> getServiceStaffMyOrders(Integer staffId, Integer type) {
@@ -329,8 +344,6 @@ public class OrderServiceImpl implements OrderService {
 
         return Result.success(dtoList);
     }
-
-
 
 
     /**
@@ -610,6 +623,7 @@ public class OrderServiceImpl implements OrderService {
 
         return Result.success(voList);
     }
+
     /**
      * 商家确认完成订单逻辑
      * 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
@@ -660,5 +674,36 @@ public class OrderServiceImpl implements OrderService {
         vo.setTodayIncome(vo.getTodayIncome().setScale(2, RoundingMode.HALF_UP));
 
         return Result.success(vo);
+    }
+
+    @Override
+    public Result<Double> getTodayEarnings(Integer merchantId) {
+        String today = LocalDate.now().toString();
+        List<String> todayEarnings = this.orderDao.getTodayEarnings(merchantId, today);
+        System.out.println(todayEarnings);
+        if (todayEarnings != null && !todayEarnings.isEmpty()) {
+            Double sum = 0.00;
+            for (String todayEarning : todayEarnings) {
+                sum += Double.parseDouble(todayEarning);
+            }
+            return Result.success(sum);
+        } else {
+            return Result.success(0.00);
+        }
+    }
+
+    @Override
+    public Result<Double> getAllEarnings(Integer merchantId) {
+        List<String> allEarnings = this.orderDao.getAllEarnings(merchantId);
+        System.out.println(allEarnings);
+        if (allEarnings != null && !allEarnings.isEmpty()) {
+            Double sum = 0.00;
+            for (String allEarning : allEarnings) {
+                sum += Double.parseDouble(allEarning);
+            }
+            return Result.success(sum);
+        } else {
+            return Result.success(0.00);
+        }
     }
 }

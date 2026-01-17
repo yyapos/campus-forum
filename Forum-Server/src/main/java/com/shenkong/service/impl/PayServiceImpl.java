@@ -80,4 +80,10 @@ public class PayServiceImpl implements PayService {
         Page<Pay> payPage = this.payDao.selectPage(page, lambdaQueryWrapper);
         return Result.success(payPage);
     }
+
+    @Override
+    public Result<Pay> getPayById(int id) {
+        Pay pay = this.payDao.selectPayById(id);
+        return Result.success(pay);
+    }
 }

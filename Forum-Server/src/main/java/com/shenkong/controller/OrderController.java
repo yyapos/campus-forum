@@ -13,6 +13,7 @@ import com.shenkong.vo.TakeoutOrderListVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -230,4 +231,22 @@ public class OrderController {
     public Result<MerchantTodayVO> getTodayStats(@RequestParam Integer merchantId) {
         return orderService.getMerchantTodayStats(merchantId);
     }
+
+    /**
+     * 商家端计算今日收益
+     */
+     @GetMapping("/getTodayEarnings")
+    public Result<Double> getTodayEarnings(@RequestParam Integer merchantId) {
+       return orderService.getTodayEarnings(merchantId);
+    }
+
+    @GetMapping("/getAllEarnings")
+    public Result<Double> getAllEarnings(@RequestParam Integer merchantId) {
+        return orderService.getAllEarnings(merchantId);
+    }
+
+//    @GetMapping("/getTodayEarnings")
+//    public String getTodayEarnings() {
+//        return LocalDateTime.now().toString().split("T")[0];
+//    }
 }
