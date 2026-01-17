@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.util.List;
 
 @Data
 public class MerchantDTO {
@@ -63,4 +64,6 @@ public class MerchantDTO {
     private String businessscope;
      // 是否营业(0否1是)
     private String isopen;
+    // 经营范围
+    private List<String> businessScopeList;
 }

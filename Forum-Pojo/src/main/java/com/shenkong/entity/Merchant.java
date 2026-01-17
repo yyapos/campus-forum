@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
  * 
@@ -112,4 +113,7 @@ public class Merchant {
     private String isopen;
     // 注册时间
     private LocalDateTime createTime;
+
+    @TableField(exist = false)
+    private List<String> businessScopeList; // 用于接收前端传来的数组
 }

@@ -413,6 +413,12 @@ public class MerchantServiceImpl implements MerchantService {
             return Result.error("Logo上传失败");
         }
 
+        if (merchant.getBusinessScopeList() != null && !merchant.getBusinessScopeList().isEmpty()) {
+            // 将 List 转换为 顿号分隔的字符串
+            String scopeString = String.join("、", merchant.getBusinessScopeList());
+            merchant.setBusinessscope(scopeString);
+        }
+
         // 3. 状态与查重逻辑
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Merchant::getMerchantName, merchant.getMerchantName()).eq(Merchant::getDelflag, "0");
@@ -596,6 +602,18 @@ public class MerchantServiceImpl implements MerchantService {
         }
 
         // 4. 基础字段动态更新逻辑
+
+        // --- 处理前端传来的经营范围数组 ---
+        // 优先判断 List 集合是否有数据
+        if (merchant.getBusinessScopeList() != null && !merchant.getBusinessScopeList().isEmpty()) {
+            // 将数组 ["餐饮", "超市"] 转换为字符串 "餐饮、超市" 存入数据库字段
+            String scopeString = String.join("、", merchant.getBusinessScopeList());
+            updateWrapper.set(Merchant::getBusinessscope, scopeString);
+        }
+        // 兼容逻辑：如果集合为空但字符串字段有值，则按字符串处理
+        else if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
+            updateWrapper.set(Merchant::getBusinessscope, merchant.getBusinessscope());
+        }
         if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()){
             updateWrapper.set(Merchant::getMerchantName, merchant.getMerchantName());
         }
@@ -631,9 +649,6 @@ public class MerchantServiceImpl implements MerchantService {
         }
         if(merchant.getTotalincome() != null){
             updateWrapper.set(Merchant::getTotalincome, merchant.getTotalincome());
-        }
-        if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
-            updateWrapper.set(Merchant::getBusinessscope, merchant.getBusinessscope());
         }
         if (merchant.getIsopen() != null && !merchant.getIsopen().trim().isEmpty()){
             updateWrapper.set(Merchant::getIsopen, merchant.getIsopen());
