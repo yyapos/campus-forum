@@ -66,20 +66,19 @@
     <select id="getAuditStatusByTel" resultType="string">
         select status from t_merchant where tel = #{tel}
     </select>
-    <select id="getMerchantIdByGoodsName" resultType="java.lang.Integer">
-        select mg.merchantId from t_merchant_goods mg
-        <where>
-        <if test="goodIds != null and goodIds.size() > 0">
-            mg.goodsId in
-            <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
-                #{goodId}
-            </foreach>
-        </if>
-            <if test="goodIds == null or goodIds.size() == 0">
-            1 = 2
-            </if>
-        </where>
-
+    <select id="selectFoodGoodsBaseVO" resultType="com.shenkong.vo.ClassifyGoodsVO">
+        select
+            m.merchantId AS merchantId,
+            g.goodsId as goodsId,
+            g.goodsName as goodsName,
+            g.goodsPicture as goodsPicture
+        from t_goods g
+            inner join t_merchant_goods mg on g.goodsId = mg.goodsId
+            inner join t_merchant m on mg.merchantId  = m.merchantId
+        where
+            g.goodsTypeId = #{goodsTypeId}
+        and g.delflag = '0'
+        and g.shelfStatus = '0'
     </select>
 
 </mapper>

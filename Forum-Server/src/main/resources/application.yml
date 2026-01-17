@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8089
   servlet:
     encoding:
       charset: UTF-8
@@ -8,7 +8,7 @@ spring:
   #banner:
   #location: classpath:banner.txt
   profiles:
-    active: prod
+    active: dev
   servlet:
     multipart:
       max-file-size: 10MB        # 单个文件最大大小（根据需求改，如20MB、50MB）
