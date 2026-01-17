@@ -104,11 +104,11 @@ public class RiderUserServiceImpl implements RiderUserService {
         if (rider == null) {
             return Result.error("账号不存在或已被删除");
         }
-        // 4. 校验审核状态（仅审核通过的骑手可登录）
-        if (!"2".equals(rider.getStatus())) {
-            String statusDesc = "1".equals(rider.getStatus()) ? "待审核" : "审核失败";
-            return Result.error("账号未激活：" + statusDesc + "，无法登录");
-        }
+//        // 4. 校验审核状态（仅审核通过的骑手可登录）
+//        if (!"2".equals(rider.getStatus())) {
+//            String statusDesc = "1".equals(rider.getStatus()) ? "待审核" : "审核失败";
+//            return Result.error("账号未激活：" + statusDesc + "，无法登录");
+//        }
         // 5. 密码比对
         if (!pwd.equals(rider.getPwd())) {
             return Result.error("密码错误，请重新输入");
@@ -133,9 +133,15 @@ public class RiderUserServiceImpl implements RiderUserService {
         loginVO.setStatus(rider.getStatus());
         loginVO.setDelflag(rider.getDelflag());
         loginVO.setWithdrawal(rider.getWithdrawal());
-        loginVO.setStatusName("2".equals(rider.getStatus()) ? "审核通过" : "未知状态");
+        loginVO.setStatusName("2".equals(rider.getStatus()) ? "审核通过" : "未申请成为骑手");
         loginVO.setToken(token);
+        // 查询订单总数
+        Integer orderCount = riderUserDao.selectRiderOrderCount(rider.getRiderId());
+        loginVO.setOrderCount(orderCount == null ? 0 : orderCount);
 
+        // 查询总里程
+        BigDecimal mileage = riderUserDao.selectRiderOrderMileage(rider.getRiderId());
+        loginVO.setMileage(mileage == null ? BigDecimal.ZERO : mileage);
         return Result.success(loginVO);
     }
 
@@ -258,19 +264,21 @@ public class RiderUserServiceImpl implements RiderUserService {
             }
         }
 
-        // 4. 处理头像上传（核心：调用工具类，生成访问路径）
-        String riderAvatar = null;
-        try {
-            // 工具类逻辑：传空文件→返回默认头像；传有效文件→返回访问路径；格式错误→抛异常
-            riderAvatar = fileUploadUtil.uploadAvatar(updateDTO.getAvatarFile());
-        } catch (IllegalArgumentException e) {
-            return Result.error("头像上传失败：" + e.getMessage());
-        } catch (Exception e) {
-            return Result.error("头像上传失败：文件保存异常，请重试");
+        // 4. 处理头像上传
+        if (updateDTO.getAvatarFile() != null && !updateDTO.getAvatarFile().isEmpty()) {
+            try {
+                // 工具类逻辑：传有效文件→返回访问路径；格式错误→抛异常
+                String riderAvatar = fileUploadUtil.uploadAvatar(updateDTO.getAvatarFile());
+                updateDTO.setRiderAvatar(riderAvatar);
+            } catch (IllegalArgumentException e) {
+                return Result.error("头像上传失败：" + e.getMessage());
+            } catch (Exception e) {
+                return Result.error("头像上传失败：文件保存异常，请重试");
+            }
+        } else {
+            // 如果没有上传头像文件，确保不修改原头像
+            updateDTO.setRiderAvatar(null);
         }
-
-        // 5. 组装更新参数
-        updateDTO.setRiderAvatar(riderAvatar);
 
         int updateResult = riderUserDao.updateRiderInfo(updateDTO);
         if (updateResult <= 0) {
@@ -377,7 +385,7 @@ public class RiderUserServiceImpl implements RiderUserService {
         // 3. 校验提现平台是否存在
         Integer platformCount = riderUserDao.countPlatformById(platformId);
         if (platformCount == null || platformCount == 0) {
-            return Result.error("提现平台不存在（仅支持微信等已配置平台）");
+            return Result.error("提现平台不存在");
         }
 
         // 4. 查询骑手全部余额
@@ -403,7 +411,7 @@ public class RiderUserServiceImpl implements RiderUserService {
             return Result.error("全部余额提现申请提交失败，请重试");
         }
 
-        return Result.success("全部余额提现申请提交成功，待审核（提现金额：" + currentWithdrawal + "元）");
+        return Result.success("全部余额提现申请提交成功，待审核");
     }
 
     // 根据riderId查询订单数量

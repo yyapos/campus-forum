@@ -35,6 +35,13 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String token =request.getHeader("token");
+        String requestUri = request.getRequestURI();
+
+        // 如果是骑手端接口，直接放行
+        if (requestUri.startsWith("/riderUser/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         if(StringUtils.isEmpty(token)){
             filterChain.doFilter(request,response);
             return;
