@@ -57,4 +57,9 @@ public class PayController {
         return this.payService.getByCondition(payDTO);
 
     }
+
+    @RequestMapping("/getPayById")
+    public Result<Pay> getPayById(@RequestParam int id){
+        return this.payService.getPayById(id);
+    }
 }

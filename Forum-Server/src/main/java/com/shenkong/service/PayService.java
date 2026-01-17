@@ -24,7 +24,7 @@ public interface PayService {
 
 //    Result<IPage<Pay>> getByCondition(Pay pay);
 
-    Result<IPage<Pay>> getByCondition(PayDTO payDTO
+    Result<IPage<Pay>> getByCondition(PayDTO payDTO);
 
-    );
+    Result<Pay> getPayById(int id);
 }
