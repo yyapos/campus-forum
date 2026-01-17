@@ -6,12 +6,10 @@ import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.service.MerchantService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.MerchantOrderStatsVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -230,4 +228,55 @@ public class MerchantController {
 
 
     // l商家端
+    // ================= 商家端：经营范围管理 =================
+
+    /**
+     * 保存选中的经营范围
+     * 对应手机端“保存”按钮。接收选中的标签数组，后端自动拼成“、”隔开的字符串。
+     */
+    @RequestMapping("/saveBusinessScope")
+    public Result<Integer> saveBusinessScope(@RequestBody Map<String, Object> params) {
+        // 1. 获取参数
+        Integer merchantId = (Integer) params.get("merchantId");
+        List<String> typeNames = (List<String>) params.get("typeNames");
+
+        // 2. 基础校验
+        if (merchantId == null) {
+            return Result.error("商家ID不能为空");
+        }
+
+        // 3. 调用 Service 执行拼接与更新逻辑
+        return merchantService.saveBusinessScope(merchantId, typeNames);
+    }
+
+    /**
+     * 商家端：提交店铺认证
+     */
+    @RequestMapping("/submitMerchantAuth")
+    public Result<Integer> submitMerchantAuth(
+            MerchantDTO merchantDTO,
+            @RequestParam(value = "licenseFiles", required = false) MultipartFile[] licenseFiles
+    ) {
+        return merchantService.submitMerchantAuth(merchantDTO, licenseFiles);
+    }
+
+    /**
+     * 商家工作台：获取今日订单实时统计数据
+     * 对应 UI 界面红框部分：今日订单数、已支付、待支付、已完成
+     * * 请求示例: GET /merchant/getTodayOrderStats?merchantId=2
+     */
+    @GetMapping("/getTodayOrderStats")
+    public Result<MerchantOrderStatsVO> getTodayOrderStats(@RequestParam("merchantId") Integer merchantId) {
+        // 1. 调用 Service 层执行逻辑封装与数据查询
+        return merchantService.getTodayOrderStats(merchantId);
+    }
+
+    /**
+     * 商家工作台：获取已加入天数
+     * GET /merchant/getJoinDays?merchantId=2
+     */
+    @GetMapping("/getJoinDays")
+    public Result<Integer> getJoinDays(@RequestParam Integer merchantId) {
+        return merchantService.getJoinDays(merchantId);
+    }
 }

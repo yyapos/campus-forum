@@ -3,6 +3,7 @@ package com.shenkong.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.GoodstypeDTO;
 import com.shenkong.entity.Goodstype;
+import com.shenkong.entity.Merchant;
 import com.shenkong.service.GoodstypeService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +73,36 @@ public class GoodstypeController {
     @RequestMapping("/getPreGoodstype")
     public Result<List<GoodstypeDTO>> getPreGoodstype() {
         return goodstypeService.getPreGoodstype();
+    }
+
+
+
+
+
+    /**
+     * 商家端：获取可选分类名称列表
+     * 前端调用示例：/goodstype/getMerchantGoodstypeNames?merchantId=1
+     */
+    @RequestMapping("/getMerchantGoodstypeNames")
+    public Result<List<String>> getMerchantGoodstypeNames(@RequestParam Integer merchantId) {
+        // 直接校验参数
+        if (merchantId == null) {
+            return Result.error("商家ID不能为空");
+        }
+        return goodstypeService.getMerchantGoodstypeNames(merchantId);
+    }
+
+    /**
+     * 商家端：添加私有子分类
+     * 前端传 JSON：{ "goodsTypeName": "特色拉面", "merchantId": 1 }
+     */
+    @RequestMapping("/addMerchantPrivateType")
+    public Result<Integer> addMerchantPrivateType(@RequestBody Goodstype goodstype) {
+        // 从实体对象中获取 merchantId
+        if (goodstype == null || goodstype.getMerchantId() == null) {
+            return Result.error("分类内容或商家ID不能为空");
+        }
+        return goodstypeService.addMerchantPrivateType(goodstype, goodstype.getMerchantId());
     }
 
 }
