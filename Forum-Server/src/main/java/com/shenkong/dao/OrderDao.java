@@ -146,4 +146,18 @@ public interface OrderDao extends BaseMapper<Order> {
      * 统计商家今日经营数据（订单量与收益）
      */
     MerchantTodayVO selectMerchantTodayStatistics(@Param("merchantId") Integer merchantId);
+
+
+    @Select("SELECT merchantProfit FROM t_order WHERE merchantId = #{merchantId} " +
+            "AND orderTime LIKE CONCAT(#{today}, '%') " +  // 用CONCAT函数拼接通配符
+            "AND orderStatus = '4'")
+    List<String> getTodayEarnings(@Param("merchantId") Integer merchantId, @Param("today") String today);
+    /**
+     * 查询商家所有订单的收益
+     * @param merchantId 商家ID
+     * @return 所有订单的收益列表（字符串形式）
+     */
+    @Select("SELECT merchantProfit FROM t_order WHERE merchantId = #{merchantId} " +
+            "AND orderStatus = '4'")
+    List<String> getAllEarnings(Integer merchantId);
 }

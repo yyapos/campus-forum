@@ -111,4 +111,7 @@ public interface OrderService {
      * @return 统计结果
      */
     Result<MerchantTodayVO> getMerchantTodayStats(Integer merchantId);
+
+    Result<Double> getTodayEarnings(Integer merchantId);
+     Result<Double> getAllEarnings(Integer merchantId);
 }
