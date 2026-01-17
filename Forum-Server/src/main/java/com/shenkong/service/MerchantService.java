@@ -5,6 +5,7 @@ import com.shenkong.dto.MerchantDTO;
 import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.util.Result;
+import com.shenkong.vo.MerchantOrderStatsVO;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -123,9 +124,31 @@ public interface MerchantService {
 
     // 商家端
 
-    /** 商家端查询商家审核状态
-     * @param tel 商家手机号
-     * @return 商家审核状态
+    /**
+     * 商家端：修改经营范围
+     * 逻辑：接收前端选中的标签列表，转换为顿号“、”分隔的字符串存入数据库
+     * @param merchantId 当前操作的商家ID
+     * @param typeNames 前端选中的分类名称集合（包含系统分类和自定义私有分类）
+     * @return 操作影响行数
      */
-    Result<String> getMerchantStatus(String tel);
+    Result<Integer> saveBusinessScope(Integer merchantId, List<String> typeNames);
+
+    /**
+     * 商家端：提交店铺认证信息（精简版）
+     * 逻辑：根据手机号更新认证信息，上传资质图，状态改为 1 (待审核)
+     */
+    Result<Integer> submitMerchantAuth(MerchantDTO merchantDTO, MultipartFile[] licenseFiles);
+
+    /**
+     * 商家工作台：获取今日订单实时统计数据
+     * @param merchantId 商家ID
+     * @return 包含今日订单数、已支付、待支付、已完成的统计结果
+     */
+    Result<MerchantOrderStatsVO> getTodayOrderStats(Integer merchantId);
+    /**
+     * 获取商家已加入平台的天数
+     * @param merchantId 商家ID
+     * @return 天数
+     */
+    Result<Integer> getJoinDays(Integer merchantId);
 }

@@ -7,6 +7,7 @@ import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
 import com.shenkong.vo.ShopCarItemVO;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -102,6 +103,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     /**
      * 获取配送费设置规则
      */
+    @MapKey("perKmFee")
     Map<String, Object> selectRiderRule();
 
     /**

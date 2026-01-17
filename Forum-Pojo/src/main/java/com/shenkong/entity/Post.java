@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,7 +15,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 
+ *
  * @TableName t_post
  */
 @TableName(value ="t_post")
@@ -88,5 +89,14 @@ public class Post {
 
     @TableField(exist = false)
     private Integer isLike;
+
+    @TableField(exist = false)
+    private List<Integer> pictureIds;
+
+    /**
+     * 帖子图片URL列表（非数据库字段，用于前端展示）
+     */
+    @TableField(exist = false)
+    private List<String> imgUrls;
 
 }

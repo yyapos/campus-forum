@@ -81,4 +81,15 @@
         and g.shelfStatus = '0'
     </select>
 
+    <select id="getTodayOrderStats" resultType="com.shenkong.vo.MerchantOrderStatsVO">
+        SELECT
+            COUNT(orderId) AS todayOrderCount,
+            IFNULL(SUM(CASE WHEN orderStatus IN ('2','3','4','5','6','7') THEN 1 ELSE 0 END), 0) AS paidOrderCount,
+            IFNULL(SUM(CASE WHEN orderStatus = '1' THEN 1 ELSE 0 END), 0) AS pendingPayCount,
+            IFNULL(SUM(CASE WHEN orderStatus = '4' THEN 1 ELSE 0 END), 0) AS completedOrderCount
+        FROM t_order
+        WHERE merchantId = #{merchantId}
+          AND TO_DAYS(orderTime) = TO_DAYS(NOW())
+          AND delflag = '0'
+    </select>
 </mapper>

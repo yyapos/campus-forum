@@ -6,6 +6,7 @@ import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
 import com.shenkong.vo.ClassifyGoodsVO;
 import com.shenkong.vo.MPVO;
+import com.shenkong.vo.MerchantOrderStatsVO;
 import io.lettuce.core.dynamic.annotation.Key;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
@@ -80,4 +81,19 @@ public interface MerchantDao extends BaseMapper<Merchant> {
 
     List<MPVO> getPersonal(@Param("merchantId") Integer merchantId);
 
-    List<ClassifyGoodsVO> selectFoodGoodsBaseVO(@Param("goodsTypeId") Integer goodsTypeId);}
+    List<ClassifyGoodsVO> selectFoodGoodsBaseVO(@Param("goodsTypeId") Integer goodsTypeId);
+// 获取商户的今日订单统计信息
+    /**
+     * 聚合查询今日订单统计
+     * 根据字典表 dkey 划分：
+     * 待支付：1
+     * 已完成：4
+     * 已支付：1 以外的所有有效状态 (2,3,4,5,6,7)
+     */
+    MerchantOrderStatsVO getTodayOrderStats(@Param("merchantId") Integer merchantId);
+
+
+
+
+
+}

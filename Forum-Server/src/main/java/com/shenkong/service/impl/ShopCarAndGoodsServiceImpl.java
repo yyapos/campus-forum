@@ -226,7 +226,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
         ShopCarVO cart = preview.getData().getMerchantCarts().get(0);
 
-        // 【新增】：商家营业状态校验 (开关与营业时间)
+        // 商家营业状态校验 (开关与营业时间)
         if (!"1".equals(cart.getIsopen())) {
             return Result.error("商家[" + cart.getMerchantName() + "]休息中，暂不接单");
         }
@@ -237,18 +237,20 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             }
         }
 
-        // 【新增】：起送价安全检查
+        // 起送价安全检查
         if (!"1".equals(cart.getIsReachMinOrder())) {
             return Result.error("订单未达到该商家起送价(" + cart.getMinOrderAmount() + "元)");
         }
 
         List<ShopCarItemVO> items = cart.getItems();
 
-        // 2. 预查默认收货地址
+        // 2. 预查收货地址：优先默认地址，无默认则取第一条
         OrderUserAddress defaultAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, null);
-        if (defaultAddress == null) return Result.error("请先设置默认收货地址");
-        String initialFullAddress = defaultAddress.getContactAddress() + (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
+        if (defaultAddress == null) return Result.error("您的地址库为空，请先添加收货地址");
 
+        // 拼接完整地址字符串
+        String initialFullAddress = defaultAddress.getContactAddress() +
+                (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
         // 3. 收益费率与分账计算
         BigDecimal merchantRate = shopCarAndGoodsDao.selectMerchantRateByName(cart.getMerchantName());
         BigDecimal partnerRate = shopCarAndGoodsDao.selectPartnerRate();
@@ -268,8 +270,8 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                 rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
                 rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
             } else {
-                rowMerchant = rowTotal.multiply(merchantRate).setScale(4, RoundingMode.HALF_UP);
-                rowPartner = rowTotal.multiply(partnerRate).setScale(4, RoundingMode.HALF_UP);
+                rowMerchant = rowTotal.multiply(merchantRate).setScale(2, RoundingMode.HALF_UP);
+                rowPartner = rowTotal.multiply(partnerRate).setScale(2, RoundingMode.HALF_UP);
             }
             sumMerchant = sumMerchant.add(rowMerchant);
             sumPartner = sumPartner.add(rowPartner);
@@ -406,7 +408,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
         LocalTime nowTime = LocalTime.now();
         for (ShopCarVO cart : checkedCarts) {
-            // 【新增】：商家营业状态校验 (开关与营业时间)
+            // 商家营业状态校验 (开关与营业时间)
             if (!"1".equals(cart.getIsopen())) {
                 return Result.error("商家[" + cart.getMerchantName() + "]休息中，暂不接单");
             }
@@ -423,10 +425,15 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         }
 
         // 3. 预查默认地址
+        // 3. 预查收货地址：优先获取默认地址，若无默认则获取该用户录入的第一个地址
         OrderUserAddress defaultAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, null);
-        if (defaultAddress == null) return Result.error("请先设置默认收货地址");
-        String initialFullAddress = defaultAddress.getContactAddress() + (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
+        if (defaultAddress == null) {
+            return Result.error("您的地址库为空，请先添加收货地址");
+        }
 
+        // 拼接完整地址字符串（处理门牌号可能为 null 的情况）
+        String initialFullAddress = defaultAddress.getContactAddress() +
+                (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
         // 4. 初始化汇总变量
         String currentPayBatchNum = "PAY" + System.currentTimeMillis() + (int)((Math.random() * 9 + 1) * 1000);
         BigDecimal totalBatchAmount = BigDecimal.ZERO;
@@ -459,8 +466,8 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                     rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
                     rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
                 } else {
-                    rowMerchant = rowTotal.multiply(merchantRate).setScale(4, RoundingMode.HALF_UP);
-                    rowPartner = rowTotal.multiply(partnerRate).setScale(4, RoundingMode.HALF_UP);
+                    rowMerchant = rowTotal.multiply(merchantRate).setScale(2, RoundingMode.HALF_UP);
+                    rowPartner = rowTotal.multiply(partnerRate).setScale(2, RoundingMode.HALF_UP);
                 }
                 sumMerchant = sumMerchant.add(rowMerchant);
                 sumPartner = sumPartner.add(rowPartner);
@@ -524,19 +531,29 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
     // --- 内部辅助方法 ---
 
+    // --- 内部辅助方法 ---
+
     private BigDecimal getCachedDeliveryFee(Integer merchantId, Integer addressId, String merchantAddr, String userAddr) {
+        // 由于地址API暂时无法调用，此处简化逻辑，不再计算Hash和读取Redis，直接返回固定值
+        // 如果后续恢复，可取消注释下面的代码
+        /*
         String addrHash = Integer.toHexString((merchantAddr + userAddr).hashCode());
         String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId + ":" + addrHash;
         Object cached = redisUtil.getValue(cacheKey);
         if (cached != null) return new BigDecimal(cached.toString());
+        */
 
         BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
+        // 即使计算逻辑异常，也确保返回 2.00
         if (fee.compareTo(BigDecimal.ZERO) == 0) fee = new BigDecimal("2.00");
-        redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
         return fee;
     }
 
     private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
+        // 【临时逻辑】由于地址API无法调用，固定返回配送费 2.00 元
+        return new BigDecimal("2.00").setScale(2, RoundingMode.HALF_UP);
+
+        /* 原逻辑已暂时屏蔽
         if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
         try {
             Map<String, Object> rule = shopCarAndGoodsDao.selectRiderRule();
@@ -559,5 +576,6 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         } catch (Exception e) {
             return new BigDecimal("2.00");
         }
+        */
     }
 }

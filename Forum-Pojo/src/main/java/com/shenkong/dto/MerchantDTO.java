@@ -53,12 +53,10 @@ public class MerchantDTO {
     // 审核状态的中文名称
     private String statusName;
 
-    // 店长名
-     private String manager;
+    // 商家余额
+    private BigDecimal totalincome;
     //  营业执照图片(多张用逗号隔开)
     private String licenseimgs;
-    // 当前收益
-    private BigDecimal totalincome;
     // 失败原因
      private String note;
     // 经营范围

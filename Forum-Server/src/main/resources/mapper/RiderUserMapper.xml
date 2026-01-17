@@ -159,7 +159,6 @@
         o.merchantId,
         m.merchantName,
         m.address as merchantAddress,
-        m.manager,
         m.tel
         FROM t_order o
         LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
@@ -199,7 +198,6 @@
             ro.riderProfit,
             o.merchantName,
             m.address AS merchantAddress,
-            m.manager AS merchantManager,
             m.tel AS merchantTel
         FROM t_rider_order ro
                  LEFT JOIN t_order o ON ro.riderOrderNum = o.orderNum
@@ -303,5 +301,50 @@
     <!--根据riderId查询骑手里程-->
     <select id="selectRiderOrderMileage" parameterType="java.lang.Integer" resultType="java.math.BigDecimal">
         SELECT SUM(riderOrderMileage) FROM t_rider_order WHERE riderId = #{riderId} and status = 4
+    </select>
+    <!-- 分页查询骑手已完成订单-->
+    <select id="selectRiderCompletedOrder" resultType="com.shenkong.vo.RiderCompletedOrderVO">
+        SELECT
+            ro.riderOrderId,
+            ro.riderOrderNum,
+            o.merchantName,
+            o.address,
+            ro.riderProfit
+        FROM t_rider_order ro
+                 LEFT JOIN t_order o ON ro.riderOrderNum = o.orderNum
+        WHERE ro.riderId = #{riderId}
+          AND ro.status = '4'
+          AND o.delflag = '0'
+        ORDER BY ro.completeTime DESC
+    </select>
+    <!-- 根据riderOrderId查询t_rider_order详情 -->
+    <select id="selectRiderOrderById" parameterType="java.lang.Integer" resultType="com.shenkong.entity.RiderOrder">
+        SELECT
+            riderOrderId,
+            riderId,
+            riderName,
+            serviceName,
+            riderOrderNum,
+            address,
+            outUserTel,
+            riderTel,
+            riderProfit,
+            status,
+            completeTime
+        FROM t_rider_order
+        WHERE riderOrderId = #{riderOrderId}
+    </select>
+
+    <!-- 根据订单编号查询t_order详情 -->
+    <select id="selectOrderByOrderNum" parameterType="map" resultType="com.shenkong.entity.Order">
+        SELECT
+            orderId,
+            orderNum,
+            outUserName,
+            contactTel,
+            serviceName,
+            delflag
+        FROM t_order
+        WHERE orderNum = #{orderNum} AND delflag = #{delflag}
     </select>
 </mapper>
