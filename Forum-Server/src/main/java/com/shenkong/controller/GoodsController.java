@@ -4,50 +4,127 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Goods;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
+import com.shenkong.service.GoodsImageService;
 import com.shenkong.service.GoodsService;
+import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @Author: shenkong_wang
- * @Description: TODO
- * @Date: 2025/12/4  9:37
- * @Version: 1.0
- */
 @RestController
 @RequestMapping("/goods")
 public class GoodsController {
 
     @Autowired
     private GoodsService goodsService;
+    @Autowired
+    private GoodsImageService goodsImageService;
+    @Autowired
+    private FileUploadUtil fileUploadUtil; // 复用原有工具类
+
+    // ======================== 新增：商品图片上传（复用uploadAvatar） ========================
+    /**
+     * 上传商品主图（单张，和帖子图片上传逻辑一致）
+     */
+    @PostMapping("/upload/main")
+    public Result<String> uploadMainImage(@RequestParam("file") MultipartFile file) {
+        try {
+            String imageUrl = fileUploadUtil.uploadAvatar(file); // 复用头像上传方法
+            return Result.success(imageUrl);
+        } catch (IOException | IllegalArgumentException e) {
+            return Result.error("主图上传失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 上传商品详情图（多张，和帖子多图上传逻辑一致）
+     */
+    @PostMapping("/upload/detail")
+    public Result<List<String>> uploadDetailImages(@RequestParam("files") MultipartFile[] files) {
+        try {
+            List<String> urls = new ArrayList<>();
+            for (MultipartFile file : files) {
+                if (!file.isEmpty()) {
+                    urls.add(fileUploadUtil.uploadAvatar(file)); // 复用头像上传方法
+                }
+            }
+            return Result.success(urls);
+        } catch (IOException | IllegalArgumentException e) {
+            return Result.error("详情图上传失败：" + e.getMessage());
+        }
+    }
+
+    // ======================== 修改：添加商品（关联图片） ========================
     @PostMapping("/addGoods")
-    public Result<Integer> addGoods(Goods goods) {
+    public Result<Integer> addGoods(
+            @RequestBody Goods goods) {
         try {
-            return goodsService.addGoods(goods);
-        } catch (IllegalArgumentException e) {
-            return Result.error(e.getMessage());
-        } catch (IOException e) {
-            return Result.error("图片上传失败：" + e.getMessage());
+            String mainImageUrl = goods.getMainImageUrl();
+            List<String> detailImageUrls = goods.getDetailImageUrls();
+            // 1. 添加商品基础信息
+            Result<Integer> goodsResult = goodsService.addGoods(goods);
+            if (goodsResult.getCode() != 200) {
+                return goodsResult;
+            }
+            Integer goodsId = goods.getGoodsId(); // 新增后获取商品ID
+            // 2. 保存主图
+            if (mainImageUrl != null) {
+                goodsImageService.saveGoodsImages(goodsId, List.of(mainImageUrl), "main");
+            }
+            // 3. 保存详情图
+            if (detailImageUrls != null && !detailImageUrls.isEmpty()) {
+                goodsImageService.saveGoodsImages(goodsId, detailImageUrls, "detail");
+            }
+            return Result.success(1);
         } catch (Exception e) {
-            e.printStackTrace();
-            return Result.error("商品添加失败：" + e.getMessage());
+            return Result.error("添加失败：" + e.getMessage());
         }
     }
 
-    @RequestMapping("/updateGoods")
-    public Result<Integer> updateGoods(@RequestBody Goods goods) {
+    // ======================== 修改：更新商品（关联图片） ========================
+    @PostMapping("/updateGoods")
+    public Result<Integer> updateGoods(
+            @RequestBody Goods goods
+    ) {
         try {
-            return goodsService.updateGoods(goods);
+            String mainImageUrl = goods.getMainImageUrl();
+            List<String> detailImageUrls = goods.getDetailImageUrls();
+            // 1. 更新商品基础信息
+            Result<Integer> goodsResult = goodsService.updateGoods(goods);
+            if (goodsResult.getCode() != 200) {
+                return goodsResult;
+            }
+            Integer goodsId = goods.getGoodsId();
+            // 2. 更新主图（传了新路径才更）
+            if (mainImageUrl != null) {
+                goodsImageService.saveGoodsImages(goodsId, List.of(mainImageUrl), "main");
+            }
+            // 3. 更新详情图（传了新路径才更）
+            if (detailImageUrls != null && !detailImageUrls.isEmpty()) {
+                goodsImageService.saveGoodsImages(goodsId, detailImageUrls, "detail");
+            }
+            return Result.success(1);
         } catch (Exception e) {
-            e.printStackTrace();
-            return Result.error("商品更新失败：" + e.getMessage());
+            return Result.error("更新失败：" + e.getMessage());
         }
     }
 
+    // ======================== 修改：查询商品（组装图片信息） ========================
+    @GetMapping("/showGoods")
+    public Result<Goods> showGoods(@RequestParam Integer id) {
+        Goods goods = goodsService.showGoods(id);
+        // 组装图片信息
+        goods.setMainImage(goodsImageService.getMainImage(id));
+        goods.setDetailImages(goodsImageService.getDetailImages(id));
+        return Result.success(goods);
+    }
+
+    // ======================== 原有接口（保留不变） ========================
     @GetMapping("/list")
     public Result<IPage<Goods>> getGoodsList(
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -57,13 +134,18 @@ public class GoodsController {
             @RequestParam(required = false) String status
     ) {
         try {
-            return goodsService.getGoodsList(pageNum, pageSize, goodsName,shelfStatus,status);
+            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status);
+            // 为列表中每个商品组装主图
+            result.getData().getRecords().forEach(goods -> {
+                goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
+            });
+            return result;
         } catch (Exception e) {
-            e.printStackTrace();
-            return Result.error("查询商品列表失败：" + e.getMessage());
+            return Result.error("查询失败：" + e.getMessage());
         }
     }
 
+    // 其他原有接口（deleteGoods/changeGoodsShelfStatus/insertModel等）保留不变...
     @RequestMapping("/deleteGoods")
     public Result<Integer> deleteGoods(@RequestParam Integer goodsId){
         return this.goodsService.deleteGoods(goodsId);
@@ -90,21 +172,9 @@ public class GoodsController {
     }
 
     @RequestMapping("/insertModelType")
-    public Result<Integer> insertModelType(@RequestBody ModelType modeltype){
+    public Result<Integer> insertModelType(@RequestBody ModelType modeltype) {
         return this.goodsService.insertModelType(modeltype);
     }
-
-
-    @RequestMapping("/showGoods")
-    public Result<Goods> showGoods(Integer id){
-        Goods goods = this.goodsService.showGoods(id);
-
-        return Result.success(goods);
-    }
-
-
-
-
 
     /**
      * 通过商品类型id查询该类型下的商品列表
