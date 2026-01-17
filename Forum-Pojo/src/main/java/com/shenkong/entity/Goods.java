@@ -111,4 +111,14 @@ public class Goods {
     @TableField(exist = false)
     private List<Integer> modelTypeList;
 
+    @TableField(exist = false)
+    private String mainImage;    // 主图路径（查询时组装）
+    @TableField(exist = false)
+    private List<String> detailImages;
+    // ========== 新增：接收图片路径的字段（非数据库字段）==========
+    @TableField(exist = false) // 关键：标记为非数据库字段，避免MyBatisPlus操作时报错
+    private String mainImageUrl; // 主图路径（前端传）
+    @TableField(exist = false)
+    private List<String> detailImageUrls;
+
 }

@@ -65,8 +65,6 @@ public class GoodsServiceImpl implements GoodsService {
             // 上传图片并获取访问路径
             goodsPictureUrl = uploadUtil.uploadAvatar(goods.getImg());
             goods.setGoodsPicture(goodsPictureUrl);
-        } else {
-            return Result.error("没有图片");
         }
 
         int insertCount = goodsDao.insert(goods);
@@ -157,11 +155,9 @@ public class GoodsServiceImpl implements GoodsService {
     @Override
     public Goods showGoods(Integer id) {
         Goods goods = this.goodsDao.showGoods(id);
-//        String type = this.goodsDao.getType(id);
-        List<Integer> model = this.goodsDao.getModel(goods.getModelId());
-        System.out.println(model);
-        goods.setModelTypeList(model);
-        System.out.println(goods);
+        List<Integer> modelIds = this.goodsDao.getModel(goods.getModelId());
+        goods.setModelTypeList(modelIds);
+        // 移除图片相关逻辑，由Controller层调用GoodsImageService组装
         return goods;
     }
 
