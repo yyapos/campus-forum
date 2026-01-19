@@ -730,16 +730,25 @@ public class MerchantServiceImpl implements MerchantService {
             }
         }
 
+        // --- 处理经营范围转换逻辑 ---
+        String scopeString = merchantDTO.getBusinessscope();
+        if (merchantDTO.getBusinessScopeList() != null && !merchantDTO.getBusinessScopeList().isEmpty()) {
+            // 将 List 转换为顿号分隔的字符串
+            scopeString = String.join("、", merchantDTO.getBusinessScopeList());
+        }
+
         // 3. 构建更新条件：按手机号匹配记录
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getTel, merchantDTO.getTel());
 
-        // 4. 设置更新字段（仅包含你指定的字段）
+        // 4. 设置更新字段（补充了 Businessscope 字段）
         updateWrapper.set(Merchant::getMerchantName, merchantDTO.getMerchantName()) // 商家名
                 .set(Merchant::getPartnerId, merchantDTO.getPartnerId())       // 合伙人
                 .set(Merchant::getPaymentAccount, merchantDTO.getPaymentAccount()) // 打款账户
                 .set(Merchant::getEmail, merchantDTO.getEmail())               // 邮箱
                 .set(Merchant::getLicenseimgs, merchantDTO.getLicenseimgs())   // 营业资质
+                // 关键修正：将处理好的经营范围字符串存入数据库
+                .set(scopeString != null, Merchant::getBusinessscope, scopeString)
                 .set(Merchant::getStatus, "1") // 状态设为待审核
                 .set(Merchant::getDel, "0");   // 确保审核可见
 
@@ -749,6 +758,9 @@ public class MerchantServiceImpl implements MerchantService {
         return row > 0 ? Result.success(row) : Result.error("提交失败，未找到对应手机号的商家");
     }
 
+    /**
+     * 获取今日订单统计实现
+     */
     @Override
     public Result<MerchantOrderStatsVO> getTodayOrderStats(Integer merchantId) {
         // 1. 基础校验
@@ -773,6 +785,9 @@ public class MerchantServiceImpl implements MerchantService {
         return Result.success(stats);
     }
 
+    /**
+     * 获取商家加入天数实现
+     */
     @Override
     public Result<Integer> getJoinDays(Integer merchantId) {
         if (merchantId == null) {
