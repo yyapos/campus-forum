@@ -283,4 +283,14 @@
               AND delflag = 0
         )
     </select>
+
+    <select id="selectPureProfitByDate" resultType="java.lang.String">
+        SELECT
+            merchantProfit
+        FROM t_order
+        WHERE merchantId = #{merchantId}
+          AND DATE(orderTime) = #{date}
+          AND orderStatus = '4'
+          AND delflag = '0'
+    </select>
 </mapper>

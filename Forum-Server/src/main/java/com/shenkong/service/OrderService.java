@@ -5,12 +5,10 @@ import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.util.Result;
-import com.shenkong.vo.MerchantTakeoutOrderVO;
-import com.shenkong.vo.MerchantTodayVO;
-import com.shenkong.vo.TakeoutOrderDetailVO;
-import com.shenkong.vo.TakeoutOrderListVO;
+import com.shenkong.vo.*;
 
 import java.util.List;
+import java.util.Map;
 
 public interface OrderService {
     //查询服务人员订单列表
@@ -105,13 +103,45 @@ public interface OrderService {
      * @param merchantId 商家ID（用于安全校验，确保商家只能操作自己的订单）
      */
     Result<String> finishPreparation(Integer orderId, Integer merchantId);
-    /**
-     * 统计商家今日经营数据（订单量与收益）
-     * @param merchantId 商家ID
-     * @return 统计结果
-     */
-    Result<MerchantTodayVO> getMerchantTodayStats(Integer merchantId);
+
 
     Result<Double> getTodayEarnings(Integer merchantId);
      Result<Double> getAllEarnings(Integer merchantId);
+
+    /**
+     * 获取商家进行中的订单列表 (聚合待出餐、待取货、配送中状态)
+     * @param merchantId 商家ID
+     * @return 封装好的 MerchantTakeoutOrderVO 列表
+     */
+    Result<List<MerchantTakeoutOrderVO>> getMerchantOngoingOrderList(Integer merchantId);
+
+
+
+
+
+    // 合伙人端 统计我的商户订单信息
+    /**
+     * 获取合伙人关联商家的订单统计数据
+     * @param partnerId 合伙人ID
+     * @return 包含今日总订单和累计总订单的结果封装
+     */
+    Result<Map<String, Object>> getPartnerMerchantOrderStats(Integer partnerId);
+    /**
+     * 获取合伙人旗下所有商家的订单列表（不分页）
+     * @param partnerId 合伙人ID
+     * @return 订单列表
+     */
+    Result<List<PartnerOrderVO>> getPartnerOrderList(Integer partnerId);
+    /**
+     * 获取合伙人旗下的商家列表（仅包含ID和名称）
+     * @param partnerId 合伙人ID
+     * @return 包含商家简要信息的列表
+     */
+    Result<List<PartnerMerchantVO>> getMerchantListByPartner(Integer partnerId);
+    /**
+     * 获取选中商家的今日统计数据（营业额、总订单数、已完成订单数）
+     * @param merchantId 商家ID
+     * @return 包含统计数据的 VO 对象
+     */
+    Result<MerchantDataVO> getMerchantTodayData(Integer merchantId);
 }

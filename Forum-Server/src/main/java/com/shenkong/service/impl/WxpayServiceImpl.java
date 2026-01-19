@@ -128,11 +128,16 @@ public class WxpayServiceImpl implements WxpayService {
 
     /**
      * 处理微信支付异步回调
+     * 逻辑：
+     * 1. 根据 merchantId 判断订单类型
+     * 2. 外卖订单 (merchantId != null): 状态 1 -> 3
+     * 3. 服务订单 (merchantId == null): 状态 1 -> 4，并累加服务人员收益到其余额
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String handleGoodsPayNotify(String notifyData) {
         try {
+            // 1. 解密回调数据
             String plainText = decryptV3NotifyDataByJDK(notifyData);
             JSONObject notifyJson = JSON.parseObject(plainText);
 
@@ -141,20 +146,43 @@ public class WxpayServiceImpl implements WxpayService {
             }
 
             String payBatchNum = notifyJson.getString("out_trade_no");
-            JSONObject amountJson = notifyJson.getJSONObject("amount");
 
+            // 2. 获取该批次下的所有子订单
+            List<Order> orders = shopCarAndGoodsDao.selectOrdersByBatchNum(payBatchNum);
+            if (orders == null || orders.isEmpty()) {
+                logger.error("回调处理失败：未找到批次号 {} 对应的订单", payBatchNum);
+                return "FAIL";
+            }
+
+            // 3. 判断类型（以第一条订单为准）
+            Order sample = orders.get(0);
+            // 核心判断：merchantId 为空是服务订单，否则是外卖订单
+            boolean isServiceOrder = (sample.getMerchantId() == null || sample.getMerchantId() == 0);
+            String targetStatus = isServiceOrder ? "4" : "3";
+
+            // 4. 解析金额（用于 SQL 校验，防止金额篡改）
+            JSONObject amountJson = notifyJson.getJSONObject("amount");
             BigDecimal totalPayAmount = new BigDecimal(amountJson.getString("total"))
                     .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
 
-            // 批量修改该批次下订单状态为 3
-            int rows = shopCarAndGoodsDao.updateStatusByBatchNum(payBatchNum, totalPayAmount, "3");
+            // 5. 修改订单状态
+            int rows = shopCarAndGoodsDao.updateStatusByBatchNum(payBatchNum, totalPayAmount, targetStatus);
 
-            if (rows > 0) {
-                logger.info("批次支付成功，批次号: {}", payBatchNum);
-                return "SUCCESS";
-            } else {
-                return "FAIL";
+            // 6. 只有是【服务订单】且【状态修改成功】时，才处理余额累加
+            if (rows > 0 && isServiceOrder) {
+                for (Order order : orders) {
+                    // 安全校验：确保服务人员 ID 和 收益都不为空才执行加钱操作
+                    if (order.getServiceStaffId() != null && order.getServiceProfit() != null) {
+                        // 调用 DAO 更新 t_outuser 表的 totalMoney 字段
+                        shopCarAndGoodsDao.addStaffBalance(order.getServiceStaffId(), order.getServiceProfit());
+                    }
+                }
+                logger.info("服务订单处理完成：状态更新为4，且已累加服务人员收益。批次号: {}", payBatchNum);
+            } else if (rows > 0) {
+                logger.info("外卖订单处理完成：状态更新为3。批次号: {}", payBatchNum);
             }
+
+            return rows > 0 ? "SUCCESS" : "FAIL";
         } catch (Exception e) {
             logger.error("处理合并支付回调异常", e);
             return "FAIL";

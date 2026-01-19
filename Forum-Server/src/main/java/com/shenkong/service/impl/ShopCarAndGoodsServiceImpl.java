@@ -311,9 +311,13 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
         // 7. 明细迁移
         List<OrderItemDTO> orderItems = items.stream().map(item -> OrderItemDTO.builder()
-                .orderId(orderId).goodsId(item.getGoodsId()).goodsName(item.getGoodsName())
-                .modelId(item.getModelId()).goodsNum(item.getQuantity())
-                .goodsTypeId(item.getGoodsTypeId()).goodsTypeName(item.getGoodsTypeName())
+                .orderId(orderId).goodsId(item.getGoodsId())
+                .goodsName(item.getGoodsName())
+                .modelId(item.getModelId())
+                .goodsNum(item.getQuantity())
+                .goodsTypeId(item.getGoodsTypeId())
+                .goodsTypeName(item.getGoodsTypeName())
+                .price(item.getPrice())
                 .build()).collect(Collectors.toList());
         shopCarAndGoodsDao.batchInsertOrderItems(orderItems);
         this.clearMerchantCart(outUserId, merchantId);

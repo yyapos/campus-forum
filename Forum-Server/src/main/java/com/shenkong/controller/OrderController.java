@@ -6,14 +6,10 @@ import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.service.OrderService;
 import com.shenkong.util.Result;
-import com.shenkong.vo.MerchantTakeoutOrderVO;
-import com.shenkong.vo.MerchantTodayVO;
-import com.shenkong.vo.TakeoutOrderDetailVO;
-import com.shenkong.vo.TakeoutOrderListVO;
+import com.shenkong.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -224,15 +220,6 @@ public class OrderController {
     }
 
     /**
-     * 获取商家今日经营统计数据
-     * 场景：商家端首页顶部看板刷新
-     */
-    @GetMapping("/getTodayStats")
-    public Result<MerchantTodayVO> getTodayStats(@RequestParam Integer merchantId) {
-        return orderService.getMerchantTodayStats(merchantId);
-    }
-
-    /**
      * 商家端计算今日收益
      */
      @GetMapping("/getTodayEarnings")
@@ -245,8 +232,54 @@ public class OrderController {
         return orderService.getAllEarnings(merchantId);
     }
 
-//    @GetMapping("/getTodayEarnings")
-//    public String getTodayEarnings() {
-//        return LocalDateTime.now().toString().split("T")[0];
-//    }
+    /**
+     * 获取商家进行中的订单列表
+     * 涵盖：待出餐、待取货、配送中
+     */
+    @GetMapping("/getMerchantOngoingOrders")
+    public Result<List<MerchantTakeoutOrderVO>> getMerchantOngoingOrders(@RequestParam Integer merchantId) {
+        return orderService.getMerchantOngoingOrderList(merchantId);
+    }
+
+
+
+
+    // 合伙人端 统计商户订单信息
+
+    /**
+     * 合伙人首页统计（今日/累计订单）
+     */
+    @GetMapping("/stats")
+    public Result<Map<String, Object>> getStats(@RequestParam("partnerId") Integer partnerId) {
+        if (partnerId == null || partnerId < 1) {
+            return Result.error("合伙人ID缺失");
+        }
+        return orderService.getPartnerMerchantOrderStats(partnerId);
+    }
+
+    /**
+     * 合伙人端：获取下属商家所有订单明细列表 (App端直接加载)
+     * 请求方式：GET
+     */
+    @GetMapping("/partnerOrderList")
+    public Result<List<PartnerOrderVO>> getPartnerOrderList(@RequestParam("partnerId") Integer partnerId) {
+        if (partnerId == null || partnerId < 1) {
+            return Result.error("获取列表失败：合伙人ID缺失或非法");
+        }
+        return orderService.getPartnerOrderList(partnerId);
+    }
+    /**
+     * 获取合伙人旗下的商家列表
+     */
+    @GetMapping("/merchants")
+    public Result<List<PartnerMerchantVO>> getMerchants(@RequestParam Integer partnerId) {
+        return orderService.getMerchantListByPartner(partnerId);
+    }
+    /**
+     * 合伙人端：获取商家今日数据详情（蓝色卡片数据）
+     */
+    @GetMapping("/merchantTodayData")
+    public Result<MerchantDataVO> getMerchantTodayData(@RequestParam Integer merchantId) {
+        return orderService.getMerchantTodayData(merchantId);
+    }
 }
