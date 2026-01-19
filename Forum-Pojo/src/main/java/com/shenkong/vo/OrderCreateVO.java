@@ -16,7 +16,7 @@ public class OrderCreateVO {
     private String receiveName;         // 收件人姓名
     private String receiveAddress;      // 收件地址
     private String receiveTel;          // 收件人电话
-    private String serviceName;         // 订单名称
+    private String serviceName;         // 订单类型
     private String serviceStaffName;    // 服务人员姓名（默认null）
     private String serviceStaffTel;     // 服务人员电话（默认null）
     private String orderNum;            // 订单编号
@@ -25,8 +25,9 @@ public class OrderCreateVO {
     private LocalDateTime orderTime;    // 下单时间
     private String payWay;              // 支付方式（固定：在线支付）
     private BigDecimal paymentAmount;   // 付款金额
+    private String detailinfo;          //订单详细信息
 //    private String sendTime;            // 配送时间（如：20:30-21:00）
-//    private String distance;            // 新增：骑行距离（格式：XXX米）
+//    private String distance;            // 骑行距离（格式：XXX米）
 
 //    // 自动生成sendTime（下单时间半小时后）
 //    public void generateDefaultSendTime(LocalDateTime orderTime) {

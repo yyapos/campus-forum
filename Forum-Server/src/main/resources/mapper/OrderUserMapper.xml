@@ -102,13 +102,11 @@
         INSERT INTO t_order_details (
             oredrId, pickName, pickAddress, pickTel, receiveName,
             receiveAddress, receiveTel, serviceStaffTel, payWay,
-            orderDetailsType, weight, dlength, width, height,
-            isSetVolume
+            orderDetailsType, detailinfo, serviceId
         ) VALUES (
                      #{orderId}, #{pickName}, #{pickAddress}, #{pickTel}, #{receiveName},
                      #{receiveAddress}, #{receiveTel}, #{serviceStaffTel}, #{payWay},
-                     #{orderDetailsType}, #{weight}, #{dlength}, #{width}, #{height},
-                     #{isSetVolume}
+                     #{orderDetailsType}, #{detailinfo}, #{serviceId}
                  )
     </insert>
 
@@ -218,16 +216,13 @@
             od.receiveAddress,
             od.receiveTel,
             o.orderTime,
-            od.orderDetailsType,
+            IFNULL(od.orderDetailsType, 0) AS orderDetailsType,
             o.orderStatus,
-            td.dictionaryName AS orderStatusName
+            '待付款' AS orderStatusName
         FROM t_order o
                  LEFT JOIN t_order_details od ON o.orderId = od.oredrId
-                 LEFT JOIN t_dictionary td
-                           ON o.orderStatus = td.dkey
-                               AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
         WHERE o.outUserId = #{outUserId}
-          AND o.orderStatus = '1'
+          AND o.orderStatus IN ('1','2','3')
           AND o.delflag = '0'
     </select>
     <!--查询待收货的订单列表 -->
@@ -332,5 +327,51 @@
             orderStatus = #{orderStatus}
         WHERE orderId = #{orderId}
           AND delflag = '0'
+    </update>
+    <!-- 根据serviceName查询serviceId -->
+    <select id="selectServiceIdByServiceName" parameterType="java.lang.String" resultType="java.lang.Integer">
+        SELECT serviceId FROM t_services
+        WHERE serviceName = #{serviceName}
+          AND delflag = '0'
+          AND status = '0'
+    </select>
+    <!-- 插入订单详情 -->
+    <insert id="insertOrderDetailsWithoutOrderId" parameterType="map" useGeneratedKeys="true" keyProperty="sendOrderDetailsId">
+        INSERT INTO t_order_details (
+            pickName, pickAddress, pickTel, receiveName,
+            receiveAddress, receiveTel, serviceStaffTel, payWay,
+            orderDetailsType, detailinfo, serviceId
+        ) VALUES (
+                     #{pickName}, #{pickAddress}, #{pickTel}, #{receiveName},
+                     #{receiveAddress}, #{receiveTel}, #{serviceStaffTel}, #{payWay},
+                     #{orderDetailsType}, #{detailinfo}, #{serviceId}
+                 )
+    </insert>
+
+    <!-- 根据sendOrderDetailsId查询订单详情 -->
+    <select id="selectOrderDetailsBySendId" parameterType="java.lang.Integer" resultType="java.util.Map">
+        SELECT
+            sendOrderDetailsId,
+            oredrId,
+            pickName,
+            pickAddress,
+            pickTel,
+            receiveName,
+            receiveAddress,
+            receiveTel,
+            orderDetailsType,
+            detailinfo,
+            serviceId,
+            (SELECT serviceName FROM t_services WHERE serviceId = td.serviceId) AS serviceName
+        FROM t_order_details td
+        WHERE sendOrderDetailsId = #{sendOrderDetailsId}
+    </select>
+
+    <!-- 更新订单详情的orderId -->
+    <update id="updateOrderDetailsOrderId">
+        UPDATE t_order_details
+        SET oredrId = #{orderId}
+        WHERE sendOrderDetailsId = #{sendOrderDetailsId}
+          AND oredrId IS NULL
     </update>
 </mapper>

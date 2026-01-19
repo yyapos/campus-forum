@@ -131,4 +131,14 @@ public interface OrderUserDao {
 
     //更新订单状态
     int updateOrderStatus(Integer orderId, String orderStatus, String orderStatusName);
+    //根据serviceName查询t_services的serviceId
+    Integer selectServiceIdByServiceName(@Param("serviceName") String serviceName);
+    //插入订单详情
+    void insertOrderDetailsWithoutOrderId(Map<String, Object> paramMap);
+
+    //根据sendOrderDetailsId查询订单详情
+    Map<String, Object> selectOrderDetailsBySendId(@Param("sendOrderDetailsId") Integer sendOrderDetailsId);
+
+    //更新订单详情的oredrId
+    int updateOrderDetailsOrderId(@Param("sendOrderDetailsId") Integer sendOrderDetailsId, @Param("orderId") Integer orderId);
 }
