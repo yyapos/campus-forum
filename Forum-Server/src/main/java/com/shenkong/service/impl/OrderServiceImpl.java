@@ -740,22 +740,17 @@ public class OrderServiceImpl implements OrderService {
      * @return 统计结果
      */
     @Override
-    public Result<Map<String, Object>> getPartnerMerchantOrderStats(Integer partnerId) {
-        // 1. 基础参数校验
+    public Result<PartnerStatsVO> getPartnerMerchantOrderStats(Integer partnerId) {
         if (partnerId == null || partnerId < 1) {
             return Result.error("查询失败：合伙人ID非法");
         }
-        // 2. 调用 DAO 层获取原始 Map 数据
-        // 返回的 Map 中，Key 为 XML 中定义的别名 (totalOrders, todayOrders)
-        Map<String, Object> stats = orderDao.selectPartnerMerchantOrderStats(partnerId);
-        // 3. 构建返回结果 Map 并处理空值 (Null Safe)
-        Map<String, Object> resultMap = new HashMap<>();
-        Object todayVal = (stats != null) ? stats.get("todayOrders") : 0;
-        Object totalVal = (stats != null) ? stats.get("totalOrders") : 0;
-        // 转换为前端易读的数值格式 (如果为 null 则返回 0)
-        resultMap.put("todayTotalOrders", todayVal != null ? todayVal : 0);
-        resultMap.put("allTotalOrders", totalVal != null ? totalVal : 0);
-        return Result.success(resultMap);
+        PartnerStatsVO stats = orderDao.selectPartnerMerchantOrderStats(partnerId);
+        if (stats == null) {
+            stats = new PartnerStatsVO();
+            stats.setAllTotalOrders(0);
+            stats.setTodayTotalOrders(0);
+        }
+        return Result.success(stats);
     }
 
     /**

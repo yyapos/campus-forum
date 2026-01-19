@@ -125,7 +125,7 @@ public interface OrderService {
      * @param partnerId 合伙人ID
      * @return 包含今日总订单和累计总订单的结果封装
      */
-    Result<Map<String, Object>> getPartnerMerchantOrderStats(Integer partnerId);
+    Result<PartnerStatsVO> getPartnerMerchantOrderStats(Integer partnerId);
     /**
      * 获取合伙人旗下所有商家的订单列表（不分页）
      * @param partnerId 合伙人ID

@@ -171,8 +171,7 @@ public interface OrderDao extends BaseMapper<Order> {
      * @param partnerId 合伙人ID
      * @return 包含 totalOrders(累计) 和 todayOrders(今日) 的 Map
      */
-    @MapKey("totalOrders")
-    Map<String, Object> selectPartnerMerchantOrderStats(@Param("partnerId") Integer partnerId);
+    PartnerStatsVO selectPartnerMerchantOrderStats(@Param("partnerId") Integer partnerId);
     /**
      * 查询合伙人旗下所有商家的订单详情列表
      * @param partnerId 合伙人ID
@@ -190,5 +189,6 @@ public interface OrderDao extends BaseMapper<Order> {
      * 根据商家ID统计今日数据（使用t_order_item中的price计算）
      */
     MerchantDataVO selectMerchantTodayData(@Param("merchantId") Integer merchantId);
+
 
 }

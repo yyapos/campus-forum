@@ -247,13 +247,14 @@ public class OrderController {
     // 合伙人端 统计商户订单信息
 
     /**
-     * 合伙人首页统计（今日/累计订单）
+     * 首页统计（今日/累计订单）
      */
     @GetMapping("/stats")
-    public Result<Map<String, Object>> getStats(@RequestParam("partnerId") Integer partnerId) {
+    public Result<PartnerStatsVO> getStats(@RequestParam("partnerId") Integer partnerId) {
         if (partnerId == null || partnerId < 1) {
             return Result.error("合伙人ID缺失");
         }
+        // 调用 Service，直接透传返回的 Result<PartnerStatsVO>
         return orderService.getPartnerMerchantOrderStats(partnerId);
     }
 
