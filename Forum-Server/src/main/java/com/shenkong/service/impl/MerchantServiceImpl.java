@@ -547,23 +547,38 @@ public class MerchantServiceImpl implements MerchantService {
         if (merchant == null || merchant.getMerchantId() == null) {
             return Result.error("商户ID不能为空，无法修改");
         }
+        Integer currentMerchantId = merchant.getMerchantId();
 
-        // 2. 唯一性校验：检查手机号或店铺名是否被其他商家占用
+        // ============ 精准的 名称+手机号 唯一性校验 ============
         LambdaQueryWrapper<Merchant> checkWrapper = new LambdaQueryWrapper<>();
         checkWrapper.eq(Merchant::getDelflag, "0")
-                .and(wrapper -> wrapper.eq(Merchant::getTel, merchant.getTel())
-                        .or()
-                        .eq(Merchant::getMerchantName, merchant.getMerchantName()))
-                // 关键：排除当前商家自身
-                .ne(Merchant::getMerchantId, merchant.getMerchantId());
+                .ne(Merchant::getMerchantId, currentMerchantId); // 始终排除自己
 
-        if (merchantDao.selectCount(checkWrapper) > 0) {
-            return Result.error("修改失败：店铺名称或手机号已被其他商家使用");
+        // ① 只有前端传了【商户名称】且不为空时，才校验名称唯一性
+        if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()) {
+            checkWrapper.clear(); // 清空原有条件，重新构建
+            checkWrapper.eq(Merchant::getDelflag, "0")
+                    .eq(Merchant::getMerchantName, merchant.getMerchantName().trim())
+                    .ne(Merchant::getMerchantId, currentMerchantId);
+            if (merchantDao.selectCount(checkWrapper) > 0) {
+                return Result.error("修改失败：店铺名称已被其他商家使用");
+            }
         }
 
-        // 3. 构造更新构造器
+        // ② 只有前端传了【手机号】且不为空时，才校验手机号唯一性
+        if (merchant.getTel() != null && !merchant.getTel().trim().isEmpty()) {
+            checkWrapper.clear(); // 清空原有条件，重新构建
+            checkWrapper.eq(Merchant::getDelflag, "0")
+                    .eq(Merchant::getTel, merchant.getTel().trim())
+                    .ne(Merchant::getMerchantId, currentMerchantId);
+            if (merchantDao.selectCount(checkWrapper) > 0) {
+                return Result.error("修改失败：手机号已被其他商家使用");
+            }
+        }
+
+        // 2. 构造更新构造器
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(Merchant::getMerchantId, merchant.getMerchantId());
+        updateWrapper.eq(Merchant::getMerchantId, currentMerchantId);
 
         try {
             // --- 处理 Logo 更新 ---
@@ -583,12 +598,11 @@ public class MerchantServiceImpl implements MerchantService {
 
                 if (!newPaths.isEmpty()) {
                     // 获取原有的图片路径
-                    Merchant currentMerchant = merchantDao.selectById(merchant.getMerchantId());
+                    Merchant currentMerchant = merchantDao.selectById(currentMerchantId);
                     String oldImgs = currentMerchant.getLicenseimgs();
 
                     String finalImgs;
                     if (oldImgs != null && !oldImgs.trim().isEmpty()) {
-                        // 增量拼接：新旧路径用“、”或“,”连接（此处沿用你之前的逗号）
                         finalImgs = oldImgs + "," + String.join(",", newPaths);
                     } else {
                         finalImgs = String.join(",", newPaths);
@@ -601,17 +615,11 @@ public class MerchantServiceImpl implements MerchantService {
             return Result.error("文件上传失败: " + e.getMessage());
         }
 
-        // 4. 基础字段动态更新逻辑
-
-        // --- 处理前端传来的经营范围数组 ---
-        // 优先判断 List 集合是否有数据
+        // 3. 基础字段动态更新逻辑 (保留你原有的全部逻辑)
         if (merchant.getBusinessScopeList() != null && !merchant.getBusinessScopeList().isEmpty()) {
-            // 将数组 ["餐饮", "超市"] 转换为字符串 "餐饮、超市" 存入数据库字段
             String scopeString = String.join("、", merchant.getBusinessScopeList());
             updateWrapper.set(Merchant::getBusinessscope, scopeString);
-        }
-        // 兼容逻辑：如果集合为空但字符串字段有值，则按字符串处理
-        else if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
+        } else if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
             updateWrapper.set(Merchant::getBusinessscope, merchant.getBusinessscope());
         }
         if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()){
@@ -629,7 +637,7 @@ public class MerchantServiceImpl implements MerchantService {
         if (merchant.getPaymentAccount() != null && !merchant.getPaymentAccount().trim().isEmpty()){
             updateWrapper.set(Merchant::getPaymentAccount, merchant.getPaymentAccount());
         }
-        if (merchant.getArea() != null && !merchant.getArea().trim().isEmpty() && !merchant.getArea().equals("||")) {
+        if (merchant.getArea() != null && !merchant.getArea().trim().isEmpty() && !"||".equals(merchant.getArea())) {
             updateWrapper.set(Merchant::getArea, merchant.getArea());
         }
         if (merchant.getEmail() != null && !merchant.getEmail().trim().isEmpty()){
@@ -654,7 +662,7 @@ public class MerchantServiceImpl implements MerchantService {
             updateWrapper.set(Merchant::getIsopen, merchant.getIsopen());
         }
 
-        // 5. 执行更新
+        // 4. 执行更新
         int row = merchantDao.update(null, updateWrapper);
 
         return row > 0 ? Result.success(row) : Result.error("修改商户资料失败");
