@@ -1,14 +1,13 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dto.OrderCreateByDetailsIdDTO;
 import com.shenkong.dto.OrderCreateDTO;
+import com.shenkong.dto.OrderDetailsCreateDTO;
 import com.shenkong.dto.OrderUserDTO;
 import com.shenkong.service.OrderUserService;
 import com.shenkong.util.Result;
-import com.shenkong.vo.OrderCreateVO;
-import com.shenkong.vo.OrderDetailVO;
-import com.shenkong.vo.OrderStaffPageVO;
-import com.shenkong.vo.PayOrderResultVO;
+import com.shenkong.vo.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -68,11 +67,19 @@ public class OrderUserController {
         return orderUserService.deleteAddress(paramMap);
     }
     /**
-     * 创建订单接口
+     * 第一步：创建订单详情
      */
-    @RequestMapping("/createOrder")
-    public Result<OrderCreateVO> createOrder(@RequestBody OrderCreateDTO dto) {
-        return orderUserService.createOrder(dto);
+    @RequestMapping("/createOrderDetails")
+    public Result<OrderDetailsCreateVO> createOrderDetails(@RequestBody OrderDetailsCreateDTO dto) {
+        return orderUserService.createOrderDetails(dto);
+    }
+
+    /**
+     * 第二步：根据订单详情ID创建订单
+     */
+    @RequestMapping("/createOrderByDetailsId")
+    public Result<OrderCreateVO> createOrderByDetailsId(@RequestBody OrderCreateByDetailsIdDTO dto) {
+        return orderUserService.createOrderByDetailsId(dto);
     }
     /**
      * 查询用户的订单
