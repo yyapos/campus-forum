@@ -451,23 +451,18 @@
 
 
 
-    <select id="selectPartnerMerchantOrderStats" resultType="map">
+    <select id="selectPartnerMerchantOrderStats" resultType="com.shenkong.vo.PartnerStatsVO">
         SELECT
-            -- 累计总订单数：统计该合伙人下所有商家的订单总量
-            COUNT(o.orderId) AS totalOrders,
-
-            -- 今日总订单数：通过判断订单时间是否为今天进行聚合
+            COUNT(o.orderId) AS allTotalOrders,
             SUM(CASE
                     WHEN TO_DAYS(o.orderTime) = TO_DAYS(NOW()) THEN 1
                     ELSE 0
-                END) AS todayOrders
+                END) AS todayTotalOrders
 
         FROM t_merchant m
-                 -- 使用 LEFT JOIN 确保即使某些商家今日无订单也能参与统计
                  LEFT JOIN t_order o ON m.merchantId = o.merchantId AND o.delflag = '0'
-
         WHERE m.partnerId = #{partnerId}
-          AND m.delflag = '0' -- 排除已删除的商家
+          AND m.delflag = '0'
     </select>
 
     <select id="selectPartnerOrderList" resultType="com.shenkong.vo.PartnerOrderVO">
