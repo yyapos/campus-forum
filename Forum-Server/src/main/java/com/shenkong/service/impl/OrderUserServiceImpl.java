@@ -1287,8 +1287,69 @@ public class OrderUserServiceImpl implements OrderUserService {
             // 6. 返回更新后的订单详情
             return Result.success(updatedOrder);
         } catch (Exception e) {
-            logger.error("手动更新订单状态失败（outUserId={}, orderId={}）", outUserId, orderId, e);
             return Result.error("订单状态更新失败：" + e.getMessage());
+        }
+    }
+    //根据serviceId查询是否允许线下交易
+    @Override
+    public Result<Object> checkOfflineTransactionByServiceId(Integer serviceId) {
+        try {
+            // 1. 参数校验
+            if (serviceId == null || serviceId <= 0) {
+                return Result.error("serviceId不能为空且必须为正整数");
+            }
+
+            // 2. 查询t_services表的isOfflineTransaction字段
+            Integer isOfflineTransaction = orderUserDao.selectIsOfflineTransactionByServiceId(serviceId);
+            if (isOfflineTransaction == null) {
+                return Result.error("未查询到该服务ID对应的配置信息");
+            }
+
+            // 3. 根据字段值返回对应提示
+            String resultMsg;
+            if (isOfflineTransaction == 0) {
+                resultMsg = "不允许线下交易";
+            } else if (isOfflineTransaction == 1) {
+                resultMsg = "允许线下交易";
+            } else {
+                resultMsg = "服务配置异常，暂不支持线下交易判断";
+            }
+            return Result.success(resultMsg);
+
+        } catch (Exception e) {
+            return Result.error("查询线下交易权限失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 线下支付处理：利润置0 + 状态1→4 + 支付方式改为线下支付
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Result<Object> offlinePay(Integer orderId) {
+        try {
+            // 1. 参数校验
+            if (orderId == null || orderId <= 0) {
+                return Result.error("订单ID不能为空且必须为正整数");
+            }
+
+            // 2. 校验订单是否存在且状态为1（待付款）
+            Integer orderCount = orderUserDao.checkOrderStatusIs1(orderId);
+            if (orderCount == null || orderCount == 0) {
+                return Result.error("订单不存在或当前状态不支持线下支付（仅待付款订单可操作）");
+            }
+
+            // 3. 更新订单表：利润置0 + 状态1→4
+            int orderUpdateCount = orderUserDao.updateOrderForOfflinePay(orderId);
+            if (orderUpdateCount == 0) {
+                throw new RuntimeException("更新订单信息失败");
+            }
+
+            // 4. 更新订单详情表：支付方式改为线下支付
+            int detailsUpdateCount = orderUserDao.updateOrderDetailsPayWayForOfflinePay(orderId);
+            return Result.success("线下支付处理成功");
+
+        } catch (Exception e) {
+            return Result.error("线下支付处理失败：" + e.getMessage());
         }
     }
 }

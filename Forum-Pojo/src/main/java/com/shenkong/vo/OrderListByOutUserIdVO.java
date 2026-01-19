@@ -21,6 +21,7 @@ public class OrderListByOutUserIdVO {
     private String orderDetailsTypeDesc;// 订单类型描述
     private String orderStatus;         // 订单状态（固定为1）
     private String orderStatusName;     // 订单状态名称
+    private String serviceId;           //服务类型id
 //    private String sendTime;            // 配送时间（HH:mm-HH:mm）
 //    private String distance;            // 骑行距离（格式：XXX米）
     // 格式化订单时间（含时分秒）

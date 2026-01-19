@@ -10,6 +10,7 @@ import com.shenkong.util.Result;
 import com.shenkong.vo.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -131,5 +132,61 @@ public class OrderUserController {
         Integer outUserId = (Integer) paramMap.get("outUserId");
         Integer orderId = (Integer) paramMap.get("orderId");
         return orderUserService.updateOrderStatusToPaid(outUserId, orderId);
+    }
+    @PostMapping("/checkOfflineTransaction")
+    public Result<Object> checkOfflineTransaction(@RequestBody Map<String, Object> paramMap) {
+        Integer serviceId = null;
+        try {
+            // 处理参数类型：兼容Integer/String类型的serviceId
+            Object serviceIdObj = paramMap.get("serviceId");
+            if (serviceIdObj == null) {
+                return Result.error("serviceId不能为空");
+            }
+            if (serviceIdObj instanceof Integer) {
+                serviceId = (Integer) serviceIdObj;
+            } else if (serviceIdObj instanceof String) {
+                // 兼容前端传字符串类型的数字
+                String serviceIdStr = ((String) serviceIdObj).trim();
+                if (!StringUtils.hasText(serviceIdStr)) {
+                    return Result.error("serviceId不能为空");
+                }
+                serviceId = Integer.parseInt(serviceIdStr);
+            } else {
+                return Result.error("serviceId必须为整数类型");
+            }
+        } catch (NumberFormatException e) {
+            return Result.error("serviceId格式错误，必须为整数");
+        }
+
+        return orderUserService.checkOfflineTransactionByServiceId(serviceId);
+    }
+    /**
+     * 线下支付接口：更新订单利润为0、状态1→4、支付方式改为线下支付
+     */
+    @PostMapping("/offlinePays")
+    public Result<Object> offlinePay(@RequestBody Map<String, Object> paramMap) {
+        // 解析orderId参数（兼容Integer/String类型）
+        Integer orderId = null;
+        try {
+            Object orderIdObj = paramMap.get("orderId");
+            if (orderIdObj == null) {
+                return Result.error("orderId不能为空");
+            }
+            if (orderIdObj instanceof Integer) {
+                orderId = (Integer) orderIdObj;
+            } else if (orderIdObj instanceof String) {
+                String orderIdStr = ((String) orderIdObj).trim();
+                if (!StringUtils.hasText(orderIdStr)) {
+                    return Result.error("orderId不能为空");
+                }
+                orderId = Integer.parseInt(orderIdStr);
+            } else {
+                return Result.error("orderId必须为整数类型");
+            }
+        } catch (NumberFormatException e) {
+            return Result.error("orderId格式错误，必须为整数");
+        }
+
+        return orderUserService.offlinePay(orderId);
     }
 }

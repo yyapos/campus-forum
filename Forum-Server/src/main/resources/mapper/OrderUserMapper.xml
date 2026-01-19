@@ -216,6 +216,7 @@
             od.receiveAddress,
             od.receiveTel,
             o.orderTime,
+            od.serviceId,
             IFNULL(od.orderDetailsType, 0) AS orderDetailsType,
             o.orderStatus,
             '待付款' AS orderStatusName
@@ -374,4 +375,41 @@
         WHERE sendOrderDetailsId = #{sendOrderDetailsId}
           AND oredrId IS NULL
     </update>
+    <!--根据serviceId查询是否允许线下交易 -->
+    <select id="selectIsOfflineTransactionByServiceId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT isOfflineTransaction
+        FROM t_services
+        WHERE serviceId = #{serviceId}
+          AND delflag = '0'
+          AND status = '0'
+    </select>
+    <!-- 线下支付：更新订单表（利润置0 + 状态1→4） -->
+    <update id="updateOrderForOfflinePay">
+        UPDATE t_order
+        SET
+            serviceProfit = 0,
+            partnerProfit = 0,
+            platformProfit = 0,
+            orderStatus = '4'
+        WHERE
+            orderId = #{orderId}
+          AND orderStatus = '1'
+          AND delflag = '0'
+    </update>
+
+    <!-- 线下支付：更新订单详情表支付方式为线下支付 -->
+    <update id="updateOrderDetailsPayWayForOfflinePay">
+        UPDATE t_order_details
+        SET payWay = '线下支付'
+        WHERE oredrId = #{orderId}
+    </update>
+
+    <!-- 校验订单状态是否为1（待付款） -->
+    <select id="checkOrderStatusIs1" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_order
+        WHERE orderId = #{orderId}
+          AND orderStatus = '1'
+          AND delflag = '0'
+    </select>
 </mapper>
