@@ -69,4 +69,8 @@ public interface OrderUserService {
     Result<Map<String, Object>> getOrderListByOutUserIdAndStatus4(Map<String, Object> paramMap);
     //手动更新订单状态（待付款→待派送）
     Result<OrderDetailVO> updateOrderStatusToPaid(Integer outUserId, Integer orderId);
+    //根据serviceId查询是否允许线下交易
+    Result<Object> checkOfflineTransactionByServiceId(Integer serviceId);
+    //线下支付
+    Result<Object> offlinePay(Integer orderId);
 }
