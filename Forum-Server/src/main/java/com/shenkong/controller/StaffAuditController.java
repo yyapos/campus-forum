@@ -1,16 +1,14 @@
 package com.shenkong.controller;
 
 import com.shenkong.dto.StaffAuditDTO;
+import com.shenkong.dto.StaffSchoolDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
 import com.shenkong.service.StaffAuditService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.StaffSchoolVO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -66,13 +64,15 @@ public class StaffAuditController {
     }
 
     /**
-     * 接口：单纯给服务人员增加服务校区
-     * @param outUserId 用户ID
-     * @param ids 校区ID列表
+     * 接口：单纯给服务人员增加服务校区（POST JSON）
+     * @param staffSchoolDTO 包含用户ID和校区ID列表的对象
      */
-    @RequestMapping("/addServiceSchool")
-    public Result<?> addServiceSchoolOnly(@RequestParam Integer outUserId, @RequestParam List<Integer> ids) {
-        return staffAuditService.addServiceSchoolOnly(outUserId, ids);
+    @PostMapping("/addServiceSchool")
+    public Result<?> addServiceSchoolOnly(@RequestBody StaffSchoolDTO staffSchoolDTO) {
+        return staffAuditService.addServiceSchoolOnly(
+                staffSchoolDTO.getOutUserId(),
+                staffSchoolDTO.getIds()
+        );
     }
 
     /**
