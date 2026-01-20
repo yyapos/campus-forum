@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
+import com.shenkong.vo.StaffSchoolVO;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
@@ -35,4 +36,15 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     // 通过服务人员审核后，更改用户表中该用户的用户类型
     @Update("update t_outuser set outUserTypeId = '2' where outUserId = #{outUserId}")
     Integer updateUserType(Integer outUserId);
+
+    /**
+     * 根据用户ID查询关联的所有校区（包含ID和名称）
+     */
+    List<StaffSchoolVO> selectSchoolsByUserId(@Param("outUserId") Integer outUserId);
+    /**
+     * 单纯删除：根据用户ID和具体的校区ID删除关联记录
+     *
+     */
+    Integer deleteServiceSchool(@Param("outUserId") Integer outUserId, @Param("schoolId") Integer schoolId);
+
 }

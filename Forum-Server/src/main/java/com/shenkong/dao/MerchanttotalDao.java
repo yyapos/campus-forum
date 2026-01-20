@@ -29,4 +29,11 @@ public interface MerchanttotalDao{
 
     // 校验商家有效性
     Boolean checkMerchantValid(@Param("merchantId") Integer merchantId);
+
+
+
+    /**
+     * 商家近7、30天纯收益查询接口
+     */
+    List<String> selectPureProfitByDate(@Param("merchantId") Integer merchantId, @Param("date") String date);
 }

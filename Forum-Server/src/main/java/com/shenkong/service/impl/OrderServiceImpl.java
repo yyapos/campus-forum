@@ -24,10 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -238,15 +235,6 @@ public class OrderServiceImpl implements OrderService {
                     dto.setTypeText("未知类型");
                 }
 
-                // 处理体积字符串拼接 (格式: 长cm*宽cm*高cm)
-                // 判空防止空指针
-                BigDecimal len = dto.getDlength() != null ? dto.getDlength() : BigDecimal.ZERO;
-                BigDecimal wid = dto.getWidth() != null ? dto.getWidth() : BigDecimal.ZERO;
-                BigDecimal hei = dto.getHeight() != null ? dto.getHeight() : BigDecimal.ZERO;
-
-                // 去除多余的0 (可选，如 10.00 -> 10)，这里直接拼接
-                String volStr = len + "cm*" + wid + "cm*" + hei + "cm";
-                dto.setVolumeString(volStr);
             }
         }
 
@@ -278,26 +266,32 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * 确认送达
+     *
+     * @param orderId 订单ID
+     * @param staffId 服务人员ID
+     * @return
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<String> finishOrder(Integer orderId, Integer staffId) {
         // 1. 基础参数校验
         if (orderId == null || staffId == null) {
-            return Result.error("确认送达失败：订单ID或人员ID缺失");
+            return Result.error("确认送达失败：参数缺失");
         }
 
-        // 2. 执行核心业务 SQL
+        // 2. 执行核心业务 SQL：状态由 2 (服务中) 变为 1 (待付款)
+        // 注意：对应的 XML 也要确认已经去掉了更新余额的逻辑
         int rows = orderDao.completeOrderAndSettlement(orderId, staffId);
 
         // 3. 结果判定
         if (rows > 0) {
-            // 更新成功，说明该单确实属于该人员，且状态为 2
-            return Result.success("订单已送达，服务收益已自动转入您的余额");
+            // 更新成功，说明该单确实属于该人员，且原状态为 2
+            // 修改提示语：告知人员后续步骤
+            return Result.success("确认送达成功！请提醒用户完成支付，支付后收益将自动转入余额。");
         } else {
-            // 更新失败的原因可能包括：
-            // - 订单状态已经不是 2 (可能已被其他管理员修改或已完成)
-            // - 操作人 staffId 与订单绑定的 serviceStaffId 不一致（越权操作）
-            // - 订单已被逻辑删除 (delflag = '1')
+            // 失败原因：状态不是 2、非本人订单或订单已删除
             return Result.error("确认送达失败：订单状态异常或您无权操作此订单");
         }
     }
@@ -310,38 +304,30 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public Result<List<ServiceOrderDTO>> getServiceStaffMyOrders(Integer staffId, Integer type) {
-        // 1. 状态映射判定
         List<String> statusList = new ArrayList<>();
         if (type == 2) {
-            // 服务中：对应已接单状态 2
-            statusList.add("2");
+            statusList.add("1"); // 待付款
+            statusList.add("2"); // 待收货/服务中
         } else if (type == 3) {
-            // 已完成：对应结算后的状态 4
-            statusList.add("4");
-        } else {
-            return Result.error("非法查询类型");
+            statusList.add("4"); // 已完成
         }
 
-        // 2. 调用 DAO 查询属于该服务人员且非外卖的订单
-        // 注意：这里只需通过 staffId 过滤，无需再判校区，因为 staffId 是唯一的
         List<ServiceOrderDTO> dtoList = orderDao.selectServiceOrdersByStaffId(staffId, statusList);
 
-        // 3. 统一业务数据格式化
         if (dtoList != null && !dtoList.isEmpty()) {
             for (ServiceOrderDTO dto : dtoList) {
-                // 处理服务类型文本
+                // 1. 处理服务类型文本
                 if (dto.getOrderDetailsType() != null) {
                     dto.setTypeText(dto.getOrderDetailsType() == 1 ? "帮我取" : "帮我送");
                 }
 
-                // 拼接体积字符串：长cm*宽cm*高cm
-                BigDecimal len = dto.getDlength() != null ? dto.getDlength() : BigDecimal.ZERO;
-                BigDecimal wid = dto.getWidth() != null ? dto.getWidth() : BigDecimal.ZERO;
-                BigDecimal hei = dto.getHeight() != null ? dto.getHeight() : BigDecimal.ZERO;
-                dto.setVolumeString(len + "cm*" + wid + "cm*" + hei + "cm");
+                // 2. 状态文本处理
+                // 如果是状态 1，为了提醒服务人员，覆盖为“等待用户支付”
+                if ("1".equals(dto.getOrderStatus())) {
+                    dto.setStatusText("等待用户支付");
+                }
             }
         }
-
         return Result.success(dtoList);
     }
 
@@ -652,29 +638,6 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
-    /**
-     * 商家端今日统计数据查询逻辑
-     */
-    @Override
-    public Result<MerchantTodayVO> getMerchantTodayStats(Integer merchantId) {
-        // 1. 基础校验
-        if (merchantId == null) return Result.error("商家ID不能为空");
-
-        // 2. 调用 DAO 查询数据
-        MerchantTodayVO vo = orderDao.selectMerchantTodayStatistics(merchantId);
-
-        // 3. 兜底处理：如果 DAO 返回 null（虽然 SQL 有 IFNULL，但为了安全建议保留）
-        if (vo == null) {
-            vo = new MerchantTodayVO();
-            vo.setTodayOrderCount(0);
-            vo.setTodayIncome(BigDecimal.ZERO);
-        }
-
-        // 4. 格式化金额：保留两位小数
-        vo.setTodayIncome(vo.getTodayIncome().setScale(2, RoundingMode.HALF_UP));
-
-        return Result.success(vo);
-    }
 
     @Override
     public Result<Double> getTodayEarnings(Integer merchantId) {
@@ -705,5 +668,132 @@ public class OrderServiceImpl implements OrderService {
         } else {
             return Result.success(0.00);
         }
+    }
+
+
+
+    /**
+     * 商家端获取进行中的订单列表
+     */
+    @Override
+    public Result<List<MerchantTakeoutOrderVO>> getMerchantOngoingOrderList(Integer merchantId) {
+        if (merchantId == null) {
+            return Result.error("商家ID不能为空");
+        }
+
+        // 1. 获取外卖状态字典 (preId=15)，用于状态文字转换
+        Map<String, String> dictMap = orderDao.selectTakeoutDictionary().stream()
+                .collect(Collectors.toMap(
+                        item -> String.valueOf(item.getDkey()),
+                        OrderStatusDTO::getDictionaryName
+                ));
+
+        // 2. 定义“进行中”包含的物理状态：3(商家接单/制作中), 6(出餐完成/待取货), 7(骑手配送中)
+        List<String> ongoingStatusList = Arrays.asList("3", "6", "7");
+
+        // 3. 批量查询进行中的订单
+        List<MerchantTakeoutOrderVO> voList = orderDao.selectMerchantOngoingOrders(merchantId, ongoingStatusList);
+
+        if (voList != null && !voList.isEmpty()) {
+            for (MerchantTakeoutOrderVO vo : voList) {
+                String status = vo.getOrderStatus();
+
+                // --- 动态设置状态文字 (StatusText) 和 底部描述 (RiderStatusText) ---
+                if ("3".equals(status)) {
+                    vo.setStatusText(dictMap.getOrDefault("5", "待出餐")); // 映射为字典里的“待出餐”
+                    vo.setRiderStatusText("正在制作中，请尽快出餐");
+                } else if ("6".equals(status)) {
+                    vo.setStatusText(dictMap.getOrDefault("6", "待取货"));
+                    vo.setRiderStatusText("已出餐完成，等待骑手取货");
+                } else if ("7".equals(status)) {
+                    vo.setStatusText(dictMap.getOrDefault("7", "配送中"));
+                    vo.setRiderStatusText("骑手已取货，正在送往目的地");
+                }
+
+                // --- 填充商品详情与总件数统计 ---
+                List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(vo.getOrderId());
+                vo.setGoodsItems(items);
+                if (items != null) {
+                    // 统计总件数
+                    int totalCount = items.stream().mapToInt(TakeoutOrderItemVO::getGoodsNum).sum();
+                    vo.setTotalGoodsCount(totalCount);
+                }
+
+                // --- 格式化预计收入 ---
+                if (vo.getEstimatedIncome() != null) {
+                    vo.setEstimatedIncome(vo.getEstimatedIncome().setScale(2, BigDecimal.ROUND_HALF_UP));
+                }
+            }
+        }
+
+        return Result.success(voList);
+    }
+
+
+
+
+    // 合伙人端统计我的商户信息
+
+    /**
+     * 合伙人端获取商户订单统计信息
+     * @param partnerId 合伙人ID
+     * @return 统计结果
+     */
+    @Override
+    public Result<PartnerStatsVO> getPartnerMerchantOrderStats(Integer partnerId) {
+        if (partnerId == null || partnerId < 1) {
+            return Result.error("查询失败：合伙人ID非法");
+        }
+        PartnerStatsVO stats = orderDao.selectPartnerMerchantOrderStats(partnerId);
+        if (stats == null) {
+            stats = new PartnerStatsVO();
+            stats.setAllTotalOrders(0);
+            stats.setTodayTotalOrders(0);
+        }
+        return Result.success(stats);
+    }
+
+    /**
+     * 获取合伙人订单列表
+     * @param partnerId 合伙人ID
+     * @return 订单列表
+     */
+    @Override
+    public Result<List<PartnerOrderVO>> getPartnerOrderList(Integer partnerId) {
+        // 1. 参数校验
+        if (partnerId == null || partnerId < 1) {
+            return Result.error("查询失败：合伙人ID不能为空");
+        }
+        List<PartnerOrderVO> orderList = orderDao.selectPartnerOrderList(partnerId);
+        return Result.success(orderList);
+    }
+
+    /**
+     * 获取合伙人商户列表
+     * @param partnerId 合伙人ID
+     * @return 商户列表
+     */
+    @Override
+    public Result<List<PartnerMerchantVO>> getMerchantListByPartner(Integer partnerId) {
+        if (partnerId == null || partnerId < 1) {
+            return Result.error("参数错误：合伙人ID缺失");
+        }
+        List<PartnerMerchantVO> merchants = orderDao.selectMerchantListByPartnerId(partnerId);
+        return Result.success(merchants);
+    }
+    @Override
+    public Result<MerchantDataVO> getMerchantTodayData(Integer merchantId) {
+        if (merchantId == null || merchantId < 1) {
+            return Result.error("获取统计数据失败：请选择有效的商家");
+        }
+        MerchantDataVO stats = orderDao.selectMerchantTodayData(merchantId);
+        if (stats == null || stats.getTodayOrderCount() == null) {
+            stats = MerchantDataVO.builder()
+                    .todayTurnover(BigDecimal.ZERO)
+                    .todayOrderCount(0)
+                    .completedOrderCount(0)
+                    .build();
+        }
+        return Result.success(stats);
     }
 }

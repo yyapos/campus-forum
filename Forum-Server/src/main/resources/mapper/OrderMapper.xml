@@ -250,11 +250,11 @@
     <select id="selectWaitingOrdersBySchoolId" resultType="com.shenkong.dto.ServiceOrderDTO">
         SELECT
             o.orderId,
+            o.orderStatus,
+            d.dictionaryName AS statusText, -- 从字典表关联获取文字名称
             DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
             o.serviceProfit,
             o.serviceName,
-
-            -- 详情表字段
             od.pickName,
             od.pickAddress,
             od.pickTel,
@@ -262,23 +262,18 @@
             od.receiveAddress,
             od.receiveTel,
             od.orderDetailsType,
-            od.weight,
-            od.dlength,
-            od.width,
-            od.height
-
+            od.detailinfo
         FROM t_order o
-                 -- 关联详情表 (注意外键拼写是 oredrId)
                  LEFT JOIN t_order_details od ON o.orderId = od.oredrId
-            -- 关联用户表 (用于确定订单所属校区)
                  LEFT JOIN t_outuser u ON o.outUserId = u.outUserId
-
+            -- 关联字典表逻辑
+                 LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+            AND d.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组' AND delflag = '0' LIMIT 1)
+            AND d.delflag = '0'
         WHERE o.delflag = '0'
-          AND o.orderStatus = '3'          -- 状态必须是待接单
-          AND o.serviceStaffId IS NULL     -- 必须没人接
-          AND o.merchantId IS NULL         -- 必须不是商家订单
-          AND u.schoolId = #{schoolId}     -- 核心过滤：下单人必须属于当前校区
-
+          AND o.orderStatus = '3'
+          AND o.serviceStaffId IS NULL
+          AND u.schoolId = #{schoolId}
         ORDER BY o.orderTime DESC
     </select>
 
@@ -298,16 +293,14 @@
     </update>
 
     <update id="completeOrderAndSettlement">
-        UPDATE t_order o
-            INNER JOIN t_outuser u ON o.serviceStaffId = u.outUserId
-            SET
-                o.orderStatus = '4',
-                u.totalMoney = u.totalMoney + o.serviceProfit
+        UPDATE t_order
+        SET
+            orderStatus = '1'
         WHERE
-            o.orderId = #{orderId}
-          AND o.serviceStaffId = #{staffId}
-          AND o.orderStatus = '2'
-          AND o.delflag = '0'
+            orderId = #{orderId}
+          AND serviceStaffId = #{staffId}
+          AND orderStatus = '2'
+          AND delflag = '0'
     </update>
 
 
@@ -376,6 +369,8 @@
         o.serviceProfit,
         o.serviceName,
         o.orderStatus,
+        -- 【核心修改】直接从字典表查出对应的状态名称
+        d.dictionaryName AS statusText,
         od.pickName,
         od.pickAddress,
         od.pickTel,
@@ -383,14 +378,15 @@
         od.receiveAddress,
         od.receiveTel,
         od.orderDetailsType,
-        od.weight,
-        od.dlength,
-        od.width,
-        od.height
+        od.detailinfo
         FROM t_order o
         LEFT JOIN t_order_details od ON o.orderId = od.oredrId
+        -- 关联订单组字典
+        LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+        AND d.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组' AND delflag = '0' LIMIT 1)
+        AND d.delflag = '0'
         WHERE o.serviceStaffId = #{staffId}
-        AND o.merchantId IS NULL  -- 关键：排除外卖订单，仅查校园代办/代取
+        AND o.merchantId IS NULL
         AND o.orderStatus IN
         <foreach collection="statusList" item="s" open="(" separator="," close=")">
             #{s}
@@ -430,16 +426,96 @@
           AND orderStatus = '3' -- 只能操作“待出餐”状态的订单
           AND delflag = '0'
     </update>
-    <select id="selectMerchantTodayStatistics" resultType="com.shenkong.vo.MerchantTodayVO">
+
+    <select id="selectMerchantOngoingOrders" resultType="com.shenkong.vo.MerchantTakeoutOrderVO">
         SELECT
-            -- 统计今日产生的有效外卖订单（不含逻辑删除）
-            COUNT(orderId) AS todayOrderCount,
-            -- 仅统计状态为已完成(4)的订单收益快照
-            IFNULL(SUM(CASE WHEN orderStatus = '4' THEN merchantProfit ELSE 0 END), 0) AS todayIncome
-        FROM t_order
-        WHERE merchantId = #{merchantId}
-          AND DATE(orderTime) = CURDATE() -- 过滤当天数据
-          AND delflag = '0'
+        o.orderId,
+        o.orderNum,
+        DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,
+        o.orderStatus,
+        o.address AS receiveAddress,   -- 收货地址
+        o.outUserName,                 -- 买家姓名
+        o.contactTel,                  -- 联系电话
+        o.merchantProfit AS estimatedIncome -- 预计收入
+        FROM t_order o
+        WHERE o.merchantId = #{merchantId}
+        AND o.delflag = '0'
+        AND o.orderStatus IN
+        <foreach collection="statusList" item="status" open="(" separator="," close=")">
+            #{status}
+        </foreach>
+        ORDER BY o.orderTime DESC
     </select>
 
+
+
+
+
+    <select id="selectPartnerMerchantOrderStats" resultType="com.shenkong.vo.PartnerStatsVO">
+        SELECT
+            COUNT(o.orderId) AS allTotalOrders,
+            SUM(CASE
+                    WHEN TO_DAYS(o.orderTime) = TO_DAYS(NOW()) THEN 1
+                    ELSE 0
+                END) AS todayTotalOrders
+
+        FROM t_merchant m
+                 LEFT JOIN t_order o ON m.merchantId = o.merchantId AND o.delflag = '0'
+        WHERE m.partnerId = #{partnerId}
+          AND m.delflag = '0'
+    </select>
+
+    <select id="selectPartnerOrderList" resultType="com.shenkong.vo.PartnerOrderVO">
+        SELECT
+            o.orderNum,                         -- 订单号
+            d.dictionaryName AS statusText,     -- 订单状态文本
+            o.merchantName,                     -- 商家名称
+            m.address AS merchantAddress,       -- 商家地址 (取)
+            m.tel AS merchantTel,               -- 商家电话
+            o.address AS receiveAddress,        -- 收件地址 (收)
+            o.outUserName AS receiveName,       -- 收件人姓名
+            o.contactTel AS receiveTel,         -- 收件人电话
+            DATE_FORMAT(o.orderTime, '%Y-%m-%d %H:%i:%s') AS orderTime,  -- 下单时间
+            -- 关联 t_rider_order 获取真实的订单完成时间
+            DATE_FORMAT(ro.completeTime, '%Y-%m-%d %H:%i:%s') AS finishTime,
+            o.merchantProfit,                   -- 本单商家收益
+            o.partnerProfit                     -- 本单合伙人收益
+        FROM t_order o
+                 -- 1. 关联商家表获取地址信息
+                 INNER JOIN t_merchant m ON o.merchantId = m.merchantId
+            -- 2. 通过订单编号关联骑手订单表，获取完成时间
+                 LEFT JOIN t_rider_order ro ON o.orderNum = ro.riderOrderNum
+            -- 3. 关联字典表获取状态文字
+                 LEFT JOIN t_dictionary d ON o.orderStatus = d.dkey
+            AND d.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组' AND delflag = '0' LIMIT 1)
+            AND d.delflag = '0'
+        WHERE m.partnerId = #{partnerId}
+          AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
+    </select>
+    <select id="selectMerchantListByPartnerId" resultType="com.shenkong.vo.PartnerMerchantVO">
+        SELECT
+            merchantId,
+            merchantName
+        FROM t_merchant
+        WHERE partnerId = #{partnerId}
+          AND delflag = '0' -- 过滤掉逻辑删除的商家
+        ORDER BY createTime DESC -- 按入驻时间倒序排列
+    </select>
+
+    <select id="selectMerchantTodayData" resultType="com.shenkong.vo.MerchantDataVO">
+        SELECT
+            -- 1. 今日营业额：利用你新加的 price 字段计算纯商品金额（不含运费）
+            IFNULL(SUM(oi.price * oi.goodsNum), 0) AS todayTurnover,
+            -- 2. 今日订单数：统计该商家今日产生的所有订单（去重，防止关联明细导致数量翻倍）
+            COUNT(DISTINCT o.orderId) AS todayOrderCount,
+            -- 3. 已完成订单数：仅统计今日订单中状态为 '4' 的订单
+            COUNT(DISTINCT CASE WHEN o.orderStatus = '4' THEN o.orderId END) AS completedOrderCount
+
+        FROM t_order o
+                 LEFT JOIN t_order_item oi ON o.orderId = oi.orderId
+        WHERE o.merchantId = #{merchantId}
+          AND TO_DAYS(o.orderTime) = TO_DAYS(NOW())
+          AND o.delflag = '0'
+    </select>
 </mapper>

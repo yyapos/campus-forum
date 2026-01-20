@@ -3,6 +3,8 @@ package com.shenkong.service.impl;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
+import com.shenkong.dto.OrderCreateByDetailsIdDTO;
+import com.shenkong.dto.OrderDetailsCreateDTO;
 import com.shenkong.util.DistanceAndTime;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -535,7 +537,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
             Integer exists = orderUserDao.checkOutUserIdExists(outUserId);
             if (exists == null || exists == 0) {
-                return Result.error("用户ID（outUserId=" + outUserId + "）不存在");
+                return Result.error("用户ID:" + outUserId + "）不存在");
             }
             List<OrderUserDTO> data = orderUserDao.selectDefaultAddressByOutUserId(outUserId);
             return Result.success(data);
@@ -555,7 +557,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
             Integer exists = orderUserDao.checkOutUserIdExists(outUserId);
             if (exists == null || exists == 0) {
-                return Result.error("用户ID（outUserId=" + outUserId + "）不存在");
+                return Result.error("用户ID:" + outUserId + "）不存在");
             }
             pageNum = (pageNum == null || pageNum < 1) ? 1 : pageNum;
             pageSize = (pageSize == null || pageSize < 1 || pageSize > 100) ? 10 : pageSize;
@@ -659,16 +661,16 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             // 2. 校验必填参数
             if (outUserAddressId == null) {
-                return Result.error("地址ID（outUserAddressId）不能为空");
+                return Result.error("地址ID不能为空");
             }
             if (isSave == null) {
-                return Result.error("是否存入地址簿（isSave）不能为空");
+                return Result.error("是否存入地址簿不能为空");
             }
 
             // 3. 校验地址ID是否存在 + 查询原始地址详情
             OrderUserAddress originalAddress = orderUserDao.selectAddressDetailById(outUserAddressId);
             if (originalAddress == null) {
-                return Result.error("地址ID（outUserAddressId=" + outUserAddressId + "）不存在");
+                return Result.error("地址ID:" + outUserAddressId + "）不存在");
             }
             Integer outUserId = originalAddress.getOutUserId();
 
@@ -752,13 +754,13 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             // 2. 校验必填参数
             if (outUserAddressId == null) {
-                return Result.error("地址ID（outUserAddressId）不能为空");
+                return Result.error("地址ID不能为空");
             }
 
             // 3. 校验地址是否存在（未删除状态）
             Integer addressExists = orderUserDao.selectCountByAddressId(outUserAddressId);
             if (addressExists == null || addressExists == 0) {
-                return Result.error("地址ID（outUserAddressId=" + outUserAddressId + "）不存在或已删除");
+                return Result.error("地址ID:" + outUserAddressId + "）不存在或已删除");
             }
 
             // 4. 执行逻辑删除（更新delflag='1'）
@@ -775,113 +777,52 @@ public class OrderUserServiceImpl implements OrderUserService {
     }
 
     /**
-     * 创建订单
+     * 第一步：创建订单详情
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Result<OrderCreateVO> createOrder(OrderCreateDTO dto) {
+    public Result<OrderDetailsCreateVO> createOrderDetails(OrderDetailsCreateDTO dto) {
         try {
-            // 1. 执行校区范围校验
-//            Result<Object> schoolCheckResult = checkSchoolRange(dto.getOutUserId(), dto.getPickAddress(), dto.getReceiveAddress());
-//            if (schoolCheckResult.getCode() != 200) {
-//                System.err.println("【拦截成功】校验不通过，阻止订单创建：" + schoolCheckResult.getMsg());
-//                return Result.error(schoolCheckResult.getMsg());
-//            }
-
-            // 2. 原有基础参数校验
+            // 1. 参数校验
             if (dto.getOutUserId() == null) {
-                return Result.error("用户ID（outUserId）不能为空");
+                return Result.error("用户ID不能为空");
             }
             if (!StringUtils.hasText(dto.getPickName())) {
-                return Result.error("取件人姓名（pickName）不能为空");
+                return Result.error("取件人姓名不能为空");
             }
             if (!StringUtils.hasText(dto.getPickAddress())) {
-                return Result.error("取件地址（pickAddress）不能为空");
+                return Result.error("取件地址不能为空");
             }
             if (!StringUtils.hasText(dto.getPickTel())) {
-                return Result.error("取件人电话（pickTel）不能为空");
+                return Result.error("取件人电话不能为空");
             }
             if (!StringUtils.hasText(dto.getReceiveName())) {
-                return Result.error("收件人姓名（receiveName）不能为空");
+                return Result.error("收件人姓名不能为空");
             }
             if (!StringUtils.hasText(dto.getReceiveAddress())) {
-                return Result.error("收件地址（receiveAddress）不能为空");
+                return Result.error("收件地址不能为空");
             }
             if (!StringUtils.hasText(dto.getReceiveTel())) {
-                return Result.error("收件人电话（receiveTel）不能为空");
+                return Result.error("收件人电话不能为空");
             }
             if (!StringUtils.hasText(dto.getServiceName())) {
-                return Result.error("订单名称（serviceName）不能为空");
-            }
-            if (dto.getPaymentAmount() == null || dto.getPaymentAmount().compareTo(BigDecimal.ZERO) <= 0) {
-                return Result.error("付款金额（paymentAmount）必须大于0");
+                return Result.error("订单类型不能为空");
             }
             if (dto.getOrderDetailsType() == null || (dto.getOrderDetailsType() != 0 && dto.getOrderDetailsType() != 1)) {
-                return Result.error("订单类型（orderDetailsType）必须为0（帮我送）或1（帮我取）");
+                return Result.error("订单类型必须为0（帮我送）或1（帮我取）");
             }
-            if (!StringUtils.hasText(dto.getIsSetVolume())) {
-                return Result.error("是否设置体积（isSetVolume）不能为空");
-            }
-            if ("1".equals(dto.getIsSetVolume())) {
-                if (dto.getDlength() == null || dto.getDlength().compareTo(BigDecimal.ZERO) <= 0) {
-                    return Result.error("设置体积时，长度（dlength）必须大于0");
-                }
-                if (dto.getWidth() == null || dto.getWidth().compareTo(BigDecimal.ZERO) <= 0) {
-                    return Result.error("设置体积时，宽度（width）必须大于0");
-                }
-                if (dto.getHeight() == null || dto.getHeight().compareTo(BigDecimal.ZERO) <= 0) {
-                    return Result.error("设置体积时，高度（height）必须大于0");
-                }
+            if (!StringUtils.hasText(dto.getDetailinfo())) {
+                return Result.error("订单详细信息不能为空");
             }
 
-            // 3. 原有订单创建逻辑
-            String orderNum = generateOrderNum();
-            String payBatchNum = orderNum;
-
-            BigDecimal runRate = orderUserDao.selectCommissionRateByName("跑腿类");
-            if (runRate == null) {
-                return Result.error("未配置跑腿类分佣比例");
-            }
-            String commissionName = dto.getOrderDetailsType() == 0 ? "代寄快递" : "代取快递";
-            BigDecimal typeRate = orderUserDao.selectCommissionRateByName(commissionName);
-            if (typeRate == null) {
-                return Result.error("未配置" + commissionName + "分佣比例");
-            }
-            BigDecimal serviceProfit = dto.getPaymentAmount().multiply(runRate).multiply(typeRate).setScale(2, BigDecimal.ROUND_HALF_UP);
-            BigDecimal partnerRate = orderUserDao.selectPartnerRate();
-            if (partnerRate == null) {
-                return Result.error("未配置合伙人费率");
-            }
-            BigDecimal partnerProfit = dto.getPaymentAmount().multiply(partnerRate).setScale(2, BigDecimal.ROUND_HALF_UP);
-            BigDecimal platformProfit = dto.getPaymentAmount().subtract(serviceProfit).subtract(partnerProfit).setScale(2, BigDecimal.ROUND_HALF_UP);
-
-            Order order = new Order();
-            order.setOrderNum(orderNum);
-            order.setPayBatchNum(payBatchNum);
-            order.setOrderTime(LocalDateTime.now());
-            order.setPaymentAmount(dto.getPaymentAmount());
-            order.setAddress(dto.getOrderDetailsType() == 0 ? dto.getPickAddress() : dto.getReceiveAddress());
-            order.setOrderStatus("1");
-            order.setServiceProfit(serviceProfit);
-            order.setPartnerProfit(partnerProfit);
-            order.setPlatformProfit(platformProfit);
-            order.setMerchantProfit(null);
-            order.setServiceStaffName(null);
-            order.setOutUserName(dto.getOrderDetailsType() == 0 ? dto.getPickName() : dto.getReceiveName());
-            order.setServiceName(dto.getServiceName());
-            order.setMerchantName(null);
-            order.setDelflag("0");
-            order.setMerchantId(null);
-            order.setServiceStaffId(null);
-            order.setOutUserId(dto.getOutUserId());
-            orderUserDao.insertOrder(order);
-            Integer orderId = order.getOrderId();
-            if (orderId == null || orderId <= 0) {
-                return Result.error("订单插入失败");
+            // 2. 查询serviceId
+            Integer serviceId = orderUserDao.selectServiceIdByServiceName(dto.getServiceName());
+            if (serviceId == null) {
+                return Result.error("未配置[" + dto.getServiceName() + "]对应的服务分类ID");
             }
 
+            // 3. 构建订单详情参数
             Map<String, Object> detailParam = new HashMap<>();
-            detailParam.put("orderId", orderId);
             detailParam.put("pickName", dto.getPickName());
             detailParam.put("pickAddress", dto.getPickAddress());
             detailParam.put("pickTel", dto.getPickTel());
@@ -891,26 +832,158 @@ public class OrderUserServiceImpl implements OrderUserService {
             detailParam.put("serviceStaffTel", null);
             detailParam.put("payWay", "在线支付");
             detailParam.put("orderDetailsType", dto.getOrderDetailsType());
-            detailParam.put("weight", dto.getWeight());
-            detailParam.put("dlength", dto.getIsSetVolume().equals("1") ? dto.getDlength() : null);
-            detailParam.put("width", dto.getIsSetVolume().equals("1") ? dto.getWidth() : null);
-            detailParam.put("height", dto.getIsSetVolume().equals("1") ? dto.getHeight() : null);
-            detailParam.put("isSetVolume", dto.getIsSetVolume());
-            orderUserDao.insertOrderDetails(detailParam);
+            detailParam.put("detailinfo", dto.getDetailinfo());
+            detailParam.put("serviceId", serviceId);
 
-            OrderCreateVO vo = new OrderCreateVO();
-            BeanUtils.copyProperties(dto, vo);
-            vo.setOrderId(orderId);
-            vo.setOrderNum(orderNum);
-            vo.setPayBatchNum(payBatchNum);
-            vo.setOrderTime(order.getOrderTime());
-            vo.setPayWay("在线支付");
-            vo.setPaymentAmount(dto.getPaymentAmount());
-            vo.setServiceStaffName(null);
-            vo.setServiceStaffTel(null);
+            // 4. 插入t_order_details并获取自增的sendOrderDetailsId
+            orderUserDao.insertOrderDetailsWithoutOrderId(detailParam);
+
+            Object sendOrderDetailsIdObj = detailParam.get("sendOrderDetailsId");
+            Integer sendOrderDetailsId = null;
+
+            if (sendOrderDetailsIdObj != null) {
+                if (sendOrderDetailsIdObj instanceof BigInteger) {
+                    // 先转为BigInteger，再通过intValue()转换为Integer（带范围检查更安全）
+                    BigInteger bigIntId = (BigInteger) sendOrderDetailsIdObj;
+                    // 检查数值是否在Integer范围内，避免溢出
+                    if (bigIntId.compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) <= 0) {
+                        sendOrderDetailsId = bigIntId.intValue();
+                    } else {
+                        // 数值超出Integer范围时抛出明确异常，便于排查
+                        throw new IllegalArgumentException("自增ID超出Integer范围：" + bigIntId);
+                    }
+                } else if (sendOrderDetailsIdObj instanceof Integer) {
+                    // 兼容原本就是Integer的情况
+                    sendOrderDetailsId = (Integer) sendOrderDetailsIdObj;
+                } else {
+                    // 非预期类型时给出明确提示
+                    throw new IllegalArgumentException("自增ID类型异常，预期BigInteger/Integer，实际：" + sendOrderDetailsIdObj.getClass().getName());
+                }
+            }
+
+            if (sendOrderDetailsId == null || sendOrderDetailsId <= 0) {
+                return Result.error("订单详情插入失败");
+            }
+
+            // 5. 构建返回VO
+            OrderDetailsCreateVO vo = new OrderDetailsCreateVO();
+            vo.setSendOrderDetailsId(sendOrderDetailsId);
+            vo.setServiceName(dto.getServiceName());
+            vo.setDetailinfo(dto.getDetailinfo());
 
             return Result.success(vo);
         } catch (Exception e) {
+            logger.error("创建订单详情失败", e);
+            return Result.error("创建订单详情失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 第二步：根据订单详情ID创建订单
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Result<OrderCreateVO> createOrderByDetailsId(OrderCreateByDetailsIdDTO dto) {
+        try {
+            // 1. 参数校验
+            if (dto.getSendOrderDetailsId() == null) {
+                return Result.error("订单详情ID不能为空");
+            }
+            if (dto.getPaymentAmount() == null || dto.getPaymentAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                return Result.error("付款金额必须大于0");
+            }
+            if (dto.getOutUserId() == null) {
+                return Result.error("用户ID不能为空");
+            }
+
+            // 2. 根据sendOrderDetailsId查询订单详情
+            Map<String, Object> orderDetails = orderUserDao.selectOrderDetailsBySendId(dto.getSendOrderDetailsId());
+            if (orderDetails == null) {
+                return Result.error("订单详情不存在：" + dto.getSendOrderDetailsId());
+            }
+            Object oredrId = orderDetails.get("oredrId");
+            if (oredrId != null && !oredrId.toString().isEmpty()) {
+                return Result.error("该订单详情已关联订单（订单ID：" + oredrId + "），无法重复创建");
+            }
+
+            // 3. 生成订单编号
+            String orderNum = generateOrderNum();
+            String payBatchNum = orderNum;
+            LocalDateTime orderTime = LocalDateTime.now();
+
+            // 4. 查询分佣比例并计算收益
+            String serviceName = (String) orderDetails.get("serviceName");
+            BigDecimal commissionRate = orderUserDao.selectCommissionRateByName(serviceName);
+            if (commissionRate == null) {
+                return Result.error("未配置[" + serviceName + "]对应的分佣比例");
+            }
+            BigDecimal serviceProfit = dto.getPaymentAmount().multiply(commissionRate).setScale(2, BigDecimal.ROUND_HALF_UP);
+            BigDecimal partnerRate = orderUserDao.selectPartnerRate();
+            if (partnerRate == null) {
+                return Result.error("未配置合伙人费率");
+            }
+            BigDecimal partnerProfit = dto.getPaymentAmount().multiply(partnerRate).setScale(2, BigDecimal.ROUND_HALF_UP);
+            BigDecimal platformProfit = dto.getPaymentAmount().subtract(serviceProfit).subtract(partnerProfit).setScale(2, BigDecimal.ROUND_HALF_UP);
+
+            // 5. 构建订单参数
+            String address = (Integer) orderDetails.get("orderDetailsType") == 0
+                    ? (String) orderDetails.get("pickAddress")
+                    : (String) orderDetails.get("receiveAddress");
+            String outUserName = (Integer) orderDetails.get("orderDetailsType") == 0
+                    ? (String) orderDetails.get("pickName")
+                    : (String) orderDetails.get("receiveName");
+
+            Order order = new Order();
+            order.setOrderNum(orderNum);
+            order.setPayBatchNum(payBatchNum);
+            order.setOrderTime(orderTime);
+            order.setPaymentAmount(dto.getPaymentAmount());
+            order.setAddress(address);
+            order.setOrderStatus("3");
+            order.setServiceProfit(serviceProfit);
+            order.setPartnerProfit(partnerProfit);
+            order.setPlatformProfit(platformProfit);
+            order.setMerchantProfit(null);
+            order.setServiceStaffName(null);
+            order.setOutUserName(outUserName);
+            order.setServiceName(serviceName);
+            order.setMerchantName(null);
+            order.setDelflag("0");
+            order.setMerchantId(null);
+            order.setServiceStaffId(null);
+            order.setOutUserId(dto.getOutUserId());
+
+            // 6. 插入t_order并获取orderId
+            orderUserDao.insertOrder(order);
+            Integer orderId = order.getOrderId();
+            if (orderId == null || orderId <= 0) {
+                return Result.error("订单插入失败");
+            }
+
+            // 7. 更新t_order_details的oredrId（关联订单）
+            orderUserDao.updateOrderDetailsOrderId(dto.getSendOrderDetailsId(), orderId);
+
+            // 8. 构建返回VO
+            OrderCreateVO vo = new OrderCreateVO();
+            vo.setOrderId(orderId);
+            vo.setOutUserId(dto.getOutUserId());
+            vo.setPickName((String) orderDetails.get("pickName"));
+            vo.setPickAddress((String) orderDetails.get("pickAddress"));
+            vo.setPickTel((String) orderDetails.get("pickTel"));
+            vo.setReceiveName((String) orderDetails.get("receiveName"));
+            vo.setReceiveAddress((String) orderDetails.get("receiveAddress"));
+            vo.setReceiveTel((String) orderDetails.get("receiveTel"));
+            vo.setServiceName(serviceName);
+            vo.setOrderNum(orderNum);
+            vo.setPayBatchNum(payBatchNum);
+            vo.setOrderTime(orderTime);
+            vo.setPayWay("在线支付");
+            vo.setPaymentAmount(dto.getPaymentAmount());
+            vo.setDetailinfo((String) orderDetails.get("detailinfo"));
+
+            return Result.success(vo);
+        } catch (Exception e) {
+            logger.error("根据订单详情ID创建订单失败", e);
             return Result.error("创建订单失败：" + e.getMessage());
         }
     }
@@ -956,7 +1029,7 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             // 2. 参数校验
             if (outUserId == null) {
-                return Result.error("用户ID（outUserId）不能为空");
+                return Result.error("用户ID不能为空");
             }
 
             // 3. 分页查询订单
@@ -994,13 +1067,13 @@ public class OrderUserServiceImpl implements OrderUserService {
         try {
             // 1. 参数校验
             if (orderId == null) {
-                return Result.error("订单ID（orderId）不能为空");
+                return Result.error("订单ID不能为空");
             }
 
             // 2. 查询订单详情
             OrderDetailVO orderDetail = orderUserDao.selectOrderDetailByOrderId(orderId);
             if (orderDetail == null) {
-                return Result.error("未查询到该订单（orderId=" + orderId + "）");
+                return Result.error("未查询到该订单:" + orderId + "）");
             }
 
             return Result.success(orderDetail);
@@ -1037,7 +1110,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
 
             if (outUserId == null) {
-                return Result.error("用户ID（outUserId）不能为空");
+                return Result.error("用户ID不能为空");
             }
 
             // 分页查询订单（原有逻辑保留）
@@ -1095,7 +1168,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
 
             if (outUserId == null) {
-                return Result.error("用户ID（outUserId）不能为空");
+                return Result.error("用户ID不能为空");
             }
 
             IPage<OrderListByOutUserIdVO> page = new Page<>(pageNum, pageSize);
@@ -1118,7 +1191,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         } catch (NumberFormatException e) {
             return Result.error("参数格式错误：outUserId/pageNum/pageSize必须为整数");
         } catch (Exception e) {
-            return Result.error("查询orderStatus=2的订单列表失败：" + e.getMessage());
+            return Result.error("查询订单列表失败：" + e.getMessage());
         }
     }
 
@@ -1150,7 +1223,7 @@ public class OrderUserServiceImpl implements OrderUserService {
             }
 
             if (outUserId == null) {
-                return Result.error("用户ID（outUserId）不能为空");
+                return Result.error("用户ID不能为空");
             }
 
             IPage<OrderListByOutUserIdVO> page = new Page<>(pageNum, pageSize);
@@ -1173,7 +1246,7 @@ public class OrderUserServiceImpl implements OrderUserService {
         } catch (NumberFormatException e) {
             return Result.error("参数格式错误：outUserId/pageNum/pageSize必须为整数");
         } catch (Exception e) {
-            return Result.error("查询orderStatus=4的订单列表失败：" + e.getMessage());
+            return Result.error("查询订单列表失败：" + e.getMessage());
         }
     }
 
@@ -1214,8 +1287,69 @@ public class OrderUserServiceImpl implements OrderUserService {
             // 6. 返回更新后的订单详情
             return Result.success(updatedOrder);
         } catch (Exception e) {
-            logger.error("手动更新订单状态失败（outUserId={}, orderId={}）", outUserId, orderId, e);
             return Result.error("订单状态更新失败：" + e.getMessage());
+        }
+    }
+    //根据serviceId查询是否允许线下交易
+    @Override
+    public Result<Object> checkOfflineTransactionByServiceId(Integer serviceId) {
+        try {
+            // 1. 参数校验
+            if (serviceId == null || serviceId <= 0) {
+                return Result.error("serviceId不能为空且必须为正整数");
+            }
+
+            // 2. 查询t_services表的isOfflineTransaction字段
+            Integer isOfflineTransaction = orderUserDao.selectIsOfflineTransactionByServiceId(serviceId);
+            if (isOfflineTransaction == null) {
+                return Result.error("未查询到该服务ID对应的配置信息");
+            }
+
+            // 3. 根据字段值返回对应提示
+            String resultMsg;
+            if (isOfflineTransaction == 0) {
+                resultMsg = "不允许线下交易";
+            } else if (isOfflineTransaction == 1) {
+                resultMsg = "允许线下交易";
+            } else {
+                resultMsg = "服务配置异常，暂不支持线下交易判断";
+            }
+            return Result.success(resultMsg);
+
+        } catch (Exception e) {
+            return Result.error("查询线下交易权限失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 线下支付处理：利润置0 + 状态1→4 + 支付方式改为线下支付
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Result<Object> offlinePay(Integer orderId) {
+        try {
+            // 1. 参数校验
+            if (orderId == null || orderId <= 0) {
+                return Result.error("订单ID不能为空且必须为正整数");
+            }
+
+            // 2. 校验订单是否存在且状态为1（待付款）
+            Integer orderCount = orderUserDao.checkOrderStatusIs1(orderId);
+            if (orderCount == null || orderCount == 0) {
+                return Result.error("订单不存在或当前状态不支持线下支付（仅待付款订单可操作）");
+            }
+
+            // 3. 更新订单表：利润置0 + 状态1→4
+            int orderUpdateCount = orderUserDao.updateOrderForOfflinePay(orderId);
+            if (orderUpdateCount == 0) {
+                throw new RuntimeException("更新订单信息失败");
+            }
+
+            // 4. 更新订单详情表：支付方式改为线下支付
+            int detailsUpdateCount = orderUserDao.updateOrderDetailsPayWayForOfflinePay(orderId);
+            return Result.success("线下支付处理成功");
+
+        } catch (Exception e) {
+            return Result.error("线下支付处理失败：" + e.getMessage());
         }
     }
 }

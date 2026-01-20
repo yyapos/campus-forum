@@ -20,5 +20,7 @@ public class RiderLoginVO {
     private String delflag;
     private BigDecimal withdrawal;
     private String statusName; // 审核状态名称
-    private String token; // 登录令牌
+    private String token;
+    private Integer orderCount;       // 骑手订单总数
+    private BigDecimal mileage;       // 骑手总里程
 }

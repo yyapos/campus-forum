@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.GoodsImageDao">
+
+    <!-- 根据商品ID+类型查图片 -->
+    <select id="selectByGoodsIdAndType" resultType="com.shenkong.entity.GoodsImage">
+        SELECT id, goodsId, imageUrl, imageType, sort
+        FROM t_goods_image
+        WHERE goodsId = #{goodsId}
+          AND imageType = #{imageType}
+          AND delflag = '0'
+        ORDER BY sort ASC
+    </select>
+
+    <!-- 逻辑删除商品图片 -->
+    <update id="deleteByGoodsId">
+        UPDATE t_goods_image
+        SET delflag = '1'
+        WHERE goodsId = #{goodsId}
+          AND imageType = #{imageType}
+    </update>
+</mapper>
