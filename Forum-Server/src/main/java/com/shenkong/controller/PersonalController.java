@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.shenkong.dao.SchoolDao;
 import com.shenkong.dto.WxDTO;
 import com.shenkong.entity.Outuser;
+import com.shenkong.entity.Partner;
 import com.shenkong.entity.School;
 import com.shenkong.service.IWeixinService;
 import com.shenkong.util.Result;
@@ -56,4 +57,5 @@ public class PersonalController {
     public Result getMoney(@RequestParam Integer outUserId){
         return weixinService.getAllMoney(outUserId);
     }
+
 }

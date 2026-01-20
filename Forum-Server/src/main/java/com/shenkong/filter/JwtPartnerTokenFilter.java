@@ -1,0 +1,56 @@
+package com.shenkong.filter;
+
+
+import com.shenkong.entity.Partner;
+import com.shenkong.util.JwtHelper;
+import com.shenkong.util.RedisUtil;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.Objects;
+
+/**
+ * @Author 写你的名字
+ * @Date 2026/1/19 上午11:37 （可以根据需要修改）
+ * @Version 1.0 （版本号）
+ */
+@Component
+public class JwtPartnerTokenFilter extends OncePerRequestFilter {
+    @Autowired
+    private JwtHelper jwtHelper;
+    @Autowired
+    private RedisUtil redisUtil;
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+        String token = request.getHeader("token");
+        if(StringUtils.isEmpty(token)||!StringUtils.hasText(token)){
+            filterChain.doFilter(request,response);
+            return;
+        }
+        Integer partnerId;
+        try {
+            partnerId = jwtHelper.extractUserId(token);
+        }catch (Exception e){
+            e.printStackTrace();
+            response.setStatus(4000000);
+            throw new RuntimeException("token非法");
+        }
+        String redisKey = "login:partner:"+partnerId;
+        Partner partner = (Partner) redisUtil.getValue(redisKey);
+        if(Objects.isNull(partner)){
+            logger.warn("redis中不存在用户信息"+redisKey);
+            throw  new RuntimeException("用户未登录或已过期，请重新登录");
+        }else {
+            System.out.println("ridis中存在用户信息:"+partner.getTel()+"用户昵称"+partner.getPartnerName());
+        }
+        request.setAttribute("currentPartner",partner);
+        filterChain.doFilter(request,response);
+    }
+}

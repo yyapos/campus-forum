@@ -1,5 +1,7 @@
 package com.shenkong.security;
 
+import com.beust.ah.A;
+import com.shenkong.entity.Partner;
 import com.shenkong.service.MenuService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +36,10 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
         //商户端直接放行
         if(authentication.getPrincipal() instanceof MerchantLogin){
             return new AuthorizationDecision(true);
+        }
+        //合伙人端直接放行
+        if(authentication.getPrincipal() instanceof PartnerLogin){
+            return new AuthorizationDecision((true));
         }
         // 3. 超级管理员（拥有 *:*:* 权限）：直接放行
         boolean isSuperAdmin = authentication.getAuthorities().stream()

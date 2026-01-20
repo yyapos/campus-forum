@@ -1,5 +1,5 @@
 server:
-  port: 8089
+  port: 8080
   servlet:
     encoding:
       charset: UTF-8
@@ -8,7 +8,7 @@ spring:
   #banner:
   #location: classpath:banner.txt
   profiles:
-    active: dev
+    active: prod
   servlet:
     multipart:
       max-file-size: 10MB        # 单个文件最大大小（根据需求改，如20MB、50MB）
@@ -31,12 +31,12 @@ mybatis-plus:
 file:
   upload:
 
-    base-path: D:/images/campus/   # 本地存储路径
-
-
+#    base-path: D:/images/campus/   # 本地存储路径
+    base-path: ${user.dir}
+    sub-dir: images/campus
     access-path: /images/partners/   # 前端访问的URL前缀
-    default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
-
+#    default-avatar: /api/avatar/default.jpg  # 手动放在base-path里的默认头像
+    default-avatar: /images/partners/default-avatar.png
 wechat:
   appId: wxe19a2aa70a311b15
   appSecret: cc3f525a591d53cdd3c8003c9abdc2dd

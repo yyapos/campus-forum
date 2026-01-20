@@ -105,7 +105,7 @@ public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLServ
         if(!StringUtils.hasText(tel)){
             return Result.error("电话号不能为空");
         }
-        if(tel.length()<=11){
+        if(tel.length()<11){
             return Result.error("电话号格式不正确");
         }
         LambdaQueryWrapper<Merchant> wrapper = new LambdaQueryWrapper<>();

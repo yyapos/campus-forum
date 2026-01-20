@@ -3,6 +3,7 @@ package com.shenkong.security;
 //import com.shenkong.filter.JwtAuthenticationTokenFilter;
 import com.shenkong.filter.JwtAuthenticationTokenFilter;
 import com.shenkong.filter.JwtMerchantTokenFilter;
+import com.shenkong.filter.JwtPartnerTokenFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -43,6 +44,8 @@ public class SecurityConfig {
     private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
     @Autowired
     private JwtMerchantTokenFilter jwtMerchantTokenFilter;
+    @Autowired
+    private JwtPartnerTokenFilter jwtPartnerTokenFilter;
 //    @Autowired
 //    private PermissionService permissionService;
     @Autowired
@@ -71,6 +74,7 @@ public class SecurityConfig {
                 )
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf->csrf.disable());
+        http.addFilterBefore(jwtPartnerTokenFilter,UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtMerchantTokenFilter,UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
 
