@@ -5,6 +5,7 @@ import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
 import com.shenkong.service.StaffAuditService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.StaffSchoolVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -54,14 +55,14 @@ public class StaffAuditController {
 
 
     /**
-     * 根据用户ID获取该服务人员关联的所有校区名称
-     * @param outUserId 外部用户ID
-     * @return 校区名称列表
+     * 接口：获取服务人员关联的校区详情
+     * @param  outUserId 用户ID
+     *
      */
-    @RequestMapping("/getSchoolNames")
-    public Result<List<String>> getSchoolNames(@RequestParam Integer outUserId) {
-        List<String> schoolNames = staffAuditService.getSchoolNamesByUserId(outUserId);
-        return Result.success(schoolNames);
+    @RequestMapping("/getSchools")
+    public Result<List<StaffSchoolVO>> getSchoolsVO(@RequestParam Integer outUserId) {
+        List<StaffSchoolVO> voList = staffAuditService.getSchoolsVOByUserId(outUserId);
+        return Result.success(voList);
     }
 
     /**

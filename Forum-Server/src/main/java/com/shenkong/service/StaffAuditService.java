@@ -4,6 +4,7 @@ import com.shenkong.dto.StaffAuditDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.StaffAudit;
 import com.shenkong.util.Result;
+import com.shenkong.vo.StaffSchoolVO;
 
 import java.util.List;
 import java.util.Map;
@@ -18,9 +19,9 @@ public interface StaffAuditService {
 
 
     /**
-     * 获取指定服务人员关联的所有校区名称列表
+     * 获取指定服务人员关联的所有校区信息列表（VO包装）
      */
-    List<String> getSchoolNamesByUserId(Integer outUserId);
+    List<StaffSchoolVO> getSchoolsVOByUserId(Integer outUserId);
     /**
      * 单纯新增服务人员的校区绑定
      * @param outUserId 用户ID
