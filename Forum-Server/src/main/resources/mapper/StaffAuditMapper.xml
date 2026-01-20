@@ -8,4 +8,16 @@
         insert into t_outuser_serviceschool(outUserId, serviceSchoolId) values
         <foreach collection="param2" item="item" separator=","> (#{param1},#{item})                                </foreach>
     </insert>
+
+    <select id="selectSchoolNamesByUserId" resultType="java.lang.String">
+        SELECT
+            s.schoolName
+        FROM
+            t_school s
+                INNER JOIN
+            t_outuser_serviceschool oss ON s.schoolId = oss.serviceSchoolId
+        WHERE
+            oss.outUserId = #{outUserId}
+          AND s.delflag = '0'
+    </select>
 </mapper>

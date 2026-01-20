@@ -35,6 +35,9 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         Integer outUserId = staffAuditDTO.getOutUserId();
 
         Integer i = this.staffAuditDao.selectOutUser(outUserId);
+        if(i == null){
+            return Result.error("该用户不存在");
+        }
         if (i==2){
             return Result.error("该用户已经是服务人员");
         }
@@ -126,5 +129,22 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         }
         int update = this.staffAuditDao.update(staffAudit, lambdaUpdateWrapper);
         return update > 0 ? Result.success(update) : Result.error("更新失败");
+    }
+
+
+
+
+    /**
+     * 根据用户ID获取服务的学校名称列表
+     *
+     * @param outUserId 用户ID
+     * @return 学校名称列表
+     */
+    @Override
+    public List<String> getSchoolNamesByUserId(Integer outUserId) {
+        if (outUserId == null) {
+            return new ArrayList<>();
+        }
+        return staffAuditDao.selectSchoolNamesByUserId(outUserId);
     }
 }

@@ -52,4 +52,16 @@ public class StaffAuditController {
         return staffAuditService.updateStaffAudit(staffAudit);
     }
 
+
+    /**
+     * 根据用户ID获取该服务人员关联的所有校区名称
+     * @param outUserId 外部用户ID
+     * @return 校区名称列表
+     */
+    @RequestMapping("/getSchoolNames")
+    public Result<List<String>> getSchoolNames(@RequestParam Integer outUserId) {
+        List<String> schoolNames = staffAuditService.getSchoolNamesByUserId(outUserId);
+        return Result.success(schoolNames);
+    }
+
 }

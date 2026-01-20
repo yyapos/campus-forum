@@ -15,4 +15,10 @@ public interface StaffAuditService {
     Result<Map<String, Object>> getAllStaffAudit(Integer PageNum, Integer pageSize);
 
     Result<Integer> updateStaffAudit(StaffAudit staffAudit);
+
+
+    /**
+     * 获取指定服务人员关联的所有校区名称列表
+     */
+    List<String> getSchoolNamesByUserId(Integer outUserId);
 }
