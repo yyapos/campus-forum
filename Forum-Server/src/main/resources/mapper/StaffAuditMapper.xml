@@ -9,8 +9,9 @@
         <foreach collection="param2" item="item" separator=","> (#{param1},#{item})                                </foreach>
     </insert>
 
-    <select id="selectSchoolNamesByUserId" resultType="java.lang.String">
+    <select id="selectSchoolsByUserId" resultType="com.shenkong.vo.StaffSchoolVO">
         SELECT
+            s.schoolId,
             s.schoolName
         FROM
             t_school s

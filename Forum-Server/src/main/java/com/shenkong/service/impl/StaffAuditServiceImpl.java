@@ -6,6 +6,7 @@ import com.shenkong.dto.StaffAuditDTO;
 import com.shenkong.entity.StaffAudit;
 import com.shenkong.service.StaffAuditService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.StaffSchoolVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -141,11 +142,11 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      * @return 学校名称列表
      */
     @Override
-    public List<String> getSchoolNamesByUserId(Integer outUserId) {
+    public List<StaffSchoolVO> getSchoolsVOByUserId(Integer outUserId) {
         if (outUserId == null) {
             return new ArrayList<>();
         }
-        return staffAuditDao.selectSchoolNamesByUserId(outUserId);
+        return staffAuditDao.selectSchoolsByUserId(outUserId);
     }
 
     /**
