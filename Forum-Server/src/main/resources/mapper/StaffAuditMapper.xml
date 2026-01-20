@@ -20,4 +20,9 @@
             oss.outUserId = #{outUserId}
           AND s.delflag = '0'
     </select>
+    <delete id="deleteServiceSchool">
+        DELETE FROM t_outuser_serviceschool
+        WHERE outUserId = #{outUserId}
+          AND serviceSchoolId = #{schoolId}
+    </delete>
 </mapper>

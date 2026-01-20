@@ -40,4 +40,10 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
      * 根据外部用户ID，关联查询出该服务人员所属的所有校区名称
      */
     List<String> selectSchoolNamesByUserId(@Param("outUserId") Integer outUserId);
+    /**
+     * 单纯删除：根据用户ID和具体的校区ID删除关联记录
+     *
+     */
+    Integer deleteServiceSchool(@Param("outUserId") Integer outUserId, @Param("schoolId") Integer schoolId);
+
 }

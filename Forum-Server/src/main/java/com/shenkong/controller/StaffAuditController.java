@@ -64,4 +64,24 @@ public class StaffAuditController {
         return Result.success(schoolNames);
     }
 
+    /**
+     * 接口：单纯给服务人员增加服务校区
+     * @param outUserId 用户ID
+     * @param ids 校区ID列表
+     */
+    @RequestMapping("/addServiceSchool")
+    public Result<?> addServiceSchoolOnly(@RequestParam Integer outUserId, @RequestParam List<Integer> ids) {
+        return staffAuditService.addServiceSchoolOnly(outUserId, ids);
+    }
+
+    /**
+     * 接口：单纯删除服务人员的某个服务校区
+     * @param outUserId 用户ID
+     * @param schoolId 校区ID
+     */
+    @RequestMapping("/deleteServiceSchool")
+    public Result<?> deleteServiceSchoolOnly(@RequestParam Integer outUserId, @RequestParam Integer schoolId) {
+        return staffAuditService.deleteServiceSchoolOnly(outUserId, schoolId);
+    }
+
 }

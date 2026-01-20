@@ -147,4 +147,38 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         }
         return staffAuditDao.selectSchoolNamesByUserId(outUserId);
     }
+
+    /**
+     * 实现单纯新增逻辑：直接复用原有的 addStaffSchool
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> addServiceSchoolOnly(Integer outUserId, List<Integer> ids) {
+        // 1. 参数非空校验
+        if (outUserId == null || ids == null || ids.isEmpty()) {
+            return Result.error("参数不能为空");
+        }
+
+        // 2. 直接调用 DAO 层已有的批量新增方法
+        Integer result = this.staffAuditDao.addStaffSchool(outUserId, ids);
+
+        return result > 0 ? Result.success("校区新增成功") : Result.error("新增失败");
+    }
+
+    /**
+     * 实现单纯删除逻辑：调用新写的 deleteServiceSchool
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> deleteServiceSchoolOnly(Integer outUserId, Integer schoolId) {
+        // 1. 参数校验
+        if (outUserId == null || schoolId == null) {
+            return Result.error("用户ID或校区ID不能为空");
+        }
+
+        // 2. 调用 DAO 层新增的删除方法
+        Integer result = this.staffAuditDao.deleteServiceSchool(outUserId, schoolId);
+
+        return result > 0 ? Result.success("校区删除成功") : Result.error("删除失败");
+    }
 }
