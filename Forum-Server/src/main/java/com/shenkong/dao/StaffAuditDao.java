@@ -35,4 +35,15 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     // 通过服务人员审核后，更改用户表中该用户的用户类型
     @Update("update t_outuser set outUserTypeId = '2' where outUserId = #{outUserId}")
     Integer updateUserType(Integer outUserId);
+
+    /**
+     * 根据外部用户ID，关联查询出该服务人员所属的所有校区名称
+     */
+    List<String> selectSchoolNamesByUserId(@Param("outUserId") Integer outUserId);
+    /**
+     * 单纯删除：根据用户ID和具体的校区ID删除关联记录
+     *
+     */
+    Integer deleteServiceSchool(@Param("outUserId") Integer outUserId, @Param("schoolId") Integer schoolId);
+
 }
