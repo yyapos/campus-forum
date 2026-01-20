@@ -34,16 +34,20 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // 1. 拼接本地真实路径（兼容 Windows/Linux）
         // 格式必须是 "file:" + 绝对路径 + "/"（结尾的 "/" 不能少，否则映射会出错）
-        String localPath = "file:" + Paths.get(basePath, subDir).toFile().getAbsolutePath() + "/";
+        String localPath = "file:" + Paths.get(basePath, subDir).toFile().getAbsolutePath() ;
 
         // 2. 虚拟路径规则：accessPath + "/**"（对应你原有 /images/partners/**）
-        String resourcePattern = accessPath + "/**";
-
+        String resourcePattern = accessPath + "**";
+        String classpathPath = "classpath:/static/images/partners/";
         // 3. 注册映射：虚拟路径 → 本地路径
         registry.addResourceHandler(resourcePattern)
-                .addResourceLocations(localPath);// 静态资源缓存1小时（可选，优化性能）
+                .addResourceLocations(localPath)
+                        .addResourceLocations(classpathPath);
+    // 静态资源缓存1小时（可选，优化性能）
+
 
         // 打印映射信息（方便调试）
         System.out.printf("静态资源映射成功：%s → %s%n", resourcePattern, localPath);
+        System.out.printf("项目内路径：%s%n", classpathPath);
     }
 }

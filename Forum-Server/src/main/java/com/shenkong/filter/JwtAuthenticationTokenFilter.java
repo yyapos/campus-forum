@@ -42,6 +42,7 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
+
         if(StringUtils.isEmpty(token)){
             filterChain.doFilter(request,response);
             return;

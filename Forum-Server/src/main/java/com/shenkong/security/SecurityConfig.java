@@ -69,7 +69,7 @@ public class SecurityConfig {
                                 auth
                                         .requestMatchers("/riderUser/**").permitAll()
                                         .requestMatchers("/user/login","/entry/in").permitAll()
-                                        .requestMatchers("/images/partners/**").permitAll()
+                                        .requestMatchers("/images/partners/**","/static/**").permitAll()
                                         .requestMatchers("/wx/**").permitAll()
                                         .requestMatchers("/personal/**").permitAll()
                                         .requestMatchers("/app/**").permitAll()

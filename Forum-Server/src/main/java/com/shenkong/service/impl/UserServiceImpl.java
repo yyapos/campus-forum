@@ -18,6 +18,7 @@ import com.shenkong.util.Result;
 import com.shenkong.vo.UserVo;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -46,7 +47,8 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
     private UserRoleDao userRoleDao;
     @Autowired
     private UserDao userDao;
-
+    @Value("${file.upload.default-avatar}")
+    private String defaultAvatar;
     @Override
     public IPage<UserVo> userPageList(Integer pageIndex, Integer pageSize) {
         Page<User> userPage = new Page<>(pageIndex,pageSize);
@@ -87,7 +89,9 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
         }
         //上传头像
         String avatar = fileUploadUtil.uploadAvatar(userDTO.getAvatar());
-
+        if(userDTO.getAvatar()==null){
+            avatar =defaultAvatar;
+        }
         //处理密码
         String tel = userDTO.getTel();
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
