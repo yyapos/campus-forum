@@ -1307,9 +1307,9 @@ public class OrderUserServiceImpl implements OrderUserService {
 
             // 3. 根据字段值返回对应提示
             String resultMsg;
-            if (isOfflineTransaction == 0) {
+            if (isOfflineTransaction == 1) {
                 resultMsg = "不允许线下交易";
-            } else if (isOfflineTransaction == 1) {
+            } else if (isOfflineTransaction == 0) {
                 resultMsg = "允许线下交易";
             } else {
                 resultMsg = "服务配置异常，暂不支持线下交易判断";
