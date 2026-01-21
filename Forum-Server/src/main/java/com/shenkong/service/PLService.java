@@ -33,4 +33,6 @@ public interface PLService extends IService<Partner> {
     Result updateAvatar(Integer partnerId,MultipartFile avatar) throws IOException;
 
     Result getNewPartner(Integer partnerId);
+
+    Result getMyNotice(Integer partnerId);
 }

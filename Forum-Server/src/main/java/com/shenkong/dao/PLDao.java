@@ -1,8 +1,12 @@
 package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.shenkong.entity.PNotice;
 import com.shenkong.entity.Partner;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * @Author 写你的名字
@@ -11,5 +15,5 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface PLDao extends BaseMapper<Partner> {
-
+    List<PNotice> getAllNotice(@Param("partnerId") Integer partnerId);
 }

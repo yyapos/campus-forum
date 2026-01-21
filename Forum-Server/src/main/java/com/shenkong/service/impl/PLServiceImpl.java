@@ -7,10 +7,7 @@ import com.shenkong.dao.PLDao;
 import com.shenkong.dao.PartnerDao;
 import com.shenkong.dto.PInfoDTO;
 import com.shenkong.dto.PLDTO;
-import com.shenkong.entity.Merchant;
-import com.shenkong.entity.Outuser;
-import com.shenkong.entity.Partner;
-import com.shenkong.entity.School;
+import com.shenkong.entity.*;
 import com.shenkong.service.PLService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.JwtHelper;
@@ -34,6 +31,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -357,6 +355,12 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         Long PartnerCount = partnerDao.selectCount(queryWrapper);
         Long result= MerchantCount+PartnerCount;
         return Result.success(result);
+    }
+
+    @Override
+    public Result getMyNotice(Integer partnerId) {
+        List<PNotice> allNotice = plDao.getAllNotice(partnerId);
+        return Result.success(allNotice);
     }
 
 

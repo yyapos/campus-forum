@@ -65,4 +65,8 @@ public class PLController {
     public Result newPartner(@RequestParam("partnerId") Integer partnerId){
        return plService.getNewPartner(partnerId);
     }
+    @GetMapping("/myNotice")
+    public Result myNotice(@RequestParam("partnerId") Integer partnerId){
+        return plService.getMyNotice(partnerId);
+    }
 }
