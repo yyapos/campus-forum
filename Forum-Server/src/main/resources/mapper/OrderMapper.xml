@@ -274,6 +274,7 @@
           AND o.orderStatus = '3'
           AND o.serviceStaffId IS NULL
           AND u.schoolId = #{schoolId}
+          AND u.outUserId != #{outUserId}
         ORDER BY o.orderTime DESC
     </select>
 

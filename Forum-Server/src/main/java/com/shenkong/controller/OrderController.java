@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+
 @RestController
 @RequestMapping("/order")
 public class OrderController {
@@ -94,15 +95,15 @@ public class OrderController {
 
     /**
      * 服务大厅 - 获取待接单列表
-     * 场景：微信小程序端，根据当前定位/选择的校区加载列表
      */
     @RequestMapping("/getWaitingServiceOrders")
     public Result<List<ServiceOrderDTO>> getWaitingServiceOrders(@RequestBody Map<String, Object> paramMap) {
         // 提取校区ID
         Integer currentSchoolId = paramMap.get("currentSchoolId") != null ? (Integer) paramMap.get("currentSchoolId") : null;
-
+        Integer outUserId = paramMap.get("outUserId") != null ? (Integer) paramMap.get("outUserId") : null;
+        System.out.println(outUserId);
         // 调用 Service
-        return orderService.getWaitingServiceOrders(currentSchoolId);
+        return orderService.getWaitingServiceOrders(currentSchoolId, outUserId);
     }
     /**
      * 服务大厅 - 接单

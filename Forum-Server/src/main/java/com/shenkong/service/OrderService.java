@@ -51,7 +51,7 @@ public interface OrderService {
      * @param currentSchoolId 当前服务人员选中的校区ID
      * @return 封装好的列表数据
      */
-    Result<List<ServiceOrderDTO>> getWaitingServiceOrders(Integer currentSchoolId);
+    Result<List<ServiceOrderDTO>> getWaitingServiceOrders(Integer currentSchoolId,Integer outUserId);
     /**
      * 执行接单业务
      * @param orderId 订单ID

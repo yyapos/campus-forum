@@ -210,14 +210,14 @@ public class OrderServiceImpl implements OrderService {
      * @return
      */
     @Override
-    public Result<List<ServiceOrderDTO>> getWaitingServiceOrders(Integer currentSchoolId) {
+    public Result<List<ServiceOrderDTO>> getWaitingServiceOrders(Integer currentSchoolId,Integer outUserId) {
         // 1. 参数校验
         if (currentSchoolId == null) {
             return Result.error("校区ID不能为空");
         }
 
         // 2. 调用DAO查询原始数据 (不分页)
-        List<ServiceOrderDTO> dtoList = orderDao.selectWaitingOrdersBySchoolId(currentSchoolId);
+        List<ServiceOrderDTO> dtoList = orderDao.selectWaitingOrdersBySchoolId(currentSchoolId,outUserId);
 
         // 3. 业务数据处理 (遍历列表进行格式化)
         if (dtoList != null && !dtoList.isEmpty()) {
