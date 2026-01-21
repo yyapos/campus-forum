@@ -79,9 +79,14 @@ public class WxpayServiceImpl implements WxpayService {
 
         try {
             // 4. 微信支付配置初始化
+            org.springframework.core.io.ClassPathResource resource = new org.springframework.core.io.ClassPathResource(privateKeyPath);
+            String privateKeyString;
+            try (java.io.InputStream inputStream = resource.getInputStream()) {
+                privateKeyString = org.springframework.util.StreamUtils.copyToString(inputStream, java.nio.charset.StandardCharsets.UTF_8);
+            }
             Config config = new RSAAutoCertificateConfig.Builder()
                     .merchantId(mchid)
-                    .privateKeyFromPath(privateKeyPath)
+                    .privateKey(privateKeyString)
                     .merchantSerialNumber(serialNo)
                     .apiV3Key(apiV3Key)
                     .build();
@@ -95,7 +100,7 @@ public class WxpayServiceImpl implements WxpayService {
             // 支付批次号 payBatchNum
             request.setOutTradeNo(payBatchNum);
 
-            // 【关键修复】：将毫秒转成秒（截断毫秒部分），确保符合 RFC3339 格式
+            // 将毫秒转成秒（截断毫秒部分），确保符合 RFC3339 格式
             // truncatedTo(ChronoUnit.SECONDS) 会直接去掉秒之后的所有小数位
             String timeExpire = ZonedDateTime.now()
                     .plusMinutes(15)
@@ -107,7 +112,7 @@ public class WxpayServiceImpl implements WxpayService {
 
             // 设置总金额（单位：分）
             Amount amount = new Amount();
-            int totalFee = totalPaymentAmount.multiply(new BigDecimal("100")).intValue();
+            int totalFee = totalPaymentAmount.multiply(new BigDecimal("100")).setScale(0, RoundingMode.HALF_UP).intValue();
             amount.setTotal(totalFee);
             request.setAmount(amount);
 

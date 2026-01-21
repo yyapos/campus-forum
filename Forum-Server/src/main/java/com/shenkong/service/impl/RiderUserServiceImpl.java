@@ -40,6 +40,10 @@ public class RiderUserServiceImpl implements RiderUserService {
     private DistanceAndTime distanceAndTime;
     @Value(value="${amap.key}")
     private String amapKey;
+    @Value("${file.upload.default-avatar}")
+    private String defaultAvatar; // 默认头像
+    @Value("${file.upload.access-path}")
+    private String fileAccessPath; // 图片访问前缀
 
     // Redis KEY前缀
     private static final String REDIS_ORDER_ESTIMATE = "ORDER_ESTIMATE:";
@@ -183,9 +187,9 @@ public class RiderUserServiceImpl implements RiderUserService {
         // 生成默认昵称：用户 + 7位随机数（1000000-9999999）
         rider.setNickName("用户" + (1000000 + new Random().nextInt(9000000)));
         rider.setWithdrawal(BigDecimal.ZERO); // 初始余额0
-        rider.setRiderAvatar("/images/partners/user.png");
-        rider.setStatus("0"); // 默认状态0
-        rider.setDelflag("0"); // 显式设置未删除，避免null
+        rider.setRiderAvatar(defaultAvatar);
+        rider.setStatus("0");
+        rider.setDelflag("0");
 
         // 6. 插入数据库
         int insertResult = riderUserDao.insertRider(rider);

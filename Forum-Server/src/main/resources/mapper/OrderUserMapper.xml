@@ -130,8 +130,9 @@
         od.receiveAddress,
         od.receiveTel,
         o.orderTime,
-        od.orderDetailsType,
+        IFNULL(od.orderDetailsType, 0) AS orderDetailsType,
         o.orderStatus,
+        od.serviceId,
         td.dictionaryName AS orderStatusName
         FROM t_order o
         LEFT JOIN t_order_details od ON o.orderId = od.oredrId
