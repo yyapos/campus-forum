@@ -56,7 +56,7 @@ public interface OrderDao extends BaseMapper<Order> {
      * 2. 需关联 t_outuser 筛选校区
      * 3. 需关联 t_order_details 获取详情
      */
-    List<ServiceOrderDTO> selectWaitingOrdersBySchoolId(@Param("schoolId") Integer schoolId);
+    List<ServiceOrderDTO> selectWaitingOrdersBySchoolId(@Param("schoolId") Integer schoolId, @Param("outUserId") Integer outUserId);
     /**
      * 服务人员接单
      * 在 SQL 内部通过 staffId 查询 t_outuser 获取姓名并完成更新
