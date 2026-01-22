@@ -76,9 +76,14 @@
             inner join t_merchant_goods mg on g.goodsId = mg.goodsId
             inner join t_merchant m on mg.merchantId  = m.merchantId
         where
-            g.goodsTypeId = #{goodsTypeId}
-        and g.delflag = '0'
-        and g.shelfStatus = '0'
+            g.goodsTypeId in
+            <foreach collection="goodsTypeIds" item="goodsTypeId" open="(" separator="," close=")">
+                #{goodsTypeId}
+            </foreach>
+        and g.delflag ='0'
+        and g.shelfStatus ='0'
+        and m.delflag='0'
+        and m.status='2'
     </select>
 
     <select id="getTodayOrderStats" resultType="com.shenkong.vo.MerchantOrderStatsVO">

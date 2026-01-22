@@ -81,7 +81,7 @@ public interface MerchantDao extends BaseMapper<Merchant> {
 
     List<MPVO> getPersonal(@Param("merchantId") Integer merchantId);
 
-    List<ClassifyGoodsVO> selectFoodGoodsBaseVO(@Param("goodsTypeId") Integer goodsTypeId);
+    List<ClassifyGoodsVO> selectFoodGoodsBaseVO(@Param("goodsTypeIds") List<Integer> goodsTypeIds);
 // 获取商户的今日订单统计信息
     /**
      * 聚合查询今日订单统计
