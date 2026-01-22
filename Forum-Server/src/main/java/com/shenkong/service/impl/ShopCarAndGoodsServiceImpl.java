@@ -582,7 +582,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             java.time.LocalTime now = java.time.LocalTime.now();
             boolean isDayTime = now.isAfter(java.time.LocalTime.of(8, 0)) && now.isBefore(java.time.LocalTime.of(20, 0));
             BigDecimal extraTimeFee = isDayTime ? dayFee : nightFee;
-            String timeLabel = isDayTime ? "日间" : "夜间
+            String timeLabel = isDayTime ? "日间" : "夜间";
 
             return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
 
