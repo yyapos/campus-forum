@@ -1,5 +1,6 @@
 package com.shenkong.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Comment;
 import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
@@ -35,4 +36,7 @@ public interface CommentService {
     Integer selectCommentId(Integer parentId);
 
     Integer getTotal(Integer postId);
+
+    Result<IPage<Comment>> showMyComment(Integer pageNum, Integer pageSize, Integer userId);
+
 }

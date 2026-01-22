@@ -325,4 +325,24 @@ public class PostServiceimpl implements PostService {
 
         return Result.success(post);
     }
+
+    @Override
+    public Result<IPage<Post>> showMyPost(Integer pageNum, Integer pageSize, Integer id) {
+        LambdaQueryWrapper<Post> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(Post::getUserId, id)
+                .orderByDesc(Post::getPublishTime)
+                .eq(Post::getDelflag, "0");
+
+        IPage<Post> postIPage = this.postDao.selectPage(new Page<>(pageNum, pageSize), lambdaQueryWrapper);
+        List<Post> records = postIPage.getRecords();
+        records.forEach(post -> {
+            List<Integer> isLike = this.postDao.getIsLike(id);
+            post.setIsLike(isLike.contains(post.getPostId())?1:0);
+            post.setUserName(postDao.selectUserNameByUserId(post.getUserId()));
+            post.setAvatar(postDao.selectUserAvatarByUserId(post.getUserId()));
+            Integer schoolId = postDao.getSchoolIdByOutUserId(post.getUserId());
+            post.setSchoolName(schoolId != null ? postDao.selectUserSchoolByUserId(schoolId) : null);
+        });
+        return Result.success(postIPage);
+    }
 }

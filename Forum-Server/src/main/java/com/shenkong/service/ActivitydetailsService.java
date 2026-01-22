@@ -18,4 +18,6 @@ public interface ActivitydetailsService {
 
     Integer likeActivity(Integer id, Integer userId);
     Integer unlikeActivity(Integer id, Integer userId);
+
+    Integer joinActivity(Activitydetails activitydetails);
 }

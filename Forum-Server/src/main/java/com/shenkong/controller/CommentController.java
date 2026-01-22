@@ -1,5 +1,6 @@
 package com.shenkong.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Comment;
 import com.shenkong.entity.Post;
 import com.shenkong.service.CommentService;
@@ -96,5 +97,12 @@ public class CommentController {
                                    ){
         Result<Map<String, Object>> mapResult = this.commentService.listsMain(id, userId, pageNum, pageSize);
         return mapResult;
+    }
+
+    @RequestMapping("/showMyComment")
+    public Result<IPage<Comment>> showMyComment(@RequestParam Integer pageNum,
+                                                @RequestParam Integer pageSize,
+                                                @RequestParam Integer userId){
+        return this.commentService.showMyComment(pageNum,pageSize,userId);
     }
 }

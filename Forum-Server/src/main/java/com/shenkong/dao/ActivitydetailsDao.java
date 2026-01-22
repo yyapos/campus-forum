@@ -13,10 +13,10 @@ import org.apache.ibatis.annotations.Update;
  */
 @Mapper
 public interface ActivitydetailsDao extends BaseMapper<Activitydetails> {
-    @Update("update t_post set likeNum = likeNum+1 where postId = #{id}")
+    @Update("update t_activity set likeNum = likeNum+1 where activityId = #{id}")
     void likeActivity(Integer id);
 
-    @Update("update t_post set likeNum = likeNum-1 where postId = #{id}")
+    @Update("update t_activity set likeNum = likeNum-1 where activityId = #{id}")
     void unlikeActivity(Integer id);
 
     void addLikeMessage(Integer id, Integer userId);
