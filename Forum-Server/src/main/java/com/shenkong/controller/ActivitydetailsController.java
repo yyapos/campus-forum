@@ -32,4 +32,14 @@ public class ActivitydetailsController {
     ){
         return this.activitydetailsService.showActivitydetails(pageNum,pageSize,tel,joinName,id);
     }
+
+    @RequestMapping("/likeActivity")
+    public Result<Integer> likeActivity(@RequestParam Integer id, @RequestParam Integer userId) {
+        return Result.success(this.activitydetailsService.likeActivity(id, userId));
+    }
+
+    @RequestMapping("/unlikeActivity")
+    public Result<Integer> unlikeActivity(@RequestParam Integer id, @RequestParam Integer userId) {
+        return Result.success(this.activitydetailsService.unlikeActivity(id, userId));
+    }
 }

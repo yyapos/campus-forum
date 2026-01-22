@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Activitydetails;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * @Author: shenkong_wang
@@ -12,4 +13,14 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface ActivitydetailsDao extends BaseMapper<Activitydetails> {
+    @Update("update t_post set likeNum = likeNum+1 where postId = #{id}")
+    void likeActivity(Integer id);
+
+    @Update("update t_post set likeNum = likeNum-1 where postId = #{id}")
+    void unlikeActivity(Integer id);
+
+    void addLikeMessage(Integer id, Integer userId);
+
+    // 取消点赞：删除关联记录（建议改方法名为 deleteLikeMessage，语义更清晰）
+    void addunLikeMessage(Integer id, Integer userId);
 }

@@ -15,4 +15,7 @@ import org.springframework.stereotype.Service;
 public interface ActivitydetailsService {
 
     Result<IPage<Activitydetails>> showActivitydetails(Integer pageNum,Integer pageSize,String tel,String joinName,Integer id);
+
+    Integer likeActivity(Integer id, Integer userId);
+    Integer unlikeActivity(Integer id, Integer userId);
 }

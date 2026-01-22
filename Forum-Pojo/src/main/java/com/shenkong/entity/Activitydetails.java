@@ -1,6 +1,7 @@
 package com.shenkong.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
@@ -41,4 +42,7 @@ public class Activitydetails {
     private String joinName;
 
     private String tel;
+
+    @TableField(exist = false)
+    private Integer playeramount;
 }
