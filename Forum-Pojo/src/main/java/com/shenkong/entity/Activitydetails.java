@@ -45,4 +45,6 @@ public class Activitydetails {
 
     @TableField(exist = false)
     private Integer playeramount;
+
+    private Integer outUserId;
 }

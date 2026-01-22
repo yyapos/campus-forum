@@ -73,4 +73,9 @@ public class ActivitydetailsServiceImpl implements ActivitydetailsService {
         activitydetailsDao.addunLikeMessage(id, userId);
         return 1;
     }
+
+    @Override
+    public Integer joinActivity(Activitydetails activitydetails) {
+        return this.activitydetailsDao.insert(activitydetails);
+    }
 }

@@ -5,6 +5,7 @@ import com.shenkong.entity.Activitydetails;
 import com.shenkong.service.ActivitydetailsService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +23,11 @@ public class ActivitydetailsController {
     @Autowired
     private ActivitydetailsService activitydetailsService;
 
+    @RequestMapping("/joinActivity")
+    public Result<Integer> joinActivity(@RequestBody Activitydetails activitydetails){
+        return Result.success(this.activitydetailsService.joinActivity(activitydetails));
+    }
+
     @RequestMapping("/showAll")
     public Result<IPage<Activitydetails>> showAll(
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -32,6 +38,8 @@ public class ActivitydetailsController {
     ){
         return this.activitydetailsService.showActivitydetails(pageNum,pageSize,tel,joinName,id);
     }
+
+
 
     @RequestMapping("/likeActivity")
     public Result<Integer> likeActivity(@RequestParam Integer id, @RequestParam Integer userId) {

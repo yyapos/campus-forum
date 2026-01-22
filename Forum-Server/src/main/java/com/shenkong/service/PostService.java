@@ -22,4 +22,7 @@ public interface PostService {
 
     // ========== 新增：和实现类对应的接口方法 ==========
     Result<Post> getPostById(Integer postId);
+
+    Result<IPage<Post>> showMyPost(Integer pageNum, Integer pageSize, Integer id);
+
 }

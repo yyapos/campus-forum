@@ -5,6 +5,8 @@ import com.shenkong.entity.Activity;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
+import java.util.List;
+
 /**
  * @Author: shenkong_wang
  * @Description: TODO
@@ -19,4 +21,8 @@ public interface ActivityDao extends BaseMapper<Activity> {
 
     @Select("select count(*) from t_activitydetails where activityId = #{activityId}")
     Integer selectAmount(Integer activityId);
+
+    @Select("select activityId from t_activitydetails where outUserId = #{outUserId}")
+    List<Integer> selectActivities(Integer outUserId);
+
 }
