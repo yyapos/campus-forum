@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.GoodsRealInfoDTO;
 import com.shenkong.dto.OrderItemDTO;
+import com.shenkong.dto.RiderRuleDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
@@ -103,8 +104,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     /**
      * 获取配送费设置规则
      */
-    @MapKey("perKmFee")
-    Map<String, Object> selectRiderRule();
+    RiderRuleDTO selectRiderRule();
 
     /**
      * 根据外部用户ID查询其对应的微信openid
