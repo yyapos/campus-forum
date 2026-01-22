@@ -12,6 +12,7 @@ import com.shenkong.entity.*;
 import com.shenkong.service.RiderUserService;
 import com.shenkong.util.*;
 import com.shenkong.vo.*;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,6 +90,57 @@ public class RiderUserServiceImpl implements RiderUserService {
     private static final String ORDER_COMPLETE_STATUS = "4";
     // 骑手订单完成状态值
     private static final String RIDER_ORDER_COMPLETE_STATUS = "4";
+    // 系统启动预热商家地址缓存
+    /**
+     * 系统首次启动时执行，提前缓存所有商家的经纬度
+     * 解决新环境Redis无缓存时，首次业务调用集中触发高德API的问题
+     */
+    @PostConstruct
+    public void preloadMerchantLngLatCache() {
+        try {
+            // 1. 查询所有有效商家（未删除、地址非空）
+            List<Merchant> allMerchant = riderUserDao.selectAllValidMerchant();
+            if (allMerchant.isEmpty()) {
+                System.out.println("【预热缓存】无有效商家，无需预热");
+                return;
+            }
+
+            System.out.println("【预热缓存】开始预热" + allMerchant.size() + "个商家的经纬度...");
+            int successCount = 0;
+            int failCount = 0;
+
+            // 2. 逐个处理商家地址，调用高德API并缓存（严格控频）
+            for (Merchant merchant : allMerchant) {
+                if (!StringUtils.hasText(merchant.getAddress())) {
+                    failCount++;
+                    continue;
+                }
+
+                try {
+                    // 调用原有缓存方法，触发Redis缓存写入
+                    getMerchantLngLat(
+                            merchant.getMerchantId().toString(),
+                            merchant.getAddress(),
+                            true // 按merchantId缓存
+                    );
+                    successCount++;
+
+                    // 控制预热时的API调用频率（免费版建议1次/秒）
+                    Thread.sleep(1000); // 1秒调用1次，避免触发QPS限制
+                } catch (Exception e) {
+                    System.out.println("【预热缓存】商家ID：" + merchant.getMerchantId() + "，地址：" + merchant.getAddress() + " 预热失败：" + e.getMessage());
+                    failCount++;
+                    // 失败后也延迟，避免高频失败请求
+                    Thread.sleep(500);
+                }
+            }
+
+            System.out.println("【预热缓存】完成！成功：" + successCount + "个，失败：" + failCount + "个");
+        } catch (Exception e) {
+            System.out.println("【预热缓存】整体执行异常：" + e.getMessage());
+            e.printStackTrace();
+        }
+    }
     // 骑手登录（生成 Token 并存储）
     @Override
     public Result<?> riderLogin(String tel, String pwd) {
@@ -653,6 +705,9 @@ public class RiderUserServiceImpl implements RiderUserService {
                         .add(timeFee)
                         .setScale(2, RoundingMode.HALF_UP);
                 vo.setTotalDeliveryFee(totalFee);
+                BigDecimal profitDifference = totalFee.subtract(timeFee)
+                        .setScale(2, RoundingMode.HALF_UP); // 总配送费 - 时段费
+                vo.setProfitDifference(profitDifference);
             }
 
             return Result.success(orderPage);
@@ -744,26 +799,34 @@ public class RiderUserServiceImpl implements RiderUserService {
             // 5. 获取买家地址+经纬度（带Redis缓存）
             String buyerLngLat = getBuyerLngLatWithCache(order.getAddress());
 
-            // 6. 计算实际配送距离（高德骑行路径）
+            // ========== 6. 核心修改：计算距离（保留总里程，单独提取商家→买家计费距离）==========
             String riderLngLat = dto.getRiderLng() + "," + dto.getRiderLat();
+            // 6.1 骑手→商家的实际距离（仅展示，不计费）
             double distanceRiderToMerchant = calculateActualDistance(riderLngLat, merchantLngLat);
+            // 6.2 商家→买家的实际距离（核心：计费用）
             double distanceMerchantToBuyer = calculateActualDistance(merchantLngLat, buyerLngLat);
+            // 6.3 总骑行里程（骑手→商家+商家→买家，仅展示/统计，不计费）
             BigDecimal totalMileage = new BigDecimal(distanceRiderToMerchant + distanceMerchantToBuyer)
                     .divide(M_TO_KM, 2, RoundingMode.HALF_UP);
+            // 6.4 计费里程：仅商家→买家的单段距离（核心修改点）
+            BigDecimal chargeMileage = new BigDecimal(distanceMerchantToBuyer)
+                    .divide(M_TO_KM, 2, RoundingMode.HALF_UP);
 
-            // 7. 计算骑手配送费
+            // ========== 7. 核心修改：费用计算（仅用商家→买家的计费里程）==========
             TRiderRule riderRule = riderUserDao.selectLatestRiderRule();
             if (riderRule == null) {
                 return Result.error("未配置配送规则，无法计算配送费");
             }
-            // 7.1 判断订单时段（白天/黑夜）
+            // 7.1 判断订单时段（白天/黑夜，原有逻辑，不变）
             boolean isDayTime = isDayTime(order.getOrderTime());
-            // 7.2 选择基础配送费（白天=dayFee，黑夜=nightFee，兜底dayFee）
+            // 7.2 选择基础配送费（原有逻辑，不变）
             BigDecimal baseFee = getBaseFeeByTime(riderRule, isDayTime);
-            // 7.3 计算总配送费：基础费 + 每公里费 × 总里程
+            // 7.3 核心：总配送费=基础费 + 每公里费 × 【计费里程（商家→买家）】
             BigDecimal totalDeliveryFee = baseFee
-                    .add(riderRule.getPerKmFee().multiply(totalMileage))
+                    .add(riderRule.getPerKmFee().multiply(chargeMileage))
                     .setScale(2, RoundingMode.HALF_UP);
+            // 7.4 单独计算商家→买家的里程费（用于返回提示）
+            BigDecimal mileageFee = riderRule.getPerKmFee().multiply(chargeMileage).setScale(2, RoundingMode.HALF_UP);
 
             // 8. 更新订单状态
             int updateResult = riderUserDao.updateOrderStatusByOrderId(dto.getOrderId(), ORDER_STATUS_RECEIVED);
@@ -792,7 +855,7 @@ public class RiderUserServiceImpl implements RiderUserService {
 
             // 补充时段信息返回
             String timeDesc = isDayTime ? "白天" : "黑夜";
-            return Result.success(String.format("接单成功！%s配送，订单实际配送里程：%s公里，配送费：%s元（基础费：%s元 + 里程费：%s元）",
+            return Result.success(String.format("接单成功！",
                     timeDesc, totalMileage, totalDeliveryFee, baseFee, riderRule.getPerKmFee().multiply(totalMileage).setScale(2, RoundingMode.HALF_UP)));
         } catch (Exception e) {
             e.printStackTrace();
@@ -896,6 +959,13 @@ public class RiderUserServiceImpl implements RiderUserService {
                 }
             }
         }
+        // 首次调用（缓存未命中）时加延迟 ==========
+        try {
+            // 控制买家地址API调用频率（新环境首次调用密集时，避免限流）
+            Thread.sleep(800); // 800毫秒延迟，可根据实际调整
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         String lngLat = getLngLatByAddress(buyerAddress);
         redisUtil.setValueEx(cacheKey, lngLat, CACHE_EXPIRE_SECONDS);
         return lngLat;
@@ -914,36 +984,76 @@ public class RiderUserServiceImpl implements RiderUserService {
 
     //计算实际骑行距离
     private double calculateActualDistance(String origin, String destination) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("origin", origin);
-        params.put("destination", destination);
-        params.put("key", amapKey);
-        params.put("output", "JSON");
+        // 新增：重试次数配置
+        int retryCount = 2; // 失败后重试2次
+        int currentRetry = 0;
 
-        String response = HttpUtil.get(AMAP_DIRECTION_URL, params);
-        if (!StringUtils.hasText(response)) {
-            throw new RuntimeException("高德路径规划API调用失败，返回空结果");
+        while (currentRetry <= retryCount) {
+            try {
+                // 原有API调用逻辑（完全保留）
+                Map<String, Object> params = new HashMap<>();
+                params.put("origin", origin);
+                params.put("destination", destination);
+                params.put("key", amapKey);
+                params.put("output", "JSON");
+
+                String response = HttpUtil.get(AMAP_DIRECTION_URL, params);
+                if (!StringUtils.hasText(response)) {
+                    throw new RuntimeException("高德路径规划API调用失败，返回空结果");
+                }
+
+                JSONObject resultObj = JSON.parseObject(response);
+                if (!"1".equals(resultObj.getString("status"))) {
+                    String errInfo = resultObj.getString("info");
+                    throw new RuntimeException("高德路径规划API调用失败：" + errInfo + "（起点：" + origin + "，终点：" + destination + "）");
+                }
+
+                JSONObject routeObj = resultObj.getJSONObject("route");
+                if (routeObj == null) {
+                    throw new RuntimeException("高德路径规划API解析失败：无route节点（起点：" + origin + "，终点：" + destination + "）");
+                }
+
+                double distance = routeObj.getJSONArray("paths")
+                        .getJSONObject(0)
+                        .getDoubleValue("distance");
+
+                if (distance <= 0) {
+                    throw new RuntimeException("计算实际配送距离失败，距离非法：" + distance + "米（起点：" + origin + "，终点：" + destination + "）");
+                }
+                return distance;
+
+            } catch (Exception e) {
+                currentRetry++;
+                if (currentRetry > retryCount) {
+                    // 重试耗尽：降级为直线距离计算（无需调用API）
+                    System.out.println("【距离计算】重试" + retryCount + "次失败，降级为直线距离计算：" + e.getMessage());
+                    try {
+                        String[] originArr = origin.split(",");
+                        String[] destArr = destination.split(",");
+                        double lat1 = Double.parseDouble(originArr[1]);
+                        double lng1 = Double.parseDouble(originArr[0]);
+                        double lat2 = Double.parseDouble(destArr[1]);
+                        double lng2 = Double.parseDouble(destArr[0]);
+                        // 调用原有直线距离计算方法
+                        return calculateDistance(lat1, lng1, lat2, lng2);
+                    } catch (Exception ex) {
+                        System.out.println("【距离计算】降级为直线距离也失败：" + ex.getMessage());
+                        return 0;
+                    }
+                }
+
+                // 重试前增加延迟（递增延迟：1s、2s）
+                try {
+                    Thread.sleep(1000 * currentRetry);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
+                System.out.println("【距离计算】第" + currentRetry + "次重试：" + e.getMessage());
+            }
         }
 
-        JSONObject resultObj = JSON.parseObject(response);
-        if (!"1".equals(resultObj.getString("status"))) {
-            String errInfo = resultObj.getString("info");
-            throw new RuntimeException("高德路径规划API调用失败：" + errInfo + "（起点：" + origin + "，终点：" + destination + "）");
-        }
-
-        JSONObject routeObj = resultObj.getJSONObject("route");
-        if (routeObj == null) {
-            throw new RuntimeException("高德路径规划API解析失败：无route节点（起点：" + origin + "，终点：" + destination + "）");
-        }
-
-        double distance = routeObj.getJSONArray("paths")
-                .getJSONObject(0)
-                .getDoubleValue("distance");
-
-        if (distance <= 0) {
-            throw new RuntimeException("计算实际配送距离失败，距离非法：" + distance + "米（起点：" + origin + "，终点：" + destination + "）");
-        }
-        return distance;
+        // 最终兜底：返回0（避免空值）
+        return 0;
     }
 
     /**
@@ -1236,7 +1346,7 @@ public class RiderUserServiceImpl implements RiderUserService {
                 throw new RuntimeException("骑手余额累加失败");
             }
 
-            return Result.success("订单完成成功！骑手收益+" + riderProfit + "元，商家总收益+" + merchantProfit + "元");
+            return Result.success("订单完成成功！");
         } catch (RuntimeException e) {
             e.printStackTrace();
             return Result.error("订单完成失败：" + e.getMessage());
@@ -1383,5 +1493,32 @@ public class RiderUserServiceImpl implements RiderUserService {
             e.printStackTrace();
             return Result.error("查询骑手订单详情失败：" + e.getMessage());
         }
+    }
+    // 查询个人中心
+    @Override
+    public Result<RiderCenterVO> getRiderCenterInfo(Integer riderId, String token) {
+        // 1. 参数校验
+        if (riderId == null || riderId < 1) {
+            return Result.error("骑手ID不能为空且必须为正整数");
+        }
+
+        // 2. 查询个人中心信息
+        RiderCenterVO centerVO = riderUserDao.selectRiderCenterInfo(riderId);
+        if (centerVO == null) {
+            return Result.error("骑手不存在或已被删除");
+        }
+
+        // 3. 空值兜底（避免前端展示null）
+        if (centerVO.getOrderCount() == null) {
+            centerVO.setOrderCount(0);
+        }
+        if (centerVO.getMileage() == null) {
+            centerVO.setMileage(BigDecimal.ZERO);
+        }
+        if (centerVO.getWithdrawal() == null) {
+            centerVO.setWithdrawal(BigDecimal.ZERO);
+        }
+
+        return Result.success(centerVO);
     }
 }

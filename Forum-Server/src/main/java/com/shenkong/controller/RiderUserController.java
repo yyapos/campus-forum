@@ -234,4 +234,16 @@ public class RiderUserController {
         }
         return riderUserService.getRiderOrderDetailById(riderOrderId, token);
     }
+    //查询骑手个人中心信息
+    @RequestMapping("/centerInfo")
+    public Result<RiderCenterVO> getRiderCenterInfo(@RequestBody Map<String, Object> paramMap, HttpServletRequest request) {
+        String token = request.getHeader("token");
+        Integer riderId = null;
+        try {
+            riderId = Integer.parseInt(paramMap.get("riderId").toString());
+        } catch (Exception e) {
+            return Result.error("骑手ID格式错误，必须为整数");
+        }
+        return riderUserService.getRiderCenterInfo(riderId, token);
+    }
 }
