@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
+import com.shenkong.entity.Activitydetails;
 import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
@@ -58,6 +59,8 @@ public class ActivityServiceImpl implements ActivityService {
         if (!activityList.isEmpty()) {
             for (Activity activity : activityList) {
                 Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
+                Integer playeramount = activityDao.selectAmount(activity.getActivityId());
+                activity.setPlayeramount(playeramount);
                 if (imgUrlsResult.isSuccess()) {
                     activity.setImgUrls(imgUrlsResult.getData());
                 } else {

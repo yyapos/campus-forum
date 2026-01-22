@@ -31,6 +31,20 @@ public class Activity {
     private LocalDateTime applyEndTime;
     private Integer schoolId;
     private String delflag;
+    /**
+     * 点赞数
+     */
+    private Integer likeNum;
+
+    /**
+     * 转发数
+     */
+    private Integer forwardNum;
+
+    /**
+     * 收藏数
+     */
+    private Integer collectNum;
 
     // 新增：发布活动时接收图片ID列表（非数据库字段）
     @TableField(exist = false)
@@ -38,4 +52,7 @@ public class Activity {
     // 新增：查询活动时返回图片URL列表（非数据库字段）
     @TableField(exist = false)
     private List<String> imgUrls;
+
+    @TableField(exist = false)
+    private Integer playeramount;
 }

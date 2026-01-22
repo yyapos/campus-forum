@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.ActivitydetailsDao">
+
+    <insert id="addLikeMessage">
+        insert into t_outuser_activity(outUserId, activityId) VALUES (#{userId},#{id})
+    </insert>
+
+    <!-- 取消点赞：删除关联记录（注意方法名是 addunLikeMessage，建议改为 deleteLikeMessage 更语义化） -->
+    <delete id="addunLikeMessage">
+        delete from t_outuser_activity where outUserId = #{userId} and activityId = #{id}
+    </delete>
+</mapper>
