@@ -29,29 +29,18 @@ public class JwtPartnerTokenFilter extends OncePerRequestFilter {
     private JwtHelper jwtHelper;
     @Autowired
     private RedisUtil redisUtil;
-    // 路径匹配器
-    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
-
-    // 骑手端免 Token 校验的接口
-    private static final String[] EXCLUDE_PATHS = {
-            "/app/partner/**",
-    };
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String token = request.getHeader("token");
         String requestUri = request.getRequestURI();
 
-        // 1. 如果不是骑手端接口 → 直接放行
-        if (!requestUri.startsWith("/riderUser/")) {
+        // 如果是骑手端接口，直接放行
+        if (requestUri.startsWith("/riderUser/")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 2. 如果是免校验接口 → 直接放行
-        if (isExcludePath(requestUri)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+
         if(StringUtils.isEmpty(token)||!StringUtils.hasText(token)){
             filterChain.doFilter(request,response);
             return;
@@ -75,13 +64,6 @@ public class JwtPartnerTokenFilter extends OncePerRequestFilter {
         request.setAttribute("currentPartner",partner);
         filterChain.doFilter(request,response);
     }
-    private boolean isExcludePath(String requestUri) {
-        for (String excludePath : EXCLUDE_PATHS) {
-            if (PATH_MATCHER.match(excludePath, requestUri)) {
-                return true;
-            }
-        }
-        return false;
-    }
+
 
 }

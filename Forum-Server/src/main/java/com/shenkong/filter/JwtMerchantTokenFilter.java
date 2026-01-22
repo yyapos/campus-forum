@@ -34,6 +34,13 @@ public class JwtMerchantTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         //获取token
         String token = request.getHeader("Mtoken");
+        String requestUri = request.getRequestURI();
+
+        // 如果是骑手端接口，直接放行
+        if (requestUri.startsWith("/riderUser/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         //判空token
         if(StringUtils.isEmpty(token)||!StringUtils.hasText(token)){
             filterChain.doFilter(request,response);
