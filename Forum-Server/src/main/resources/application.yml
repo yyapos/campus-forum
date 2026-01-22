@@ -48,5 +48,5 @@ wechat:
   privateKeyPath: wxkey/apiclient_key.pem
 # 高德地图配置
 amap:
-  key: 72783bee317310be3422181c1400c740
+  key: af67fbe5cd8e8b32a403045a95c71f78
 

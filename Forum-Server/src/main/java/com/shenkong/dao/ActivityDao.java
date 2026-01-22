@@ -17,4 +17,6 @@ public interface ActivityDao extends BaseMapper<Activity> {
     @Select("select * from t_activity where activityId = #{id}")
     Activity selectOneActivity(Integer id);
 
+    @Select("select count(*) from t_activitydetails where activityId = #{activityId}")
+    Integer selectAmount(Integer activityId);
 }

@@ -4,10 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.shenkong.dao.ShopCarAndGoodsDao;
 import com.shenkong.dao.ShopCarDao;
-import com.shenkong.dto.GoodsRealInfoDTO;
-import com.shenkong.dto.OrderItemDTO;
-import com.shenkong.dto.ShopCarAddGoodsDTO;
-import com.shenkong.dto.ShopCarBatchDTO;
+import com.shenkong.dto.*;
 import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
@@ -534,52 +531,64 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     }
 
     // --- 内部辅助方法 ---
-
-    // --- 内部辅助方法 ---
-
     private BigDecimal getCachedDeliveryFee(Integer merchantId, Integer addressId, String merchantAddr, String userAddr) {
-        // 由于地址API暂时无法调用，此处简化逻辑，不再计算Hash和读取Redis，直接返回固定值
-        // 如果后续恢复，可取消注释下面的代码
-        /*
+        // 1. 生成基于地址组合的唯一缓存Key
         String addrHash = Integer.toHexString((merchantAddr + userAddr).hashCode());
         String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId + ":" + addrHash;
-        Object cached = redisUtil.getValue(cacheKey);
-        if (cached != null) return new BigDecimal(cached.toString());
-        */
 
+        // 2. 命中缓存直接返回
+        Object cached = redisUtil.getValue(cacheKey);
+        if (cached != null) {
+            return new BigDecimal(cached.toString());
+        }
+
+        // 3. 缓存未命中则实时计算
         BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
-        // 即使计算逻辑异常，也确保返回 2.00
-        if (fee.compareTo(BigDecimal.ZERO) == 0) fee = new BigDecimal("2.00");
+
+        // 4. 将结果存入缓存 (24小时)
+        redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
         return fee;
     }
 
     private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
-        // 【临时逻辑】由于地址API无法调用，固定返回配送费 2.00 元
-        return new BigDecimal("2.00").setScale(2, RoundingMode.HALF_UP);
-
-        /* 原逻辑已暂时屏蔽
         if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
-        try {
-            Map<String, Object> rule = shopCarAndGoodsDao.selectRiderRule();
-            BigDecimal perKmFee = rule != null ? (BigDecimal) rule.get("perKmFee") : new BigDecimal("1.5");
-            BigDecimal dayFee = rule != null ? (BigDecimal) rule.get("dayFee") : new BigDecimal("1.0");
-            BigDecimal nightFee = rule != null ? (BigDecimal) rule.get("nightFee") : new BigDecimal("3.0");
 
+        try {
+            // 1. 获取计费规则
+            RiderRuleDTO rule = shopCarAndGoodsDao.selectRiderRule();
+            BigDecimal perKmFee = (rule != null && rule.getPerKmFee() != null)
+                    ? new BigDecimal(rule.getPerKmFee().toString()) : new BigDecimal("1.5");
+            BigDecimal dayFee = (rule != null && rule.getDayFee() != null)
+                    ? new BigDecimal(rule.getDayFee().toString()) : new BigDecimal("1.0");
+            BigDecimal nightFee = (rule != null && rule.getNightFee() != null)
+                    ? new BigDecimal(rule.getNightFee().toString()) : new BigDecimal("3.0");
+
+            // 2. 调用高德地图接口
             Map<String, String> res = distanceAndTime.generateOrderId(merchantAddress, userAddress);
             String distStr = res.get("totalDistance");
+
             if (distStr == null || "0米".equals(distStr)) return new BigDecimal("2.00");
 
-            BigDecimal distanceKm = new BigDecimal(distStr.replace("米", ""))
-                    .divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
+            // 3. 解析公里数
+            // 建议增加对“公里”单位的兼容性处理
+            String numericDist = distStr.replace("米", "").replace("公里", "").trim();
+            BigDecimal rawDistance = new BigDecimal(numericDist);
+            BigDecimal distanceKm = distStr.contains("公里") ? rawDistance : rawDistance.divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
 
-            BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee);
+            // 4. 【核心输出】计算路程费
+            BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee).setScale(2, RoundingMode.HALF_UP);
+
+            // 5. 【核心输出】判断时段费
             java.time.LocalTime now = java.time.LocalTime.now();
-            BigDecimal extraTimeFee = (now.isAfter(LocalTime.of(8, 0)) && now.isBefore(LocalTime.of(20, 0))) ? dayFee : nightFee;
+            boolean isDayTime = now.isAfter(java.time.LocalTime.of(8, 0)) && now.isBefore(java.time.LocalTime.of(20, 0));
+            BigDecimal extraTimeFee = isDayTime ? dayFee : nightFee;
+            String timeLabel = isDayTime ? "日间" : "夜间
 
             return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
+
         } catch (Exception e) {
+            logger.error("【运费计算异常】原因：{}", e.getMessage());
             return new BigDecimal("2.00");
         }
-        */
     }
 }

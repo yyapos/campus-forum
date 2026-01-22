@@ -164,8 +164,11 @@
         WHERE merchantId = #{merchantId} AND delflag = '0' LIMIT 1
     </select>
 
-    <select id="selectRiderRule" resultType="java.util.Map">
-        SELECT perKmFee, dayFee, nightFee
+    <select id="selectRiderRule" resultType="com.shenkong.dto.RiderRuleDTO">
+        SELECT
+            perKmFee,
+            dayFee,
+            nightFee
         FROM t_rider_rule
                  LIMIT 1
     </select>
