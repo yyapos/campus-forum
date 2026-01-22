@@ -347,4 +347,18 @@
         FROM t_order
         WHERE orderNum = #{orderNum} AND delflag = #{delflag}
     </select>
+    <!-- 查询骑手个人中心信息 -->
+    <select id="selectRiderCenterInfo" parameterType="java.lang.Integer" resultType="com.shenkong.vo.RiderCenterVO">
+        SELECT
+            r.riderId,
+            r.riderAvatar,
+            r.nickName,
+            r.withdrawal,
+            -- 接单数
+            IFNULL((SELECT COUNT(1) FROM t_rider_order ro WHERE ro.riderId = r.riderId), 0) AS orderCount,
+            -- 总里程
+            IFNULL((SELECT SUM(riderOrderMileage) FROM t_rider_order ro WHERE ro.riderId = r.riderId AND ro.status = '4'), 0.00) AS mileage
+        FROM t_rider r
+        WHERE r.riderId = #{riderId} AND r.delflag = '0'
+    </select>
 </mapper>

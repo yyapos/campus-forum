@@ -156,4 +156,6 @@ public interface RiderUserDao {
     RiderOrder selectRiderOrderById(@Param("riderOrderId") Integer riderOrderId);
     //根据订单编号查询t_order详情
     Order selectOrderByOrderNum(@Param("orderNum") String orderNum, @Param("delflag") String delflag);
+    //查询骑手个人中心信息
+    RiderCenterVO selectRiderCenterInfo(@Param("riderId") Integer riderId);
 }
