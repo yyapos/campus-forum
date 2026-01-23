@@ -68,5 +68,14 @@ public interface PostDao extends BaseMapper<Post> {
      */
     @Select("select img from t_post_picture where postId = #{postId}")
     List<String> selectImgUrlsByPostId(@Param("postId") Integer postId);
+
+    @Select("select count(*) from t_post where userId = #{outUserId}")
+    int getPostAmount(Integer outUserId);
+
+    @Select("select count(*) from t_activity where outUserId = #{outUserId}")
+    int getAccticityAmount(Integer outUserId);
+
+    @Select("select count(*) from t_notice")
+    int getNoticeAmount();
 }
 

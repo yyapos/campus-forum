@@ -15,5 +15,8 @@ public class StaffAuditDTO {
     // 服务所在区域
     private List<Integer> ids;
 
+    @TableField(exist = false)
+    private Integer currentSchoolId;
+
 
 }

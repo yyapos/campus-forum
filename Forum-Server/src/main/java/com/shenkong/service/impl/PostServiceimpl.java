@@ -345,4 +345,16 @@ public class PostServiceimpl implements PostService {
         });
         return Result.success(postIPage);
     }
+
+    @Override
+    public Result<Map<String, Integer>> showMany(Integer outUserId) {
+        int postAmount = this.postDao.getPostAmount(outUserId);
+        int activityAmount = this.postDao.getAccticityAmount(outUserId);
+        int noticeAmount = this.postDao.getNoticeAmount();
+        Map<String,Integer> map = new HashMap<>();
+        map.put("postAmount",postAmount);
+        map.put("activityAmount",activityAmount);
+        map.put("noticeAmount",noticeAmount);
+        return Result.success(map);
+    }
 }

@@ -6,6 +6,7 @@ import com.shenkong.util.Result;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public interface PostService {
     // 原有方法保持不变（showAllPost、showHotPost、deletePost等）
@@ -25,4 +26,5 @@ public interface PostService {
 
     Result<IPage<Post>> showMyPost(Integer pageNum, Integer pageSize, Integer id);
 
+    Result<Map<String, Integer>> showMany(Integer outUserId);
 }

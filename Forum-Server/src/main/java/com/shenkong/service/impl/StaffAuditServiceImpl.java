@@ -33,19 +33,38 @@ public class StaffAuditServiceImpl implements StaffAuditService {
     @Transactional(rollbackFor = Exception.class)
     public Result<?> addStaffAudit(StaffAuditDTO staffAuditDTO) {
         Integer outUserId = staffAuditDTO.getOutUserId();
+        List<Integer> schoolLists = this.staffAuditDao.selectSchoolLists(outUserId);
 
         Integer i = this.staffAuditDao.selectOutUser(outUserId);
-        if (i==2){
-            return Result.error("该用户已经是服务人员");
+
+        if (i == 2 && schoolLists.contains(staffAuditDTO.getCurrentSchoolId())) {
+            return Result.error("该用户已经是当前校区的服务人员");
+        } else if (i == 2 && !schoolLists.contains(staffAuditDTO.getCurrentSchoolId())) {
+            StaffAudit staffAudit = new StaffAudit();
+            BeanUtils.copyProperties(staffAuditDTO, staffAudit);
+
+            List<Integer> ids = staffAuditDTO.getIds();
+            ids.add(staffAuditDTO.getCurrentSchoolId());
+
+            Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
+            int insert = this.staffAuditDao.insert(staffAudit);
+            return insert > 0 ? Result.success(insert) : Result.error("添加失败");
         }
 
-        StaffAudit staffAudit = new StaffAudit();
 
-        BeanUtils.copyProperties(staffAuditDTO, staffAudit);
-        List<Integer> ids = staffAuditDTO.getIds();
-        Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
-        int insert = this.staffAuditDao.insert(staffAudit);
-        return insert > 0 ? Result.success(insert) : Result.error("添加失败");
+            StaffAudit staffAudit = new StaffAudit();
+            BeanUtils.copyProperties(staffAuditDTO, staffAudit);
+
+            List<Integer> ids = staffAuditDTO.getIds();
+           ids.add(staffAuditDTO.getCurrentSchoolId());
+
+            Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
+            int insert = this.staffAuditDao.insert(staffAudit);
+            return insert > 0 ? Result.success(insert) : Result.error("添加失败");
+
+
+
+
     }
 
     /**
