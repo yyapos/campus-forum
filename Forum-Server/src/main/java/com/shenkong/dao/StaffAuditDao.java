@@ -37,6 +37,8 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     @Update("update t_outuser set outUserTypeId = '2' where outUserId = #{outUserId}")
     Integer updateUserType(Integer outUserId);
 
+    @Select("select serviceSchoolId from t_outuser_serviceschool where outUserId = #{outUserId}")
+    List<Integer> selectSchoolLists(Integer outUserId);
     /**
      * 根据用户ID查询关联的所有校区（包含ID和名称）
      */

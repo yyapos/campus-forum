@@ -72,5 +72,8 @@ public class Comment {
     @TableField(exist = false)
     private String tocommentName;
 
+    @TableField(exist = false)
+    private String posttitle;
+
 
 }
