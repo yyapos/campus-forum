@@ -587,7 +587,6 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
 
         } catch (Exception e) {
-            logger.error("【运费计算异常】原因：{}", e.getMessage());
             return new BigDecimal("2.00");
         }
     }

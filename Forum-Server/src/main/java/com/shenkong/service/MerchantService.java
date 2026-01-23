@@ -5,6 +5,7 @@ import com.shenkong.dto.MerchantDTO;
 import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.util.Result;
+import com.shenkong.vo.MerchantHeaderVO;
 import com.shenkong.vo.MerchantOrderStatsVO;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -151,4 +152,11 @@ public interface MerchantService {
      * @return 天数
      */
     Result<Integer> getJoinDays(Integer merchantId);
+
+    /**
+     * 获取商家部分信息（用户端点进商家选购外卖的头部信息）
+     * @param merchantId 商家ID
+     * @return 商家部分信息
+     */
+    Result<MerchantHeaderVO> getMerchantHeaderInfo(Integer merchantId);
 }

@@ -7,13 +7,17 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.MerchantDao;
 import com.shenkong.dto.MerchantDTO;
 import com.shenkong.dto.PartnerIdNameDTO;
+import com.shenkong.dto.RiderRuleDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
 import com.shenkong.security.MerchantLogin;
 import com.shenkong.service.MerchantService;
+import com.shenkong.util.DistanceAndTime;
+import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
 import com.shenkong.util.UploadUtil;
 import com.shenkong.vo.MPVO;
+import com.shenkong.vo.MerchantHeaderVO;
 import com.shenkong.vo.MerchantOrderStatsVO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
@@ -25,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -38,6 +43,10 @@ public class MerchantServiceImpl implements MerchantService {
     private UploadUtil uploadUtil;
     @Autowired
     private HttpServletRequest request;
+    @Autowired
+    private RedisUtil redisUtil;
+    @Autowired
+    private DistanceAndTime distanceAndTime;
     // 字典 ID 字段
     private Integer auditDictionaryId = null;
 
@@ -820,6 +829,83 @@ public class MerchantServiceImpl implements MerchantService {
         long days = java.time.temporal.ChronoUnit.DAYS.between(joinDate, today) + 1;
 
         return Result.success((int) days);
+    }
+
+    /**
+     * 获取商家头部信息实现
+     */
+    @Override
+    public Result<MerchantHeaderVO> getMerchantHeaderInfo(Integer merchantId) {
+        if (merchantId == null) {
+            return Result.error("商家ID不能为空");
+        }
+        MerchantHeaderVO merchantHeaderVO = merchantDao.getMerchantHeaderInfo(merchantId);
+        if (merchantHeaderVO == null) {
+            return Result.error("商家信息不存在");
+        }
+        BigDecimal fee = new BigDecimal("2.00");
+        merchantHeaderVO.setFee(fee);
+        return Result.success(merchantHeaderVO);
+    }
+
+    private BigDecimal getCachedDeliveryFee(Integer merchantId, Integer addressId, String merchantAddr, String userAddr) {
+        // 1. 生成基于地址组合的唯一缓存Key
+        String addrHash = Integer.toHexString((merchantAddr + userAddr).hashCode());
+        String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId + ":" + addrHash;
+
+        // 2. 命中缓存直接返回
+        Object cached = redisUtil.getValue(cacheKey);
+        if (cached != null) {
+            return new BigDecimal(cached.toString());
+        }
+
+        // 3. 缓存未命中则实时计算
+        BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
+
+        // 4. 将结果存入缓存 (24小时)
+        redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
+        return fee;
+    }
+
+    private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
+        if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
+
+        try {
+            // 1. 获取计费规则
+            RiderRuleDTO rule = merchantDao.selectRiderRule();
+            BigDecimal perKmFee = (rule != null && rule.getPerKmFee() != null)
+                    ? new BigDecimal(rule.getPerKmFee().toString()) : new BigDecimal("1.5");
+            BigDecimal dayFee = (rule != null && rule.getDayFee() != null)
+                    ? new BigDecimal(rule.getDayFee().toString()) : new BigDecimal("1.0");
+            BigDecimal nightFee = (rule != null && rule.getNightFee() != null)
+                    ? new BigDecimal(rule.getNightFee().toString()) : new BigDecimal("3.0");
+
+            // 2. 调用高德地图接口
+            Map<String, String> res = distanceAndTime.generateOrderId(merchantAddress, userAddress);
+            String distStr = res.get("totalDistance");
+
+            if (distStr == null || "0米".equals(distStr)) return new BigDecimal("2.00");
+
+            // 3. 解析公里数
+            // 建议增加对“公里”单位的兼容性处理
+            String numericDist = distStr.replace("米", "").replace("公里", "").trim();
+            BigDecimal rawDistance = new BigDecimal(numericDist);
+            BigDecimal distanceKm = distStr.contains("公里") ? rawDistance : rawDistance.divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
+
+            // 4. 【核心输出】计算路程费
+            BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee).setScale(2, RoundingMode.HALF_UP);
+
+            // 5. 【核心输出】判断时段费
+            java.time.LocalTime now = java.time.LocalTime.now();
+            boolean isDayTime = now.isAfter(java.time.LocalTime.of(8, 0)) && now.isBefore(java.time.LocalTime.of(20, 0));
+            BigDecimal extraTimeFee = isDayTime ? dayFee : nightFee;
+            String timeLabel = isDayTime ? "日间" : "夜间";
+
+            return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
+
+        } catch (Exception e) {
+            return new BigDecimal("2.00");
+        }
     }
 
 }
