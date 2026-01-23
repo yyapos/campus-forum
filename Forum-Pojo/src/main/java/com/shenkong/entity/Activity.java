@@ -60,4 +60,7 @@ public class Activity {
     private Integer isLike;
 
     private Integer outUserId;
+
+    @TableField(exist = false)
+    private Integer isJoin;
 }

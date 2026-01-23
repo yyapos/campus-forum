@@ -21,7 +21,7 @@ public interface ActivityService {
      Result<Integer> updateActivity(Activity activity);
 
 
-    Result<Activity> selectOneActivity(Integer id);
+    Result<Activity> selectOneActivity(Integer id, Integer outUserId);
 
     Result<IPage<Activity>> showMyActivity(Integer pageNum, Integer pageSize, Integer outUserId);
 
