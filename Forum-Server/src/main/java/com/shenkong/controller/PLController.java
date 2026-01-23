@@ -61,7 +61,7 @@ public class PLController {
     public Result updateAvatar(@RequestParam(value = "partnerId") Integer partnerId,@RequestParam(value = "avatar",required = false) MultipartFile avatar) throws IOException {
         return plService.updateAvatar(partnerId,avatar);
     }
-    @GetMapping("/todat_new")
+    @GetMapping("/today_new")
     public Result newPartner(@RequestParam("partnerId") Integer partnerId){
        return plService.getNewPartner(partnerId);
     }

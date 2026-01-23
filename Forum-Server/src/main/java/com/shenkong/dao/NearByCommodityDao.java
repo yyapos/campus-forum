@@ -13,5 +13,5 @@ import java.util.List;
  */
 @Mapper
 public interface NearByCommodityDao{
-    List<CommodityVO> getNearByCommodity(@Param("area") String area);
+    List<CommodityVO> getNearByCommodity(@Param("province") String province,@Param("city")String city,@Param("area") String area);
 }

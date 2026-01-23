@@ -2,6 +2,8 @@ package com.shenkong.filter;
 
 
 import com.shenkong.entity.Partner;
+import com.shenkong.exception.MerchantTokenException;
+import com.shenkong.exception.PartnerTokenException;
 import com.shenkong.util.JwtHelper;
 import com.shenkong.util.RedisUtil;
 import com.shenkong.util.Result;
@@ -29,41 +31,56 @@ public class JwtPartnerTokenFilter extends OncePerRequestFilter {
     private JwtHelper jwtHelper;
     @Autowired
     private RedisUtil redisUtil;
+    // 合伙人端固定端标识
+    private static final String TARGET_CLIENT_TYPE = "partner";
+    private static final String RIDER_PATH_PREFIX = "/riderUser/";     // 骑手端
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String token = request.getHeader("token");
         String requestUri = request.getRequestURI();
+        logger.debug("当前请求路径：{}"+ requestUri);
 
-        // 如果是骑手端接口，直接放行
-        if (requestUri.startsWith("/riderUser/")) {
+        // 核心逻辑：放行 骑手路径 + 商家路径 + 非合伙人路径 → 仅拦截合伙人路径
+        if (requestUri.startsWith(RIDER_PATH_PREFIX)) { // 非合伙人路径
             filterChain.doFilter(request, response);
             return;
         }
+        String token = request.getHeader("Ptoken");
+        System.out.println("Ptoken = " + token);
 
-
-        if(StringUtils.isEmpty(token)||!StringUtils.hasText(token)){
-            filterChain.doFilter(request,response);
+        if (!StringUtils.hasText(token)) {
+            filterChain.doFilter(request, response);
             return;
+        }
+        // 校验Token端标识
+        String clientType = jwtHelper.extractClientType(token);
+        if (clientType == null || !TARGET_CLIENT_TYPE.equals(clientType)) {
+            throw new PartnerTokenException( "非法的合伙人 Token");
+
+        }
+       //校验Token有效性
+        if (!jwtHelper.verify(token) || jwtHelper.isTokenExpired(token)) {
+            throw new PartnerTokenException("合伙人 Token 已过期或无效");
+
         }
         Integer partnerId;
         try {
             partnerId = jwtHelper.extractUserId(token);
         }catch (Exception e){
-            e.printStackTrace();
-            response.setStatus(4000000);
-            throw new RuntimeException("token非法");
+            logger.error("提取合伙人ID失败：", e);
+            throw new PartnerTokenException("token非法");
+
         }
         String redisKey = "login:partner:"+partnerId;
         Partner partner = (Partner) redisUtil.getValue(redisKey);
         if(Objects.isNull(partner)){
             logger.warn("redis中不存在用户信息"+redisKey);
-            throw  new RuntimeException("用户未登录或已过期，请重新登录");
+            throw new PartnerTokenException("合伙人未登录或已过期，请重新登录");
         }else {
-            System.out.println("ridis中存在用户信息:"+partner.getTel()+"用户昵称"+partner.getPartnerName());
+            logger.info("ridis中存在用户信息:"+partner.getTel()+"用户昵称"+partner.getPartnerName());
         }
         request.setAttribute("currentPartner",partner);
         filterChain.doFilter(request,response);
     }
-
 
 }

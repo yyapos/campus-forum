@@ -8,10 +8,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @Author 写你的名字
@@ -23,6 +20,47 @@ import java.util.Map;
         @Value("${config.jwt.secret}")
         private String tokenSignKey;
 
+    /**
+     * 创建带端标识的JWT令牌（可指定有效期）
+     * @param id 商家ID/合伙人ID
+     * @param name 商家名/合伙人名
+     * @param clientType 端类型：merchant/partner
+     * @param days 有效期(天)
+     * @return 生成的令牌字符串（非法端标识抛异常）
+     */
+    public String createTokenWithClientType(Integer id, String name, String clientType, int days) {
+        Set<String> validClientTypes = new HashSet<>(Arrays.asList(
+                "merchant",   // 商家端
+                "partner",    // 合伙人端
+                "admin"   // 后台端
+        ));
+        // 2. 校验端标识合法性
+        if (!validClientTypes.contains(clientType)) {
+            throw new IllegalArgumentException("非法端类型：" + clientType + "，仅支持 " + validClientTypes);
+        }
+
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.DATE, days);
+
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("id", id);          // 原有字段：存储ID
+        claims.put("clientType", clientType); // 新增：存储端标识
+
+        return Jwts.builder()
+                .setClaims(claims)        // 自定义声明（含端标识）
+                .setSubject(name)         // 主题（商家/合伙人名）
+                .setIssuedAt(new Date())  // 签发时间
+                .setExpiration(calendar.getTime())  // 过期时间
+                .signWith(getSecretKey(), SignatureAlgorithm.HS256) // 原有签名逻辑
+                .compact();
+    }
+
+    // 提取端标识的方法（过滤器用）
+    public String extractClientType(String token) {
+        Claims claims = getAllClaims(token);
+        return claims != null ? (String) claims.get("clientType") : null;
+    }
         // 获取签名密钥
         public SecretKey getSecretKey() {
             return Keys.hmacShaKeyFor(tokenSignKey.getBytes(StandardCharsets.UTF_8));

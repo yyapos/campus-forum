@@ -76,7 +76,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             log.error("该账号还未审核成功，无法登录");
             return Result.error("该账号还未审核成功，请等待审核");
         }
-        String token = jwtHelper.createToken(partner.getPartnerId(), partner.getTel(), 5);
+        String token = jwtHelper.createTokenWithClientType(partner.getPartnerId(), partner.getTel(), "partner",5);
         System.out.println(token);
         String redisKey = "login:partner:" + partner.getPartnerId();
         redisUtil.setValueEx(redisKey,partner,5*24*60*60);
@@ -324,10 +324,13 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
     @Override
     public Result getNewPartner(Integer partnerId) {
         Partner partner = getById(partnerId);
-            if(partner.getStatus()!="2"){
+        if(Objects.isNull(partner)){
+            return Result.error("没有此合伙人");
+        }
+            if(!partner.getStatus().equals("2")){
                 return Result.error("该合伙人未审核");
             }
-            if(partner.getDelflag()!="0"){
+            if(!partner.getDelflag().equals("0")){
                 return Result.error("该合伙人被拉黑了");
             }
         if(Objects.isNull(partner)){
