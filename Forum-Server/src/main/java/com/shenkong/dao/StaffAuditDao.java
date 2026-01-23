@@ -49,4 +49,6 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
      */
     Integer deleteServiceSchool(@Param("outUserId") Integer outUserId, @Param("schoolId") Integer schoolId);
 
+    @Insert("insert into t_outuser_serviceschool(outUserId,serviceSchoolId) values (#{outUserId},#{currentSchoolId})")
+    Integer addStaffCurrentSchool(Integer outUserId, Integer currentSchoolId);
 }

@@ -39,15 +39,15 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         Integer i = this.staffAuditDao.selectOutUser(outUserId);
 
         if (i == 2 && schoolLists.contains(staffAuditDTO.getCurrentSchoolId())) {
+            System.out.println("######################################");
+            System.out.println(staffAuditDTO.getIds());
             return Result.error("该用户已经是当前校区的服务人员");
         } else if (i == 2 && !schoolLists.contains(staffAuditDTO.getCurrentSchoolId())) {
             StaffAudit staffAudit = new StaffAudit();
             BeanUtils.copyProperties(staffAuditDTO, staffAudit);
 
-            List<Integer> ids = staffAuditDTO.getIds();
-            ids.add(staffAuditDTO.getCurrentSchoolId());
 
-            Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
+            Integer i1 = this.staffAuditDao.addStaffCurrentSchool(outUserId, staffAuditDTO.getCurrentSchoolId());
             int insert = this.staffAuditDao.insert(staffAudit);
             return insert > 0 ? Result.success(insert) : Result.error("添加失败");
         }
@@ -56,10 +56,8 @@ public class StaffAuditServiceImpl implements StaffAuditService {
             StaffAudit staffAudit = new StaffAudit();
             BeanUtils.copyProperties(staffAuditDTO, staffAudit);
 
-            List<Integer> ids = staffAuditDTO.getIds();
-           ids.add(staffAuditDTO.getCurrentSchoolId());
 
-            Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
+            Integer i1 = this.staffAuditDao.addStaffCurrentSchool(outUserId, staffAuditDTO.getCurrentSchoolId());
             int insert = this.staffAuditDao.insert(staffAudit);
             return insert > 0 ? Result.success(insert) : Result.error("添加失败");
 
