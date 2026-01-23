@@ -50,11 +50,6 @@ public class StaffAuditServiceImpl implements StaffAuditService {
             Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
             int insert = this.staffAuditDao.insert(staffAudit);
             return insert > 0 ? Result.success(insert) : Result.error("添加失败");
-        if(i == null){
-            return Result.error("该用户不存在");
-        }
-        if (i==2){
-            return Result.error("该用户已经是服务人员");
         }
 
 
