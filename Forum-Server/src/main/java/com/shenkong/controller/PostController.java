@@ -31,6 +31,14 @@ public class PostController {
         return this.postService.showAllPost(pageNum, pageSize, postTitle, publishTime, id);
     }
 
+    @RequestMapping("/showMyPost")
+    public Result<IPage<Post>> showMyPost(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Integer id) {
+        return this.postService.showMyPost(pageNum, pageSize, id);
+    }
+
     @RequestMapping("/showHotPost")
     public Result<IPage<Post>> showHotPost(
             @RequestParam(defaultValue = "1") Integer pageNum,

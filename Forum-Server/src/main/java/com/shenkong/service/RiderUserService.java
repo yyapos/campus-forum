@@ -54,4 +54,6 @@ public interface RiderUserService {
     Result<IPage<RiderCompletedOrderVO>> getRiderCompletedOrder(RiderCompletedOrderQueryDTO dto, String token);
     //根据riderOrderId查询骑手订单详情
     Result<RiderOrderDetailInfoVO> getRiderOrderDetailById(Integer riderOrderId, String token);
+    //查询骑手个人中心信息
+    Result<RiderCenterVO> getRiderCenterInfo(Integer riderId, String token);
 }

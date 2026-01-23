@@ -56,7 +56,6 @@ public class Comment {
     @TableField(exist = false)
     private List<Comment> replyList;
 
-    private LocalDateTime commentPutTime;
 
     @TableField(exist = false)
     private String userName;

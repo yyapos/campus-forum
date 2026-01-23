@@ -35,10 +35,31 @@ public class ActivityController {
     @GetMapping("/showAllActivity")
     public Result<IPage<Activity>>  showAllActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Integer outUserId
     ){
-        return this.activityService.showAllActivity(pageNum, pageSize);
+        return this.activityService.showAllActivity(pageNum, pageSize,outUserId);
     }
+
+    @GetMapping("/showMyActivity")
+    public Result<IPage<Activity>>  showMyActivity(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Integer outUserId
+    ){
+
+        return this.activityService.showMyActivity(pageNum, pageSize,outUserId);
+    }
+
+    @RequestMapping("showMyCreatedActivity")
+    public Result<IPage<Activity>> showMyCreatedActivity(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Integer outUserId
+    ){
+        return this.activityService.showMyCreatedActivity(pageNum, pageSize,outUserId);
+    }
+
 
     @PostMapping("/updateActivity")
     public Result<Integer> updateActivity(@RequestBody Activity activity){
@@ -46,7 +67,7 @@ public class ActivityController {
     }
 
     @GetMapping("/selectOneActivity")
-    public Result<Activity> selectOneActivity(@RequestParam Integer id){
-        return this.activityService.selectOneActivity(id);
+    public Result<Activity> selectOneActivity(@RequestParam Integer id,@RequestParam Integer outUserId){
+        return this.activityService.selectOneActivity(id,outUserId);
     }
 }

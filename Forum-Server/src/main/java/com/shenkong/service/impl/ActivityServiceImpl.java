@@ -3,6 +3,7 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
@@ -49,15 +50,21 @@ public class ActivityServiceImpl implements ActivityService {
 
     // 原有方法：showAllActivity（保持不变）
     @Override
-    public Result<IPage<Activity>> showAllActivity(Integer pageNum, Integer pageSize) {
+    public Result<IPage<Activity>> showAllActivity(Integer pageNum, Integer pageSize,Integer outUserId) {
         Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Activity::getDelflag,"0");
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
+        List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
+        List<Integer> likes = this.activityDao.selectLikes(outUserId);
+
         List<Activity> activityList = page1.getRecords();
         if (!activityList.isEmpty()) {
             for (Activity activity : activityList) {
+                // 新增：判断是否已报名
+                activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsJoin(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
                 Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
                 Integer playeramount = activityDao.selectAmount(activity.getActivityId());
                 activity.setPlayeramount(playeramount);
@@ -92,13 +99,85 @@ public class ActivityServiceImpl implements ActivityService {
 
     // 改造：查询活动+返回图片URL
     @Override
-    public Result<Activity> selectOneActivity(Integer id) {
+    public Result<Activity> selectOneActivity(Integer id, Integer outUserId) {
         Activity activity = this.activityDao.selectOneActivity(id);
+        List<Integer> list = this.activityDao.selectActivities(outUserId);
+        List<Integer> likes = this.activityDao.selectLikes(outUserId);
         // 新增：查询图片URL并设置
         Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(id);
         if (imgUrlsResult.isSuccess()) {
             activity.setImgUrls(imgUrlsResult.getData());
+            activity.setIsJoin(list.contains(activity.getActivityId()) ? 1 : 0);
+            Integer playeramount = activityDao.selectAmount(activity.getActivityId());
+            activity.setPlayeramount(playeramount);
+
+            activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
         }
         return Result.success(activity);
+    }
+
+    @Override
+    public Result<IPage<Activity>> showMyActivity(Integer pageNum, Integer pageSize, Integer outUserId) {
+        Page<Activity> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<Integer> list = this.activityDao.selectActivities(outUserId);
+
+        lambdaQueryWrapper.eq(Activity::getDelflag,"0")
+                .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list);
+        Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
+
+        List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
+        List<Integer> likes = this.activityDao.selectLikes(outUserId);
+
+        List<Activity> activityList = page1.getRecords();
+        if (!activityList.isEmpty()) {
+            for (Activity activity : activityList) {
+                // 新增：判断是否已报名
+                activity.setIsJoin(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
+                Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
+                Integer playeramount = activityDao.selectAmount(activity.getActivityId());
+                activity.setPlayeramount(playeramount);
+                if (imgUrlsResult.isSuccess()) {
+                    activity.setImgUrls(imgUrlsResult.getData());
+                } else {
+                    activity.setImgUrls(new ArrayList<>()); // 避免null，返回空列表
+                }
+            }
+        }
+
+        return Result.success(page1);
+    }
+
+    @Override
+    public Result<IPage<Activity>> showMyCreatedActivity(Integer pageNum, Integer pageSize, Integer outUserId) {
+        Page<Activity> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<Integer> list = this.activityDao.selectActivities(outUserId);
+        lambdaQueryWrapper.eq(Activity::getDelflag,"0")
+                .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list)
+                .eq(Activity::getOutUserId,outUserId);
+        Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
+
+        List<Integer> activityIdList = this.activityDao.selectLikes(outUserId);
+
+        List<Activity> activityList = page1.getRecords();
+        if (!activityList.isEmpty()) {
+            for (Activity activity : activityList) {
+                // 新增：判断是否已报名
+                activity.setIsLike(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsJoin(list.contains(activity.getActivityId()) ? 1 : 0);
+                Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
+                Integer playeramount = activityDao.selectAmount(activity.getActivityId());
+                activity.setPlayeramount(playeramount);
+                if (imgUrlsResult.isSuccess()) {
+                    activity.setImgUrls(imgUrlsResult.getData());
+                } else {
+                    activity.setImgUrls(new ArrayList<>()); // 避免null，返回空列表
+                }
+            }
+        }
+
+        return Result.success(page1);
     }
 }

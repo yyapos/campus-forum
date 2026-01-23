@@ -33,4 +33,6 @@ public class RiderNearbyOrderVO {
     private BigDecimal totalDeliveryFee;
     // Redis关联字段
     private String orderEstimate;
+    //平台配送费
+    private BigDecimal profitDifference;
 }

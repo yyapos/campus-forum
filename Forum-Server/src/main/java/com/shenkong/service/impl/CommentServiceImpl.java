@@ -1,6 +1,9 @@
 package com.shenkong.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.CommentDao;
 import com.shenkong.entity.Comment;
 import com.shenkong.service.CommentService;
@@ -181,6 +184,18 @@ public class CommentServiceImpl implements CommentService {
     public Integer getTotal(Integer postId) {
         Integer total1 = this.commentDao.getTotal1(postId);
         return total1;
+    }
+
+    @Override
+    public Result<IPage<Comment>> showMyComment(Integer pageNum, Integer pageSize, Integer userId) {
+        IPage<Comment> page = new Page<>(pageNum, pageSize);
+        IPage<Comment> commentIPage = this.commentDao.selectPage(page, new LambdaQueryWrapper<Comment>().eq(Comment::getUserId, userId));
+        List<Comment> records = commentIPage.getRecords();
+        List<Integer> comm = this.commentDao.getLike(userId);
+        for (Comment record : records) {
+            record.setIsLike(comm.contains(record.getCommentId())?1:0);
+        }
+        return Result.success(commentIPage);
     }
 
 

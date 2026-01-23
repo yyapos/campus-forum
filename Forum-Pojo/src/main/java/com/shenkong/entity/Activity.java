@@ -55,4 +55,12 @@ public class Activity {
 
     @TableField(exist = false)
     private Integer playeramount;
+
+    @TableField(exist = false)
+    private Integer isLike;
+
+    private Integer outUserId;
+
+    @TableField(exist = false)
+    private Integer isJoin;
 }
