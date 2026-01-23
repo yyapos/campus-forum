@@ -25,4 +25,6 @@ public interface ActivityDao extends BaseMapper<Activity> {
     @Select("select activityId from t_activitydetails where outUserId = #{outUserId}")
     List<Integer> selectActivities(Integer outUserId);
 
+    @Select("select activityId from t_outuser_activity where outUserId = #{outUserId}")
+    List<Integer> selectLikes(Integer outUserId);
 }

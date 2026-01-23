@@ -67,7 +67,7 @@ public class ActivityController {
     }
 
     @GetMapping("/selectOneActivity")
-    public Result<Activity> selectOneActivity(@RequestParam Integer id){
-        return this.activityService.selectOneActivity(id);
+    public Result<Activity> selectOneActivity(@RequestParam Integer id,@RequestParam Integer outUserId){
+        return this.activityService.selectOneActivity(id,outUserId);
     }
 }

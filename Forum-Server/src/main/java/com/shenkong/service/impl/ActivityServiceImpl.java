@@ -57,12 +57,14 @@ public class ActivityServiceImpl implements ActivityService {
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
         List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
+        List<Integer> likes = this.activityDao.selectLikes(outUserId);
 
         List<Activity> activityList = page1.getRecords();
         if (!activityList.isEmpty()) {
             for (Activity activity : activityList) {
                 // 新增：判断是否已报名
-                activity.setIsLike(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsJoin(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
                 Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
                 Integer playeramount = activityDao.selectAmount(activity.getActivityId());
                 activity.setPlayeramount(playeramount);
@@ -97,12 +99,19 @@ public class ActivityServiceImpl implements ActivityService {
 
     // 改造：查询活动+返回图片URL
     @Override
-    public Result<Activity> selectOneActivity(Integer id) {
+    public Result<Activity> selectOneActivity(Integer id, Integer outUserId) {
         Activity activity = this.activityDao.selectOneActivity(id);
+        List<Integer> list = this.activityDao.selectActivities(outUserId);
+        List<Integer> likes = this.activityDao.selectLikes(outUserId);
         // 新增：查询图片URL并设置
         Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(id);
         if (imgUrlsResult.isSuccess()) {
             activity.setImgUrls(imgUrlsResult.getData());
+            activity.setIsJoin(list.contains(activity.getActivityId()) ? 1 : 0);
+            Integer playeramount = activityDao.selectAmount(activity.getActivityId());
+            activity.setPlayeramount(playeramount);
+
+            activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
         }
         return Result.success(activity);
     }
@@ -112,17 +121,20 @@ public class ActivityServiceImpl implements ActivityService {
         Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<Integer> list = this.activityDao.selectActivities(outUserId);
+
         lambdaQueryWrapper.eq(Activity::getDelflag,"0")
                 .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list);
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
         List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
+        List<Integer> likes = this.activityDao.selectLikes(outUserId);
 
         List<Activity> activityList = page1.getRecords();
         if (!activityList.isEmpty()) {
             for (Activity activity : activityList) {
                 // 新增：判断是否已报名
-                activity.setIsLike(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsJoin(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
                 Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
                 Integer playeramount = activityDao.selectAmount(activity.getActivityId());
                 activity.setPlayeramount(playeramount);
@@ -147,13 +159,14 @@ public class ActivityServiceImpl implements ActivityService {
                 .eq(Activity::getOutUserId,outUserId);
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
-        List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
+        List<Integer> activityIdList = this.activityDao.selectLikes(outUserId);
 
         List<Activity> activityList = page1.getRecords();
         if (!activityList.isEmpty()) {
             for (Activity activity : activityList) {
                 // 新增：判断是否已报名
                 activity.setIsLike(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+                activity.setIsJoin(list.contains(activity.getActivityId()) ? 1 : 0);
                 Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
                 Integer playeramount = activityDao.selectAmount(activity.getActivityId());
                 activity.setPlayeramount(playeramount);
