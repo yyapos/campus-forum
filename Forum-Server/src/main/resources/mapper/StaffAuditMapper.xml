@@ -8,4 +8,22 @@
         insert into t_outuser_serviceschool(outUserId, serviceSchoolId) values
         <foreach collection="param2" item="item" separator=","> (#{param1},#{item})                                </foreach>
     </insert>
+
+    <select id="selectSchoolsByUserId" resultType="com.shenkong.vo.StaffSchoolVO">
+        SELECT
+            s.schoolId,
+            s.schoolName
+        FROM
+            t_school s
+                INNER JOIN
+            t_outuser_serviceschool oss ON s.schoolId = oss.serviceSchoolId
+        WHERE
+            oss.outUserId = #{outUserId}
+          AND s.delflag = '0'
+    </select>
+    <delete id="deleteServiceSchool">
+        DELETE FROM t_outuser_serviceschool
+        WHERE outUserId = #{outUserId}
+          AND serviceSchoolId = #{schoolId}
+    </delete>
 </mapper>

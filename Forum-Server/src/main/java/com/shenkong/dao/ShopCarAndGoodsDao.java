@@ -3,10 +3,12 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.GoodsRealInfoDTO;
 import com.shenkong.dto.OrderItemDTO;
+import com.shenkong.dto.RiderRuleDTO;
 import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
 import com.shenkong.vo.ShopCarItemVO;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -102,7 +104,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     /**
      * 获取配送费设置规则
      */
-    Map<String, Object> selectRiderRule();
+    RiderRuleDTO selectRiderRule();
 
     /**
      * 根据外部用户ID查询其对应的微信openid
@@ -147,13 +149,20 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
 
     /**
      * 根据支付批次号批量更新订单状态 (用于合并支付回调)
-     * 匹配批次号且处于待支付状态的订单，统一更新为目标状态
      * @param payBatchNum 支付批次号
-     * @param payAmount 微信支付通知的总金额（用于金额校验逻辑）
-     * @param targetStatus 目标状态 (如 "3")
-     * @return 影响行数
+     * @param payAmount 微信支付通知的总金额（用于校验数据库金额是否一致）
+     * @param targetStatus 目标状态 (外卖传 "3", 服务传 "4")
      */
     int updateStatusByBatchNum(@Param("payBatchNum") String payBatchNum,
                                @Param("payAmount") BigDecimal payAmount,
                                @Param("targetStatus") String targetStatus);
+
+    /**
+     * 累加服务人员收益到其余额账户 (t_outuser 表)
+     * @param staffId 服务人员的用户ID (对应 order 表中的 serviceStaffId)
+     * @param profit 需要累加的收益金额 (对应 order 表中的 serviceProfit)
+     */
+    int addStaffBalance(@Param("staffId") Integer staffId, @Param("profit") BigDecimal profit);
+
+
 }

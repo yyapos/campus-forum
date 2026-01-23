@@ -59,18 +59,42 @@
           AND status = '0'
     </select>
     <select id="getPersonal" resultType="com.shenkong.vo.MPVO">
-        select m.merchantId,m.manager,m.merchantName,m.tel,p.partnerName,m.email,m.logo from t_merchant m left join t_partner p on p.partnerId = m.partnerId
+        select m.merchantId,m.merchantName,m.tel,p.partnerName,m.email,m.logo from t_merchant m left join t_partner p on p.partnerId = m.partnerId
         where m.merchantId = #{merchantId}
     </select>
 
     <select id="getAuditStatusByTel" resultType="string">
         select status from t_merchant where tel = #{tel}
     </select>
-    <select id="getMerchantIdByGoodsName" resultType="com.shenkong.entity.Merchant">
-        select mg.merchantId from t_merchant_goods mg where merchantId in 
-                                                      <foreach collection="goodIds" item="goodId" open="(" separator="," close=")">
-                                                          #{goodId}
-                                                      </foreach>
+    <select id="selectFoodGoodsBaseVO" resultType="com.shenkong.vo.ClassifyGoodsVO">
+        select
+            m.merchantId AS merchantId,
+            g.goodsId as goodsId,
+            g.goodsName as goodsName,
+            g.goodsPicture as goodsPicture
+        from t_goods g
+            inner join t_merchant_goods mg on g.goodsId = mg.goodsId
+            inner join t_merchant m on mg.merchantId  = m.merchantId
+        where
+            g.goodsTypeId in
+            <foreach collection="goodsTypeIds" item="goodsTypeId" open="(" separator="," close=")">
+                #{goodsTypeId}
+            </foreach>
+        and g.delflag ='0'
+        and g.shelfStatus ='0'
+        and m.delflag='0'
+        and m.status='2'
     </select>
 
+    <select id="getTodayOrderStats" resultType="com.shenkong.vo.MerchantOrderStatsVO">
+        SELECT
+            COUNT(orderId) AS todayOrderCount,
+            IFNULL(SUM(CASE WHEN orderStatus IN ('2','3','4','5','6','7') THEN 1 ELSE 0 END), 0) AS paidOrderCount,
+            IFNULL(SUM(CASE WHEN orderStatus = '1' THEN 1 ELSE 0 END), 0) AS pendingPayCount,
+            IFNULL(SUM(CASE WHEN orderStatus = '4' THEN 1 ELSE 0 END), 0) AS completedOrderCount
+        FROM t_order
+        WHERE merchantId = #{merchantId}
+          AND TO_DAYS(orderTime) = TO_DAYS(NOW())
+          AND delflag = '0'
+    </select>
 </mapper>

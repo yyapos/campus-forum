@@ -7,9 +7,8 @@ import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.dto.TakeoutRiderDTO;
 import com.shenkong.entity.Order;
-import com.shenkong.vo.MerchantTakeoutOrderVO;
-import com.shenkong.vo.MerchantTodayVO;
-import com.shenkong.vo.TakeoutOrderItemVO;
+import com.shenkong.vo.*;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -57,9 +56,9 @@ public interface OrderDao extends BaseMapper<Order> {
      * 2. 需关联 t_outuser 筛选校区
      * 3. 需关联 t_order_details 获取详情
      */
-    List<ServiceOrderDTO> selectWaitingOrdersBySchoolId(@Param("schoolId") Integer schoolId);
+    List<ServiceOrderDTO> selectWaitingOrdersBySchoolId(@Param("schoolId") Integer schoolId, @Param("outUserId") Integer outUserId);
     /**
-     * 服务人员接单（高性能原子操作）
+     * 服务人员接单
      * 在 SQL 内部通过 staffId 查询 t_outuser 获取姓名并完成更新
      * @param orderId 订单ID
      * @param staffId 服务人员ID
@@ -142,11 +141,6 @@ public interface OrderDao extends BaseMapper<Order> {
      */
     int completeFoodPreparation(@Param("orderId") Integer orderId, @Param("merchantId") Integer merchantId);
 
-    /**
-     * 统计商家今日经营数据（订单量与收益）
-     */
-    MerchantTodayVO selectMerchantTodayStatistics(@Param("merchantId") Integer merchantId);
-
 
     @Select("SELECT merchantProfit FROM t_order WHERE merchantId = #{merchantId} " +
             "AND orderTime LIKE CONCAT(#{today}, '%') " +  // 用CONCAT函数拼接通配符
@@ -160,4 +154,41 @@ public interface OrderDao extends BaseMapper<Order> {
     @Select("SELECT merchantProfit FROM t_order WHERE merchantId = #{merchantId} " +
             "AND orderStatus = '4'")
     List<String> getAllEarnings(Integer merchantId);
+
+    /**
+     * 获取商家进行中的外卖订单
+     * @param merchantId 商家ID
+     * @param statusList 状态列表
+     * @return 进行中的外卖订单列表
+     */
+    List<MerchantTakeoutOrderVO> selectMerchantOngoingOrders(@Param("merchantId") Integer merchantId, @Param("statusList") List<String> statusList);
+
+
+
+    // 合伙人端 统计我的商户订单信息
+    /**
+     * 根据合伙人ID统计其旗下所有商家的订单数据
+     * @param partnerId 合伙人ID
+     * @return 包含 totalOrders(累计) 和 todayOrders(今日) 的 Map
+     */
+    PartnerStatsVO selectPartnerMerchantOrderStats(@Param("partnerId") Integer partnerId);
+    /**
+     * 查询合伙人旗下所有商家的订单详情列表
+     * @param partnerId 合伙人ID
+     * @return PartnerOrderVO 列表
+     */
+    List<PartnerOrderVO> selectPartnerOrderList(@Param("partnerId") Integer partnerId);
+
+    /**
+     * 获取该合伙人关联的所有商家简要信息（ID和名称）
+     * @param partnerId 合伙人ID
+     * @return 商家列表 Map 包含 merchantId 和 merchantName
+     */
+    List<PartnerMerchantVO> selectMerchantListByPartnerId(@Param("partnerId") Integer partnerId);
+    /**
+     * 根据商家ID统计今日数据（使用t_order_item中的price计算）
+     */
+    MerchantDataVO selectMerchantTodayData(@Param("merchantId") Integer merchantId);
+
+
 }

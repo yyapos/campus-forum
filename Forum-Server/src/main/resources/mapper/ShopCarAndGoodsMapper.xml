@@ -73,14 +73,24 @@
 
     <insert id="batchInsertOrderItems">
         INSERT INTO t_order_item (
-        orderId, goodsId, goodsName,
-        modelId, goodsNum,
-        goodsTypeId, goodsTypeName
-        ) VALUES
+        orderId,
+        goodsId,
+        goodsName,
+        modelId,
+        goodsNum,
+        goodsTypeId,
+        goodsTypeName,
+        price ) VALUES
         <foreach collection="list" item="item" separator=",">
-            (#{item.orderId}, #{item.goodsId}, #{item.goodsName},
-            #{item.modelId}, #{item.goodsNum},
-            #{item.goodsTypeId}, #{item.goodsTypeName})
+            (
+            #{item.orderId},
+            #{item.goodsId},
+            #{item.goodsName},
+            #{item.modelId},
+            #{item.goodsNum},
+            #{item.goodsTypeId},
+            #{item.goodsTypeName},
+            #{item.price} )
         </foreach>
     </insert>
 
@@ -97,15 +107,11 @@
                 AND outUserId = #{outUserId}
             </if>
             AND delflag = '0'
-            <choose>
-                <when test="addressId != null">
-                    AND outUserAddressId = #{addressId}
-                </when>
-                <otherwise>
-                    AND defaultFlag = '1'
-                </otherwise>
-            </choose>
+            <if test="addressId != null">
+                AND outUserAddressId = #{addressId}
+            </if>
         </where>
+        ORDER BY defaultFlag DESC, outUserAddressId ASC
         LIMIT 1
     </select>
 
@@ -158,8 +164,11 @@
         WHERE merchantId = #{merchantId} AND delflag = '0' LIMIT 1
     </select>
 
-    <select id="selectRiderRule" resultType="java.util.Map">
-        SELECT perKmFee, dayFee, nightFee
+    <select id="selectRiderRule" resultType="com.shenkong.dto.RiderRuleDTO">
+        SELECT
+            perKmFee,
+            dayFee,
+            nightFee
         FROM t_rider_rule
                  LIMIT 1
     </select>
@@ -179,8 +188,15 @@
         UPDATE t_order
         SET orderStatus = #{targetStatus}
         WHERE payBatchNum = #{payBatchNum}
+          AND paymentAmount = #{payAmount}
           AND orderStatus = '1'
           AND delflag = '0'
+    </update>
+
+    <update id="addStaffBalance">
+        UPDATE t_outuser
+        SET totalMoney = IFNULL(totalMoney, 0) + #{profit}
+        WHERE outUserId = #{staffId}
     </update>
 
 </mapper>

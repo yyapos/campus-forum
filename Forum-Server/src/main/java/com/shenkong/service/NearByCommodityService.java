@@ -12,5 +12,5 @@ import java.util.List;
  * @Version 1.0 （版本号）
  */
 public interface NearByCommodityService {
-    Result<List<CommodityVO>> getNearByCommodity(String area);
+    Result<List<CommodityVO>> getNearByCommodity(String province,String city,String area);
 }

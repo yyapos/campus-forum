@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 订单明细传输对象
  * 用于封装从购物车迁移到订单明细的数据
@@ -35,6 +37,8 @@ public class OrderItemDTO {
 
     // 商品数量
     private Integer goodsNum;
+    // 商品单价
+    private BigDecimal price;
 
     // 分类名称
     private String goodsTypeName;

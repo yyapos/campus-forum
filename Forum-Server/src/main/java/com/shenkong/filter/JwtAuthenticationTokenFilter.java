@@ -32,20 +32,43 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
     private JwtHelper jwtHelper;
     @Autowired
     private RedisUtil redisUtil;
+    private static final String TARGET_CLIENT_TYPE = "admin";
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+
+        String requestUri = request.getRequestURI();
+
+        // 如果是骑手端接口，直接放行
+        if (requestUri.startsWith("/riderUser/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         String token =request.getHeader("token");
+        System.out.println("token = " + token);
+        String extractClientType = jwtHelper.extractClientType(token);
+        System.out.println("extractClientType = " + extractClientType);
         if(StringUtils.isEmpty(token)){
             filterChain.doFilter(request,response);
+            return;
+        }
+        String clientType = jwtHelper.extractClientType(token);
+        if (clientType == null || !TARGET_CLIENT_TYPE.equals(clientType)) {
+            writeErrorResponse(response, "非法的后台 Token");
+            return;
+        }
+        // 校验 Token 有效性
+        if (!jwtHelper.verify(token) || jwtHelper.isTokenExpired(token)) {
+            writeErrorResponse(response, "后台 Token 已过期或无效");
             return;
         }
         Integer userId;
         try {
             userId = jwtHelper.extractUserId(token);
         }catch (Exception e){
-            e.printStackTrace();
-            response.setStatus(401);
-            throw new RuntimeException("token非法");
+            logger.error("提取商家ID失败：", e);
+            writeErrorResponse(response, "token非法");
+            return;
         }
         //从redis中获取用户信息
         String rediskey ="login:user:"+userId;
@@ -62,5 +85,11 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(login,null,authorities);
         SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
         filterChain.doFilter(request,response);
+    }
+    public void writeErrorResponse(HttpServletResponse response, String message) throws IOException {
+        response.setContentType("application/json;charset=UTF-8");
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        String json = "{\"code\":401,\"message\":\"" + message + "\"}";
+        response.getWriter().write(json);
     }
 }

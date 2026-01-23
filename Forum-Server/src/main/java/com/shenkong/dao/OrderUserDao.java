@@ -131,4 +131,24 @@ public interface OrderUserDao {
 
     //更新订单状态
     int updateOrderStatus(Integer orderId, String orderStatus, String orderStatusName);
+    //根据serviceName查询t_services的serviceId
+    Integer selectServiceIdByServiceName(@Param("serviceName") String serviceName);
+    //插入订单详情
+    void insertOrderDetailsWithoutOrderId(Map<String, Object> paramMap);
+
+    //根据sendOrderDetailsId查询订单详情
+    Map<String, Object> selectOrderDetailsBySendId(@Param("sendOrderDetailsId") Integer sendOrderDetailsId);
+
+    //更新订单详情的oredrId
+    int updateOrderDetailsOrderId(@Param("sendOrderDetailsId") Integer sendOrderDetailsId, @Param("orderId") Integer orderId);
+    //根据serviceId查询是否允许线下交易
+    Integer selectIsOfflineTransactionByServiceId(@Param("serviceId") Integer serviceId);
+    //线下支付更新订单表：利润置0 + 状态从1改4
+    int updateOrderForOfflinePay(@Param("orderId") Integer orderId);
+
+    //线下支付更新订单详情表：支付方式改为线下支付
+    int updateOrderDetailsPayWayForOfflinePay(@Param("orderId") Integer orderId);
+
+    //校验订单状态是否为1（待付款）
+    Integer checkOrderStatusIs1(@Param("orderId") Integer orderId);
 }

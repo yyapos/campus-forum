@@ -19,7 +19,8 @@ public class NearbyMerchantController {
     @Autowired
     private NearByCommodityService nearByCommodityService;
     @GetMapping("/nearBy")
-    public Result<List<CommodityVO>> getNearByCommodity(@RequestParam String area){
-        return nearByCommodityService.getNearByCommodity(area);
+    public Result<List<CommodityVO>> getNearByCommodity(@RequestParam String province,@RequestParam String city,
+    @RequestParam String area){
+        return nearByCommodityService.getNearByCommodity(province,city,area);
     }
 }

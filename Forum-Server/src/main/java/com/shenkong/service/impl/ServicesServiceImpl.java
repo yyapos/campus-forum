@@ -204,6 +204,9 @@ public class ServicesServiceImpl implements ServicesService {
         if (serviceName == null || serviceName.trim().isEmpty()) {
             return Result.error("名称不能为空");
         }
+
+        services.setServiceName(serviceName.trim());
+
         Integer preId = services.getPreId();
         if (preId == null || preId < 0) {
             return Result.error("上级ID不能为空（主分类填0，子服务填主分类ID）");
@@ -227,6 +230,10 @@ public class ServicesServiceImpl implements ServicesService {
             }
         }
         int row = servicesDao.insert(services);
+
+        if (row <= 0) {
+            return Result.error("添加服务分类失败");
+        }
 
         Commission commission = new Commission();
         commission.setCommissionId(services.getServiceId());

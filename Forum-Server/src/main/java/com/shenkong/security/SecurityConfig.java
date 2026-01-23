@@ -3,6 +3,8 @@ package com.shenkong.security;
 //import com.shenkong.filter.JwtAuthenticationTokenFilter;
 import com.shenkong.filter.JwtAuthenticationTokenFilter;
 import com.shenkong.filter.JwtMerchantTokenFilter;
+import com.shenkong.filter.JwtPartnerTokenFilter;
+import com.shenkong.filter.RiderTokenFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -43,8 +45,12 @@ public class SecurityConfig {
     private JwtAuthenticationTokenFilter jwtAuthenticationTokenFilter;
     @Autowired
     private JwtMerchantTokenFilter jwtMerchantTokenFilter;
+    @Autowired
+    private JwtPartnerTokenFilter jwtPartnerTokenFilter;
 //    @Autowired
 //    private PermissionService permissionService;
+    @Autowired
+    private RiderTokenFilter riderTokenFilter;
     @Autowired
     @Lazy
     private DynamicAuthorizationManager dynamicAuthorizationManager;
@@ -61,15 +67,19 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth->
                                 auth
+                                        .requestMatchers("/riderUser/**").permitAll()
                                         .requestMatchers("/user/login","/entry/in").permitAll()
-                                        .requestMatchers("/images/partners/**").permitAll()
+                                        .requestMatchers("/images/partners/**","/static/**").permitAll()
                                         .requestMatchers("/wx/**").permitAll()
                                         .requestMatchers("/personal/**").permitAll()
+                                        .requestMatchers("/app/**").permitAll()
                                         .anyRequest().access(dynamicAuthorizationManager)
 
                 )
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf->csrf.disable());
+        http.addFilterBefore(riderTokenFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(jwtPartnerTokenFilter,UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtMerchantTokenFilter,UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
 

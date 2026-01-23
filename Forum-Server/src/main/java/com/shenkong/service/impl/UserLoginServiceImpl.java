@@ -67,7 +67,7 @@ public class UserLoginServiceImpl extends ServiceImpl<UserDao, User> implements 
             String account = loginUser.getAccount();
 
             // 生成JWT令牌（包含用户ID和账号，过期时间7200秒=2小时）
-            String token = jwtHelper.createToken(userId, account);
+            String token = jwtHelper.createTokenWithClientType(userId, account,"admin",2);
 
             String redisKey = "login:user:" + userId;
             try {

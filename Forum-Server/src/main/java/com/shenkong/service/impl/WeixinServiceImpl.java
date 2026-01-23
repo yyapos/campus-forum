@@ -115,9 +115,9 @@ public class WeixinServiceImpl extends ServiceImpl<OutUserDao, Outuser> implemen
             existUser.setTel(phoneNumber);
             updateById(existUser);
         }
-        String token = UUID.randomUUID().toString().replace("-","");
+//        String token = UUID.randomUUID().toString().replace("-","");
         JSONObject data  = new JSONObject();
-        data.put("token",token);
+//        data.put("token",token);
         data.put("userInfo",existUser);
         Result result = new Result();
         result.setCode(200);

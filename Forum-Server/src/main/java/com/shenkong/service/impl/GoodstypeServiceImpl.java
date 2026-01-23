@@ -168,35 +168,41 @@ public class GoodstypeServiceImpl implements GoodstypeService {
      * @return 添加结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Integer> addGoodstype(Goodstype goodstype) {
-        if(goodstype == null){
-            return Result.error("不能为空");
+        // 1. 基础非空校验
+        if (goodstype == null) {
+            return Result.error("分类对象不能为空");
         }
         String goodsTypeName = goodstype.getGoodsTypeName();
-        if(goodsTypeName == null || goodsTypeName.isEmpty()){
-            return Result.error("名称不能为空");
+        if (goodsTypeName == null || goodsTypeName.trim().isEmpty()) {
+            return Result.error("分类名称不能为空");
         }
         Integer preId = goodstype.getPreId();
-        if(preId == null || preId < 0){
-            return Result.error("上级Id不能为空");
+        if (preId == null || preId < 0) {
+            return Result.error("上级Id参数不合法");
         }
-        if(preId == 0){
-            LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(Goodstype::getPreId, 0)
-                    .eq(Goodstype::getGoodsTypeName, goodsTypeName.trim());
-            long count = goodstypeDao.selectCount(queryWrapper);
-            if(count > 0){
-                return Result.error("已存在同名主分类，请更换名称");
-            }
-        }else{
-            LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(Goodstype::getPreId, preId)
-                    .eq(Goodstype::getGoodsTypeName, goodsTypeName.trim());
-            long count = goodstypeDao.selectCount(queryWrapper);
-            if(count > 0){
-                return Result.error("已存在同名子分类，请更换名称");
-            }
+
+        // 2. 归属权初始化：后台手动添加时，若前端未传归属ID，则默认设为系统公共分类(0)
+        if (goodstype.getMerchantId() == null) {
+            goodstype.setMerchantId(0);
         }
+
+        // 3. 查重逻辑优化
+        // 规则：在同一个父级 ID 下，且同一个归属（系统或某个商家）内，不允许重名
+        LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Goodstype::getPreId, preId)
+                .eq(Goodstype::getMerchantId, goodstype.getMerchantId())
+                .eq(Goodstype::getGoodsTypeName, goodsTypeName.trim());
+
+        long count = goodstypeDao.selectCount(queryWrapper);
+        if (count > 0) {
+            String levelMsg = (preId == 0) ? "主分类" : "子分类";
+            String ownerMsg = (goodstype.getMerchantId() == 0) ? "系统" : "该商家";
+            return Result.error(ownerMsg + levelMsg + "下已存在同名项，请更换名称");
+        }
+
+        // 4. 执行插入
         int row = goodstypeDao.insert(goodstype);
 
         return row > 0 ? Result.success(row) : Result.error("添加失败");
@@ -246,4 +252,104 @@ public class GoodstypeServiceImpl implements GoodstypeService {
         List<GoodstypeDTO> goodstypeDTOList = convertEntityToDTO(goodstypeList);
         return Result.success(goodstypeDTOList);
     }
+
+    /**
+     * 商家端：获取可选分类名称列表（平级列表，过滤自身主分类）
+     */
+    @Override
+    public Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId) {
+        // 1. 查询所有可见分类（系统公共 或 属于当前商家）
+        LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.and(w -> w.eq(Goodstype::getMerchantId, 0)
+                        .or()
+                        .eq(Goodstype::getMerchantId, currentMerchantId))
+                .eq(Goodstype::getStatus, "0")
+                .orderByAsc(Goodstype::getSort);
+
+        List<Goodstype> allVisibleTypes = goodstypeDao.selectList(queryWrapper);
+
+        // 2. 过滤掉该商家自己的顶级“名字”分类，并提取名称列表
+        List<String> typeNames = allVisibleTypes.stream()
+                .filter(item -> {
+                    // 只有当分类是顶级(preId=0)且属于该商家时，才进行过滤排除
+                    boolean isMyRoot = (item.getPreId() == 0 && item.getMerchantId().equals(currentMerchantId));
+                    return !isMyRoot;
+                })
+                .map(Goodstype::getGoodsTypeName)
+                .distinct()
+                .collect(Collectors.toList());
+
+        return Result.success(typeNames);
+    }
+
+
+
+    /**
+     * 商家端：添加私有子分类（自动寻根 + 自动排序逻辑）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Integer> addMerchantPrivateType(Goodstype goodstype, Integer currentMerchantId) {
+        if (goodstype == null || currentMerchantId == null) {
+            return Result.error("参数不能为空");
+        }
+
+        // 1. 自动获取商家名作为根节点名称
+        String merchantName = goodstypeDao.selectMerchantNameById(currentMerchantId);
+        if (merchantName == null) {
+            return Result.error("关联商家不存在");
+        }
+
+        // 2. 寻找或创建商家主分类
+        LambdaQueryWrapper<Goodstype> rootWrapper = new LambdaQueryWrapper<>();
+        rootWrapper.eq(Goodstype::getPreId, 0)
+                .eq(Goodstype::getMerchantId, currentMerchantId)
+                .eq(Goodstype::getGoodsTypeName, merchantName.trim());
+
+        Goodstype rootType = goodstypeDao.selectOne(rootWrapper);
+
+        Integer rootId;
+        if (rootType == null) {
+            rootType = Goodstype.builder()
+                    .goodsTypeName(merchantName.trim())
+                    .preId(0)
+                    .merchantId(currentMerchantId)
+                    .sort(1) // 商家自己的根节点默认为 1
+                    .status("0").build();
+            goodstypeDao.insert(rootType);
+            rootId = rootType.getGoodsTypeId();
+        } else {
+            rootId = rootType.getGoodsTypeId();
+        }
+
+        // 3. 设置父级并查重
+        goodstype.setPreId(rootId);
+        goodstype.setMerchantId(currentMerchantId);
+
+        LambdaQueryWrapper<Goodstype> checkWrapper = new LambdaQueryWrapper<>();
+        checkWrapper.eq(Goodstype::getPreId, rootId)
+                .eq(Goodstype::getMerchantId, currentMerchantId)
+                .eq(Goodstype::getGoodsTypeName, goodstype.getGoodsTypeName().trim());
+
+        if (goodstypeDao.selectCount(checkWrapper) > 0) {
+            return Result.error("该私有分类名称已存在");
+        }
+
+        // 4. 自动排序逻辑：查询当前 rootId 下最大的 sort 值
+        LambdaQueryWrapper<Goodstype> sortWrapper = new LambdaQueryWrapper<>();
+        sortWrapper.eq(Goodstype::getPreId, rootId)
+                .orderByDesc(Goodstype::getSort)
+                .last("limit 1");
+        Goodstype maxSortItem = goodstypeDao.selectOne(sortWrapper);
+
+        // 如果已有分类，则在最大值基础上 +1；如果没有，则从 1 开始
+        int nextSort = (maxSortItem != null) ? maxSortItem.getSort() + 1 : 1;
+        goodstype.setSort(nextSort);
+
+        // 5. 执行插入
+        int row = goodstypeDao.insert(goodstype);
+        return row > 0 ? Result.success(row) : Result.error("添加失败");
+    }
+
+
 }
