@@ -97,4 +97,21 @@
           AND TO_DAYS(orderTime) = TO_DAYS(NOW())
           AND delflag = '0'
     </select>
+
+    <select id="getMerchantHeaderInfo" resultType="com.shenkong.vo.MerchantHeaderVO">
+        select
+            merchantName,
+            minorderamount,
+            logo
+        from t_merchant
+        where merchantId = #{merchantId}
+    </select>
+    <select id="selectRiderRule" resultType="com.shenkong.dto.RiderRuleDTO">
+        SELECT
+            perKmFee,
+            dayFee,
+            nightFee
+        FROM t_rider_rule
+                 LIMIT 1
+    </select>
 </mapper>

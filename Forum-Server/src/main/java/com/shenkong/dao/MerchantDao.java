@@ -2,10 +2,12 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.PartnerIdNameDTO;
+import com.shenkong.dto.RiderRuleDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.entity.MerchantRate;
 import com.shenkong.vo.ClassifyGoodsVO;
 import com.shenkong.vo.MPVO;
+import com.shenkong.vo.MerchantHeaderVO;
 import com.shenkong.vo.MerchantOrderStatsVO;
 import io.lettuce.core.dynamic.annotation.Key;
 import org.apache.ibatis.annotations.MapKey;
@@ -94,6 +96,9 @@ public interface MerchantDao extends BaseMapper<Merchant> {
 
 
 
+    // 获取商家部分信息（用户端点进商家选购外卖的头部信息）
+    MerchantHeaderVO getMerchantHeaderInfo(@Param("merchantId") Integer merchantId);
 
-
+    // 获取配送费设置规则
+    RiderRuleDTO selectRiderRule();
 }
