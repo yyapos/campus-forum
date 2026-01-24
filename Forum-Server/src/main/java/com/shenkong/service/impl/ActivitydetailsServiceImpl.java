@@ -29,22 +29,23 @@ public class ActivitydetailsServiceImpl implements ActivitydetailsService {
 
     @Autowired
     private ActivityDao activityDao;
+
     @Override
-    public Result<IPage<Activitydetails>> showActivitydetails(Integer pageNum, Integer pageSize, String tel, String joinName,Integer id) {
+    public Result<IPage<Activitydetails>> showActivitydetails(Integer pageNum, Integer pageSize, String tel, String joinName, Integer id) {
         Page<Activitydetails> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activitydetails> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Activitydetails::getStatus, 1);
         if (StringUtils.hasText(joinName)) {
             queryWrapper.like(Activitydetails::getJoinName, joinName);
         }
-        if (StringUtils.hasText(tel)){
-            queryWrapper.like(Activitydetails::getTel,tel);
+        if (StringUtils.hasText(tel)) {
+            queryWrapper.like(Activitydetails::getTel, tel);
 
         }
-        queryWrapper.eq(Activitydetails::getActivityId,id);
+        queryWrapper.eq(Activitydetails::getActivityId, id);
 
 
-
-        IPage<Activitydetails> activitydetailsIPage =activitydetailsDao .selectPage(page, queryWrapper);
+        IPage<Activitydetails> activitydetailsIPage = activitydetailsDao.selectPage(page, queryWrapper);
         List<Activitydetails> records = activitydetailsIPage.getRecords();
         records.forEach(record -> {
             Integer playeramount = activityDao.selectAmount(record.getActivityId());
@@ -77,5 +78,20 @@ public class ActivitydetailsServiceImpl implements ActivitydetailsService {
     @Override
     public Integer joinActivity(Activitydetails activitydetails) {
         return this.activitydetailsDao.insert(activitydetails);
+    }
+
+    @Override
+    public Integer reviewActivityJoiner(Integer id, Integer userId, Integer status) {
+        return this.activitydetailsDao.updateReviewStatus(id, userId, status);
+    }
+
+    @Override
+    public Result<IPage<Activitydetails>> showActivityJoiner(Integer pageNum, Integer pageSize, Integer activityId) {
+        Page<Activitydetails> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Activitydetails> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Activitydetails::getActivityId, activityId);
+        queryWrapper.eq(Activitydetails::getStatus, 0);
+        IPage<Activitydetails> activitydetailsIPage = activitydetailsDao.selectPage(page, queryWrapper);
+        return Result.success(activitydetailsIPage);
     }
 }

@@ -47,4 +47,6 @@ public class Activitydetails {
     private Integer playeramount;
 
     private Integer outUserId;
+
+    private Integer status;
 }
