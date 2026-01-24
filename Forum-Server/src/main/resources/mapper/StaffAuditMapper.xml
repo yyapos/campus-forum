@@ -26,4 +26,8 @@
         WHERE outUserId = #{outUserId}
           AND serviceSchoolId = #{schoolId}
     </delete>
+
+    <select id="getAuditStatus" resultType="string">
+        select status from t_staffaudit where outUserId = #{outUserId} and schoolId = #{schoolId}
+    </select>
 </mapper>

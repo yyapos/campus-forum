@@ -212,4 +212,16 @@ public class StaffAuditServiceImpl implements StaffAuditService {
 
         return result > 0 ? Result.success("校区删除成功") : Result.error("删除失败");
     }
+
+    /**
+     * 获取审核状态
+     * @param outUserId
+     * @param schoolId
+     * @return
+     */
+    @Override
+    public Result<?> getAuditStatus(Integer outUserId, Integer schoolId) {
+        String auditStatus = this.staffAuditDao.getAuditStatus(outUserId, schoolId);
+        return auditStatus != null ? Result.success(auditStatus) : Result.error("未查询到审核状态");
+    }
 }
