@@ -32,19 +32,85 @@
           AND (t.delflag = '0' OR t.delflag IS NULL)
     </select>
 
-    <select id="getGoodsListByMerchantId" resultType="com.shenkong.entity.Goods">
+    <resultMap id="GoodsInfoVoMap" type="com.shenkong.vo.GoodsInfoVo">
+        <id property="goodsId" column="goods_id"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="goodsPicture" column="goods_picture"/>
+        <result property="price" column="price"/>
+        <result property="sellingPoint" column="selling_point"/>
+        <result property="graphicDetails" column="graphic_details"/>
+        <result property="shelfStatus" column="shelf_status"/>
+        <result property="sort" column="sort"/>
+        <result property="model" column="model"/>
+        <result property="goodsTypeId" column="goods_type_id"/>
+        <result property="getMoneyType" column="get_money_type"/>
+        <result property="rate" column="rate"/>
+        <result property="merchantEarning" column="merchant_earning"/>
+        <result property="partnerEarning" column="partner_earning"/>
+
+        <result property="typeName" column="type_name"/>
+        <result property="merchantId" column="merchant_id"/>
+        <result property="merchantName" column="merchant_name"/>
+
+        <collection property="detailImages" ofType="java.lang.String">
+            <result column="detail_image_url"/>
+        </collection>
+
+        <collection property="specificationList" ofType="com.shenkong.vo.GoodsInfoVo$TypeModelVo">
+            <id property="modelTypeId" column="model_type_id"/>
+            <result property="modelTypeName" column="model_type_name"/>
+            <collection property="modelDetails" ofType="com.shenkong.vo.GoodsInfoVo$ModelDetail">
+                <id property="modelId" column="model_id"/>
+                <result property="modelName" column="model_name"/>
+                <result property="modelPrice" column="model_price"/>
+            </collection>
+        </collection>
+    </resultMap>
+
+    <select id="getGoodsListByMerchantId" resultMap="GoodsInfoVoMap">
         SELECT
-            g.*,
-            t.goodsTypeName AS typeName
+            g.goodsId AS goods_id,
+            g.goodsName AS goods_name,
+            g.goodsPicture AS goods_picture,
+            g.price,
+            g.sellingPoint AS selling_point,
+            g.graphicDetails AS graphic_details,
+            g.shelfStatus AS shelf_status,
+            g.sort,
+            g.model,
+            g.goodsTypeId AS goods_type_id,
+            g.getMoneyType AS get_money_type,
+            g.rate,
+            g.merchantEarning AS merchant_earning,
+            g.partnerEarning AS partner_earning,
+            gt.goodsTypeName AS type_name,
+            m.merchantId AS merchant_id,
+            m.merchantName AS merchant_name,
+            img.imageUrl AS detail_image_url,
+            mt.modelTypeId AS model_type_id,
+            mt.modelTypeName AS model_type_name,
+            sm.modelId AS model_id,
+            sm.modelName AS model_name,
+            sm.modelPrice AS model_price
         FROM t_goods g
-                 LEFT JOIN t_goodstype t ON g.goodsTypeId = t.goodsTypeId
-        WHERE g.goodsId IN (
-            SELECT goodsId
-            FROM t_merchant_goods
-            WHERE merchantId = #{merchantId}
-        )
-          AND g.shelfStatus = '0'
+                 INNER JOIN t_merchant_goods mg ON g.goodsId = mg.goodsId
+                 LEFT JOIN t_merchant m ON mg.merchantId = m.merchantId
+                 LEFT JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
+            -- 详情图关联
+                 LEFT JOIN t_goods_image img ON g.goodsId = img.goodsId
+            AND img.imageType = 'detail' AND img.delflag = '0'
+            -- 规格维度关联 (t_modeltype 表中的 goodsId 关联)
+                 LEFT JOIN t_modeltype mt ON g.goodsId = mt.goodsId
+            -- 具体规格关联 (支持 model='1' 时的多规格)
+                 LEFT JOIN t_model sm ON (
+                                             g.model = '1' AND sm.modelId IN (
+                                                 SELECT mtm.modelId FROM t_modeltypeandmodel mtm WHERE mtm.modelTypeId = mt.modelTypeId
+                                             )
+                                             ) AND sm.delflag = '0'
+        WHERE mg.merchantId = #{merchantId}
           AND g.delflag = '0'
-          AND (t.delflag = '0' OR t.delflag IS NULL)
+          AND g.status = '2'
+          AND g.shelfStatus = '0'
+        ORDER BY g.sort ASC
     </select>
 </mapper>

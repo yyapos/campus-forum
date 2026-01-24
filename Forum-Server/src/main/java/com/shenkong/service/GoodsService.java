@@ -5,6 +5,7 @@ import com.shenkong.entity.Goods;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodsInfoVo;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -46,11 +47,12 @@ public interface GoodsService {
     Result<List<Goods>> getGoodsListByTypeId(Integer goodsTypeId);
 
     /**
-     * 通过商户id查询商品信息
+     * 通过商户id查询商品列表（包含分类、主图、规格及其价格等完整详细信息）
+     * 仅返回审核通过(status=2)且上架的商品
      * @param merchantId 商户id
-     * @return 商品信息
+     * @return 包含 GoodsInfoVo 的结果封装
      */
-    Result<List<Goods>> getGoodsListByMerchantId(Integer merchantId);
+    Result<List<GoodsInfoVo>> getGoodsListByMerchantId(Integer merchantId);
 
     Result<Integer> updateGoods(Goods goods);
 }

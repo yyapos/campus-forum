@@ -29,6 +29,8 @@ public class StaffAudit {
     private String status;
     // 删除标志（0否1是）
     private String delflag;
+    // 申请校区
+    private Integer schoolId;
 
 
     @TableField(exist = false)

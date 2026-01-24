@@ -34,36 +34,30 @@ public class StaffAuditServiceImpl implements StaffAuditService {
     @Transactional(rollbackFor = Exception.class)
     public Result<?> addStaffAudit(StaffAuditDTO staffAuditDTO) {
         Integer outUserId = staffAuditDTO.getOutUserId();
-        List<Integer> schoolLists = this.staffAuditDao.selectSchoolLists(outUserId);
+        Integer currentSchoolId = staffAuditDTO.getCurrentSchoolId();
 
-        Integer i = this.staffAuditDao.selectOutUser(outUserId);
+        // 1. 幂等性校验：查询用户当前是否已是该校区的服务人员
+        // 只有当用户已经是服务人员(type=2)且已绑定该校区时才拦截
+        Integer userType = this.staffAuditDao.selectOutUser(outUserId);
+        List<Integer> existingSchools = this.staffAuditDao.selectSchoolLists(outUserId);
 
-        if (i == 2 && schoolLists.contains(staffAuditDTO.getCurrentSchoolId())) {
-            System.out.println("######################################");
-            System.out.println(staffAuditDTO.getIds());
-            return Result.error("该用户已经是当前校区的服务人员");
-        } else if (i == 2 && !schoolLists.contains(staffAuditDTO.getCurrentSchoolId())) {
-            StaffAudit staffAudit = new StaffAudit();
-            BeanUtils.copyProperties(staffAuditDTO, staffAudit);
-
-
-            Integer i1 = this.staffAuditDao.addStaffCurrentSchool(outUserId, staffAuditDTO.getCurrentSchoolId());
-            int insert = this.staffAuditDao.insert(staffAudit);
-            return insert > 0 ? Result.success(insert) : Result.error("添加失败");
+        if (userType != null && userType == 2 &&
+                existingSchools != null && existingSchools.contains(currentSchoolId)) {
+            return Result.error("您已是该校区的服务人员，无需重复申请");
         }
+        // 2. 封装申请信息到 StaffAudit 实体类
+        StaffAudit staffAudit = StaffAudit.builder()
+                .outUserId(outUserId)
+                .applyreason(staffAuditDTO.getApplyreason())
+                .schoolId(currentSchoolId) // 对应数据库中的 schoolId 字段
+                .status("1")               // 设置审核状态为 1（未审核）
+                .delflag("0")              // 设置删除标志为 0（否）
+                .build();
 
+        // 3. 执行插入操作，将信息存进 t_staffaudit 表
+        int result = this.staffAuditDao.insert(staffAudit);
 
-            StaffAudit staffAudit = new StaffAudit();
-            BeanUtils.copyProperties(staffAuditDTO, staffAudit);
-
-
-            Integer i1 = this.staffAuditDao.addStaffCurrentSchool(outUserId, staffAuditDTO.getCurrentSchoolId());
-            int insert = this.staffAuditDao.insert(staffAudit);
-            return insert > 0 ? Result.success(insert) : Result.error("添加失败");
-
-
-
-
+        return result > 0 ? Result.success("申请提交成功，请等待审核") : Result.error("申请提交失败");
     }
 
     /**
@@ -140,6 +134,7 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 .eq(StaffAudit::getStaffauditId,staffAudit.getStaffauditId());
         if (staffAudit.getStatus().equals("2")){
             Integer outUserId = staffAudit.getOutUserId();
+            this.staffAuditDao.addStaffCurrentSchool(staffAudit.getOutUserId(), staffAudit.getSchoolId());
             this.staffAuditDao.updateUserType(outUserId);
         }
         int update = this.staffAuditDao.update(staffAudit, lambdaUpdateWrapper);
