@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.shenkong.dao.ShopCarAndGoodsDao;
 import com.shenkong.dao.ShopCarDao;
 import com.shenkong.dto.*;
+import com.shenkong.entity.Model;
 import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
@@ -47,6 +48,38 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     @Autowired
     private DistanceAndTime distanceAndTime;
 
+    /**
+     * 内部辅助方法：将规格ID字符串还原为展示文本（如 "10,20" -> "1000克、微辣"）
+     */
+    private List<ShopCarItemVO> handleItemModels(List<ShopCarItemVO> items) {
+        if (items == null || items.isEmpty()) return items;
+
+        // 1. 提取去重后的规格ID
+        List<Integer> allModelIds = items.stream()
+                .filter(item -> item.getModelIds() != null && !item.getModelIds().isEmpty())
+                .flatMap(item -> Arrays.stream(item.getModelIds().split(",")).map(Integer::valueOf))
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (allModelIds.isEmpty()) return items;
+
+        // 2. 批量查询规格实体并转为Map
+        Map<Integer, String> nameMap = shopCarAndGoodsDao.selectModelNamesByIds(allModelIds).stream()
+                .collect(Collectors.toMap(Model::getModelId, Model::getModelName));
+
+        // 3. 拼接展示文本
+        for (ShopCarItemVO item : items) {
+            if (item.getModelIds() != null && !item.getModelIds().isEmpty()) {
+                String combinedName = Arrays.stream(item.getModelIds().split(","))
+                        .map(id -> nameMap.getOrDefault(Integer.valueOf(id), "未知规格"))
+                        .collect(Collectors.joining("、"));
+                item.setModelName(combinedName);
+            } else {
+                item.setModelName("无规格");
+            }
+        }
+        return items;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -55,71 +88,82 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         if (dto.getQuantity() == null || dto.getQuantity() == 0) return Result.error("数量变动不能为0");
         if (dto.getGoodsId() == null || dto.getMerchantId() == null || dto.getOutUserId() == null) return Result.error("请求参数不完整");
 
-        // 2. 获取/创建子购物车ID
+        // 2. 处理规格ID拼接
+        String modelIdsStr = "";
+        if (dto.getModelIds() != null && !dto.getModelIds().isEmpty()) {
+            modelIdsStr = dto.getModelIds().stream()
+                    .sorted()
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(","));
+        }
+
+        // 3. 获取/创建子购物车ID
         Result<BigInteger> cartResult = shopCarService.ensureSubCartExists(dto.getOutUserId(), dto.getMerchantId());
         if (cartResult.getCode() != 200) {
             return Result.error("购物车初始化失败：" + cartResult.getMsg());
         }
         Long subCartId = cartResult.getData().longValue();
 
-        // 3. 联查商品信息 (价格、状态)
-        GoodsRealInfoDTO goodsInfo = shopCarAndGoodsDao.selectGoodsRealInfo(dto.getGoodsId(), dto.getModelId());
+        // 4. 联查商品信息
+        GoodsRealInfoDTO goodsInfo = shopCarAndGoodsDao.selectGoodsRealInfo(dto.getGoodsId(), dto.getModelIds());
 
-        // 4. 状态校验 (0为上架)
-        if (goodsInfo == null || !"0".equals(goodsInfo.getGoodsShelfStatus())) {
+        // --- 增加诊断日志，帮助你排查为什么 Total: 0 或 状态不匹配 ---
+        if (goodsInfo == null) {
+            logger.error("【添加购物车失败】SQL查询不到商品: goodsId={}, delFlag需为0", dto.getGoodsId());
+            return Result.error("商品已下架或不存在(查询失败)");
+        }
+
+        // 使用 trim() 增加容错性，防止数据库存的是 "0 " 导致匹配失败
+        String shelfStatus = goodsInfo.getGoodsShelfStatus() != null ? goodsInfo.getGoodsShelfStatus().trim() : "";
+        String modelStatus = goodsInfo.getGoodsModelStatus() != null ? goodsInfo.getGoodsModelStatus().trim() : "";
+
+        // 5. 状态校验
+        if (!"0".equals(shelfStatus)) {
+            logger.warn("【商品下架】goodsId={}, shelfStatus={}", dto.getGoodsId(), shelfStatus);
             return Result.error("商品已下架或不存在");
         }
-        if (dto.getModelId() != null && dto.getModelId() != 0 && !"0".equals(goodsInfo.getGoodsModelStatus())) {
-            return Result.error("商品规格已停售");
+        if (!"0".equals(modelStatus)) {
+            logger.warn("【规格停售】goodsId={}, modelIds={}, modelStatus={}", dto.getGoodsId(), dto.getModelIds(), modelStatus);
+            return Result.error("选中的规格组合部分已停售");
         }
 
-        String finalGoodsStatus = goodsInfo.getGoodsShelfStatus();
-        String finalModelStatus = (dto.getModelId() == null || dto.getModelId() == 0) ? "0" : goodsInfo.getGoodsModelStatus();
-
-        // 5. 查找现有商品项
+        // 6. 查找现有商品项
         LambdaQueryWrapper<ShopCarAndGoods> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(ShopCarAndGoods::getShopcarId, subCartId)
                 .eq(ShopCarAndGoods::getGoodsId, dto.getGoodsId())
-                .eq(ShopCarAndGoods::getModelId, dto.getModelId());
+                .eq(ShopCarAndGoods::getModelIds, modelIdsStr);
 
         ShopCarAndGoods existingItem = shopCarAndGoodsDao.selectOne(wrapper);
 
         if (existingItem != null) {
-            // 【逻辑修正】计算新数量
             int newQuantity = existingItem.getQuantity() + dto.getQuantity();
-
             if (newQuantity <= 0) {
-                // 如果数量 <= 0，删除该商品项
                 shopCarAndGoodsDao.deleteById(existingItem.getItemId());
             } else {
-                // 否则更新数量和价格快照
                 existingItem.setQuantity(newQuantity);
                 existingItem.setPriceAtAddition(goodsInfo.getRealPrice());
-                existingItem.setGoodsStatus(finalGoodsStatus);
-                existingItem.setModelStatus(finalModelStatus);
+                existingItem.setGoodsStatus(shelfStatus);
+                existingItem.setModelStatus(modelStatus);
                 shopCarAndGoodsDao.updateById(existingItem);
             }
         } else {
-            // 如果不存在且数量为负，则无需操作(或报错)，这里假设只处理添加正数的情况
-            if (dto.getQuantity() < 0) {
-                return Result.error("商品不存在，无法减少数量");
-            }
+            if (dto.getQuantity() < 0) return Result.error("商品不存在，无法减少数量");
 
-            // 新增记录
-            ShopCarAndGoods newItem = ShopCarAndGoods.builder().build();
-            BeanUtils.copyProperties(dto, newItem);
-            newItem.setShopcarId(subCartId);
-            newItem.setGoodsTypeId(goodsInfo.getGoodsTypeId());
-            newItem.setPriceAtAddition(goodsInfo.getRealPrice());
-            newItem.setIscheck("1"); // 默认选中
-            newItem.setGoodsStatus(finalGoodsStatus);
-            newItem.setModelStatus(finalModelStatus);
+            ShopCarAndGoods newItem = ShopCarAndGoods.builder()
+                    .shopcarId(subCartId)
+                    .goodsId(dto.getGoodsId())
+                    .modelIds(modelIdsStr)
+                    .quantity(dto.getQuantity())
+                    .goodsTypeId(goodsInfo.getGoodsTypeId())
+                    .priceAtAddition(goodsInfo.getRealPrice())
+                    .ischeck("1")
+                    .goodsStatus(shelfStatus)
+                    .modelStatus(modelStatus)
+                    .build();
             shopCarAndGoodsDao.insert(newItem);
         }
 
-        // 6. 更新总价
         shopCarService.updateCartSummary(subCartId, true);
-
         return Result.success("操作成功");
     }
 
@@ -190,7 +234,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         // 1. 查找主购物车ID
         Long mainCartId = shopCarDao.selectMainCartId(outUserId);
         if (mainCartId == null) {
-            return Result.success("购物车已清空"); // 没主购物车，自然也没子购物车
+            return Result.success("购物车已清空");
         }
 
         // 2. 查找子购物车ID
@@ -204,7 +248,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         deleteWrapper.eq(ShopCarAndGoods::getShopcarId, subCartId);
         shopCarAndGoodsDao.delete(deleteWrapper);
 
-        // 4. 更新总价 (此时商品为空，总价变0，起送状态变未达标)
+        // 4. 更新总价
         shopCarService.updateCartSummary(subCartId, true);
 
         return Result.success("购物车清空成功");
@@ -215,7 +259,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<Map<String, Object>> initOrder(Integer outUserId, Integer merchantId) {
-        // 1. 获取预览数据
+        // 1. 获取预览数据并处理规格文本
         Result<ShopCarListResponseVO> preview = shopCarService.getMerchantCart(outUserId, merchantId);
         if (preview.getCode() != 200 || preview.getData().getMerchantCarts().isEmpty()) {
             return Result.error("获取结算数据失败");
@@ -223,7 +267,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
         ShopCarVO cart = preview.getData().getMerchantCarts().get(0);
 
-        // 商家营业状态校验 (开关与营业时间)
+        // 商家营业状态校验
         if (!"1".equals(cart.getIsopen())) {
             return Result.error("商家[" + cart.getMerchantName() + "]休息中，暂不接单");
         }
@@ -239,16 +283,17 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             return Result.error("订单未达到该商家起送价(" + cart.getMinOrderAmount() + "元)");
         }
 
-        List<ShopCarItemVO> items = cart.getItems();
+        // 规格文本转换
+        List<ShopCarItemVO> items = handleItemModels(cart.getItems());
 
-        // 2. 预查收货地址：优先默认地址，无默认则取第一条
+        // 2. 预查收货地址
         OrderUserAddress defaultAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, null);
         if (defaultAddress == null) return Result.error("您的地址库为空，请先添加收货地址");
 
-        // 拼接完整地址字符串
         String initialFullAddress = defaultAddress.getContactAddress() +
                 (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
-        // 3. 收益费率与分账计算
+
+        // 3. 收益费率与分账计算 (直接使用快照价格 price)
         BigDecimal merchantRate = shopCarAndGoodsDao.selectMerchantRateByName(cart.getMerchantName());
         BigDecimal partnerRate = shopCarAndGoodsDao.selectPartnerRate();
         merchantRate = (merchantRate == null) ? BigDecimal.ZERO : merchantRate;
@@ -262,7 +307,6 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             goodsTotal = goodsTotal.add(rowTotal);
 
             BigDecimal rowMerchant, rowPartner;
-            // 修正判断条件：匹配数据库 getMoneyType = 1 为固定金额
             if ("1".equals(item.getModel()) && Integer.valueOf(1).equals(item.getGetMoneyType())) {
                 rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
                 rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
@@ -306,11 +350,11 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                 LocalDateTime.now().plusMinutes(60).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
         redisUtil.setValueEx("ORDER_ESTIMATE:" + orderNum, estimateRange, 86400);
 
-        // 7. 明细迁移
+        // 7. 明细迁移 (存入拼接后的ID串)
         List<OrderItemDTO> orderItems = items.stream().map(item -> OrderItemDTO.builder()
                 .orderId(orderId).goodsId(item.getGoodsId())
                 .goodsName(item.getGoodsName())
-                .modelId(item.getModelId())
+                .modelIds(item.getModelIds())
                 .goodsNum(item.getQuantity())
                 .goodsTypeId(item.getGoodsTypeId())
                 .goodsTypeName(item.getGoodsTypeName())
@@ -333,7 +377,6 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     }
 
     // --- 第二阶段：计费预览 ---
-
     @Override
     public Result<BigDecimal> previewDeliveryFee(Integer outUserId, Integer merchantId, Integer addressId) {
         String merchantAddr = shopCarDao.selectMerchantAddressById(merchantId);
@@ -345,21 +388,19 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     }
 
     // --- 第三阶段：信息固化 ---
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<String> updateOrderInfo(Integer outUserId, String payBatchNum, Integer addressId, String remark) {
         List<Order> orders = shopCarAndGoodsDao.selectOrdersByBatchNum(payBatchNum);
         if (orders == null || orders.isEmpty()) return Result.error("订单记录不存在");
 
-        // 2. 预解析多订单备注映射
         Map<String, String> remarkMap = new HashMap<>();
         try {
             if (remark != null && remark.startsWith("{") && remark.endsWith("}")) {
                 remarkMap = com.alibaba.fastjson.JSON.parseObject(remark, Map.class);
             }
         } catch (Exception e) {
-            logger.warn("备注解析为JSON失败，将作为普通字符串处理。原始内容: {}", remark);
+            logger.warn("备注解析失败");
         }
 
         OrderUserAddress finalAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, addressId);
@@ -387,21 +428,17 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
     }
 
     // --- 主购物车初始化订单 (多商家合并下单) ---
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<Map<String, Object>> initMainCartOrder(Integer outUserId) {
-        System.out.println(">>>>>> 成功进入 initMainCartOrder 方法，用户ID: " + outUserId);
-
-        // 1. 获取全量数据
+        // 1. 获取全量数据并处理规格文本
         Result<ShopCarListResponseVO> preview = shopCarService.getCartList(outUserId);
         if (preview == null || preview.getCode() != 200 || preview.getData() == null) {
-            return Result.error("获取结算数据失败: " + (preview != null ? preview.getMsg() : "服务异常"));
+            return Result.error("获取结算数据失败");
         }
 
-        // 2. 筛选并校验
-        List<ShopCarVO> allMerchantCarts = preview.getData().getMerchantCarts();
-        List<ShopCarVO> checkedCarts = allMerchantCarts.stream()
+        // 2. 筛选选中的购物车项
+        List<ShopCarVO> checkedCarts = preview.getData().getMerchantCarts().stream()
                 .filter(cart -> cart.getItems() != null && cart.getItems().stream().anyMatch(item -> "1".equals(item.getIscheck())))
                 .collect(Collectors.toList());
 
@@ -409,46 +446,35 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
         LocalTime nowTime = LocalTime.now();
         for (ShopCarVO cart : checkedCarts) {
-            // 商家营业状态校验 (开关与营业时间)
-            if (!"1".equals(cart.getIsopen())) {
-                return Result.error("商家[" + cart.getMerchantName() + "]休息中，暂不接单");
-            }
+            if (!"1".equals(cart.getIsopen())) return Result.error("商家[" + cart.getMerchantName() + "]休息中");
             if (cart.getOpentime() != null && cart.getClosetime() != null) {
                 if (nowTime.isBefore(cart.getOpentime()) || nowTime.isAfter(cart.getClosetime())) {
-                    return Result.error("商家[" + cart.getMerchantName() + "]不在营业时间内");
+                    return Result.error("商家[" + cart.getMerchantName() + "]不在营业时间");
                 }
             }
-
-            // 起送价校验
-            if (!"1".equals(cart.getIsReachMinOrder())) {
-                return Result.error("商家[" + cart.getMerchantName() + "]未达到起送价(需满" + cart.getMinOrderAmount() + "元)");
-            }
+            if (!"1".equals(cart.getIsReachMinOrder())) return Result.error("商家[" + cart.getMerchantName() + "]未达起送价");
         }
 
-        // 3. 预查默认地址
-        // 3. 预查收货地址：优先获取默认地址，若无默认则获取该用户录入的第一个地址
+        // 3. 收货地址准备
         OrderUserAddress defaultAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, null);
-        if (defaultAddress == null) {
-            return Result.error("您的地址库为空，请先添加收货地址");
-        }
+        if (defaultAddress == null) return Result.error("地址库为空");
 
-        // 拼接完整地址字符串（处理门牌号可能为 null 的情况）
         String initialFullAddress = defaultAddress.getContactAddress() +
                 (defaultAddress.getDoorNumber() != null ? defaultAddress.getDoorNumber() : "");
-        // 4. 初始化汇总变量
+
+        // 4. 初始化
         String currentPayBatchNum = "PAY" + System.currentTimeMillis() + (int)((Math.random() * 9 + 1) * 1000);
         BigDecimal totalBatchAmount = BigDecimal.ZERO;
         List<Map<String, Object>> merchantOrdersInfo = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
-        java.time.format.DateTimeFormatter timeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
-        String estimateRange = now.plusMinutes(30).format(timeFormatter) + "-" + now.plusMinutes(60).format(timeFormatter);
+        String estimateRange = now.plusMinutes(30).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) + "-" + now.plusMinutes(60).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
 
-        // 5. 循环处理每一个商家订单
+        // 5. 商家订单循环
         for (ShopCarVO cart : checkedCarts) {
-            List<ShopCarItemVO> checkedItems = cart.getItems().stream()
-                    .filter(item -> "1".equals(item.getIscheck())).collect(Collectors.toList());
+            // 过滤并处理规格文本
+            List<ShopCarItemVO> checkedItems = handleItemModels(cart.getItems().stream()
+                    .filter(item -> "1".equals(item.getIscheck())).collect(Collectors.toList()));
 
-            // --- 核心分账收益计算 ---
             BigDecimal merchantRate = shopCarAndGoodsDao.selectMerchantRateByName(cart.getMerchantName());
             BigDecimal partnerRate = shopCarAndGoodsDao.selectPartnerRate();
             merchantRate = (merchantRate == null) ? BigDecimal.ZERO : merchantRate;
@@ -458,8 +484,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
             for (ShopCarItemVO item : checkedItems) {
                 BigDecimal qty = new BigDecimal(item.getQuantity());
-                BigDecimal itemPrice = item.getPrice() != null ? item.getPrice() : BigDecimal.ZERO;
-                BigDecimal rowTotal = itemPrice.multiply(qty);
+                BigDecimal rowTotal = (item.getPrice() != null ? item.getPrice() : BigDecimal.ZERO).multiply(qty);
                 goodsSubTotal = goodsSubTotal.add(rowTotal);
 
                 BigDecimal rowMerchant, rowPartner;
@@ -498,8 +523,10 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
             List<OrderItemDTO> orderItems = checkedItems.stream().map(item -> OrderItemDTO.builder()
                     .orderId(order.getOrderId()).goodsId(item.getGoodsId()).goodsName(item.getGoodsName())
-                    .modelId(item.getModelId()).goodsNum(item.getQuantity())
+                    .modelIds(item.getModelIds())
+                    .goodsNum(item.getQuantity())
                     .goodsTypeId(item.getGoodsTypeId()).goodsTypeName(item.getGoodsTypeName())
+                    .price(item.getPrice())
                     .build()).collect(Collectors.toList());
             shopCarAndGoodsDao.batchInsertOrderItems(orderItems);
             this.clearMerchantCart(outUserId, cart.getMerchantId());
@@ -532,29 +559,20 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
     // --- 内部辅助方法 ---
     private BigDecimal getCachedDeliveryFee(Integer merchantId, Integer addressId, String merchantAddr, String userAddr) {
-        // 1. 生成基于地址组合的唯一缓存Key
         String addrHash = Integer.toHexString((merchantAddr + userAddr).hashCode());
         String cacheKey = "DELIVERY_FEE_CACHE:" + merchantId + ":" + addressId + ":" + addrHash;
 
-        // 2. 命中缓存直接返回
         Object cached = redisUtil.getValue(cacheKey);
-        if (cached != null) {
-            return new BigDecimal(cached.toString());
-        }
+        if (cached != null) return new BigDecimal(cached.toString());
 
-        // 3. 缓存未命中则实时计算
         BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
-
-        // 4. 将结果存入缓存 (24小时)
         redisUtil.setValueEx(cacheKey, fee.toString(), 86400);
         return fee;
     }
 
     private BigDecimal getCalculateDeliveryFee(String merchantAddress, String userAddress) {
         if (merchantAddress == null || userAddress == null) return new BigDecimal("2.00");
-
         try {
-            // 1. 获取计费规则
             RiderRuleDTO rule = shopCarAndGoodsDao.selectRiderRule();
             BigDecimal perKmFee = (rule != null && rule.getPerKmFee() != null)
                     ? new BigDecimal(rule.getPerKmFee().toString()) : new BigDecimal("1.5");
@@ -563,29 +581,20 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             BigDecimal nightFee = (rule != null && rule.getNightFee() != null)
                     ? new BigDecimal(rule.getNightFee().toString()) : new BigDecimal("3.0");
 
-            // 2. 调用高德地图接口
             Map<String, String> res = distanceAndTime.generateOrderId(merchantAddress, userAddress);
             String distStr = res.get("totalDistance");
-
             if (distStr == null || "0米".equals(distStr)) return new BigDecimal("2.00");
 
-            // 3. 解析公里数
-            // 建议增加对“公里”单位的兼容性处理
             String numericDist = distStr.replace("米", "").replace("公里", "").trim();
             BigDecimal rawDistance = new BigDecimal(numericDist);
             BigDecimal distanceKm = distStr.contains("公里") ? rawDistance : rawDistance.divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
 
-            // 4. 【核心输出】计算路程费
             BigDecimal baseDistanceFee = distanceKm.multiply(perKmFee).setScale(2, RoundingMode.HALF_UP);
-
-            // 5. 【核心输出】判断时段费
             java.time.LocalTime now = java.time.LocalTime.now();
             boolean isDayTime = now.isAfter(java.time.LocalTime.of(8, 0)) && now.isBefore(java.time.LocalTime.of(20, 0));
             BigDecimal extraTimeFee = isDayTime ? dayFee : nightFee;
-            String timeLabel = isDayTime ? "日间" : "夜间";
 
             return baseDistanceFee.add(extraTimeFee).setScale(2, RoundingMode.HALF_UP);
-
         } catch (Exception e) {
             return new BigDecimal("2.00");
         }

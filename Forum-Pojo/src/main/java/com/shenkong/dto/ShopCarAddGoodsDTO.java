@@ -2,6 +2,8 @@ package com.shenkong.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ShopCarAddGoodsDTO {
     // 外部用户ID
@@ -13,8 +15,8 @@ public class ShopCarAddGoodsDTO {
     // 商品ID
     private Integer goodsId;
 
-    // 规格ID (必填，如果没有规格则为0或特定默认值，视业务而定)
-    private Integer modelId;
+    // 规格ID
+    private List<Integer> modelIds;
 
     // 添加数量
     private Integer quantity;
