@@ -127,16 +127,37 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Integer> updateStaffAudit(StaffAudit staffAudit){
-        LambdaUpdateWrapper<StaffAudit> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(StringUtils.hasText(staffAudit.getStatus()),StaffAudit::getStatus,staffAudit.getStatus())
-                .set(StringUtils.hasText(staffAudit.getDelflag()),StaffAudit::getDelflag,staffAudit.getDelflag())
-                .eq(StaffAudit::getStaffauditId,staffAudit.getStaffauditId());
-        if (staffAudit.getStatus().equals("2")){
-            Integer outUserId = staffAudit.getOutUserId();
-            this.staffAuditDao.addStaffCurrentSchool(staffAudit.getOutUserId(), staffAudit.getSchoolId());
-            this.staffAuditDao.updateUserType(outUserId);
+    public Result<Integer> updateStaffAudit(StaffAudit staffAudit) {
+        // 1. 核心修复：先根据前端传来的 ID，从数据库查询完整的原始申请记录
+        StaffAudit originalAudit = this.staffAuditDao.selectById(staffAudit.getStaffauditId());
+
+        if (originalAudit == null) {
+            return Result.error("未找到对应审核记录");
         }
+
+        // 2. 准备更新审核表状态的 Wrapper
+        LambdaUpdateWrapper<StaffAudit> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(StringUtils.hasText(staffAudit.getStatus()), StaffAudit::getStatus, staffAudit.getStatus())
+                .set(StringUtils.hasText(staffAudit.getDelflag()), StaffAudit::getDelflag, staffAudit.getDelflag())
+                .eq(StaffAudit::getStaffauditId, staffAudit.getStaffauditId());
+
+        // 3. 逻辑判断：如果审核状态变为“通过（2）”
+        if ("2".equals(staffAudit.getStatus())) {
+            // 重要：使用从数据库查出来的 originalAudit 中的数据
+            Integer outUserId = originalAudit.getOutUserId();
+            Integer applySchoolId = originalAudit.getSchoolId();
+
+            if (applySchoolId != null) {
+                // 将申请时的校区 ID 正式写入关联表 t_outuser_serviceschool
+                this.staffAuditDao.addStaffCurrentSchool(outUserId, applySchoolId);
+                // 同步修改用户类型为服务人员
+                this.staffAuditDao.updateUserType(outUserId);
+            } else {
+                return Result.error("审核失败：申请记录中缺失校区 ID");
+            }
+        }
+
+        // 4. 执行更新 t_staffaudit 表的状态
         int update = this.staffAuditDao.update(staffAudit, lambdaUpdateWrapper);
         return update > 0 ? Result.success(update) : Result.error("更新失败");
     }
