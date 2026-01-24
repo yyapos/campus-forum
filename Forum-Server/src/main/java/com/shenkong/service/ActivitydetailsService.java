@@ -20,4 +20,8 @@ public interface ActivitydetailsService {
     Integer unlikeActivity(Integer id, Integer userId);
 
     Integer joinActivity(Activitydetails activitydetails);
+
+    Integer  reviewActivityJoiner(Integer id, Integer userId, Integer status);
+
+    Result<IPage<Activitydetails>> showActivityJoiner(Integer pageNum, Integer pageSize, Integer activityId);
 }
