@@ -7,7 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
  * 
@@ -97,16 +99,21 @@ public class Merchant {
      */
     private String del;
 
-    // 店长名
-    private String manager;
-    // 当前收益
-    private BigDecimal totalincome;
-    //备注
+
+    //审核失败备注
     private String note;
+
+    // 商家余额
+    private BigDecimal totalincome;
     // 相关资质 (多张图用逗号隔开)
     private String licenseimgs;
     // 经营范围
     private String businessscope;
     // 是否在营业
     private String isopen;
+    // 注册时间
+    private LocalDateTime createTime;
+
+    @TableField(exist = false)
+    private List<String> businessScopeList; // 用于接收前端传来的数组
 }

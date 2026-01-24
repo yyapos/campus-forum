@@ -24,6 +24,7 @@ public class OrderStaffVO {
     private String orderDetailsTypeDesc;// 订单类型描述（帮我送/帮我取）
     private String orderStatus;         // 订单状态
     private String orderStatusName;     // 订单状态名称（关联t_dictionary获取）
+    private Integer serviceId;
 //    private String sendTime;            // 配送时间（orderStatus=2时返回：HH:mm-HH:mm）
 
     // 格式化订单时间（含时分秒）

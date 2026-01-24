@@ -21,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -30,16 +32,22 @@ public class PartnerServiceImpl implements PartnerService {
 
     @Autowired
     private PartnerDao partnerDao;
-    // 前端访问二维码的虚拟路径前缀（对应yml的access-path: /images/partners）
-    private static final String QR_ACCESS_PREFIX = "/images/partners/";
-    // 二维码本地存储路径（对应yml的base-path: D:/images/campus/）
-    private static final String QR_LOCAL_PATH = "D:/images/campus";
+
+    @Value("${file.upload.access-path}")
+    private String fileAccessPrefix;
+
+    @Value("${file.upload.base-path}")
+    private String fileBasePath;
+
+    @Value("${file.upload.sub-dir}")
+    private String fileSubDir;
+
+    @Value("${file.upload.default-avatar}")
+    private String defaultAvatarPath;
     // 二维码文件名前缀
     private static final String QR_CODE_PREFIX = "partner_";
     //定义审核失败
     private static final String AUDIT_FAIL_STATUS = "3";
-    //默认头像路径
-    private static final String DEFAULT_AVATAR_PATH = "/images/partners/user.png";
     /**
      * 工具方法：将逗号分隔的校区名称字符串（如"北京海淀校区,北京朝阳校区"）解析为ID列表（校验有效性）
      */
@@ -144,7 +152,7 @@ public class PartnerServiceImpl implements PartnerService {
      * @return返回成功或失败信息
      */
     @Override
-    @Transactional(rollbackFor = Exception.class) // 事务保障：原子操作
+    @Transactional(rollbackFor = Exception.class)
     public Result<?> addPartner(PartnerDTO partnerDTO) {
         // 1. 必传参数校验
         if (!StringUtils.hasText(partnerDTO.getPartnerName())) {
@@ -160,7 +168,7 @@ public class PartnerServiceImpl implements PartnerService {
             return Result.error("是否有上级（isPre）不能为空（1=有，0=无）");
         }
 
-        // 2. 上级合伙人校验（isPre=1时）
+        // 2. 上级合伙人校验
         Integer preId = 0;
         if ("1".equals(partnerDTO.getIsPre())) {
             if (partnerDTO.getPreId() == null) {
@@ -173,7 +181,7 @@ public class PartnerServiceImpl implements PartnerService {
             preId = partnerDTO.getPreId();
         }
 
-        // 3. 校验关联的校区ID
+        // 3. 校验关联校区ID
         List<Integer> schoolIds = partnerDTO.getSchoolIds();
         validateSchoolIds(schoolIds);
 
@@ -188,7 +196,7 @@ public class PartnerServiceImpl implements PartnerService {
                 .delflag("0")
                 .partnerAvatar(StringUtils.hasText(partnerDTO.getPartnerAvatar())
                         ? partnerDTO.getPartnerAvatar()
-                        : DEFAULT_AVATAR_PATH)
+                        : defaultAvatarPath)
                 .remark("--")
                 .isPre(partnerDTO.getIsPre())
                 .build();
@@ -200,22 +208,31 @@ public class PartnerServiceImpl implements PartnerService {
         }
         Integer partnerId = partner.getPartnerId();
 
-        // 6. 生成二维码文件名 + 完整虚拟路径（核心修改）
+        // 6. 生成二维码相关路径
         String randomStr = UUID.randomUUID().toString().substring(0, 6);
         String qrFileName = QR_CODE_PREFIX + partnerId + "_" + randomStr + ".png";
-        // 拼接完整虚拟路径（存入数据库的内容）
-        String qrFullVirtualPath = QR_ACCESS_PREFIX + qrFileName;
 
-        // 生成二维码文件到本地路径
+        // 拼接二维码前端访问路径
+        String qrFullVirtualPath = fileAccessPrefix + qrFileName;
+
+        // 拼接二维码本地存储路径
+        String qrLocalStorageDir = Paths.get(fileBasePath, fileSubDir).toString();
+        // 确保存储目录存在
+        File qrDir = new File(qrLocalStorageDir);
+        if (!qrDir.exists()) {
+            qrDir.mkdirs();
+        }
+
+        // 生成二维码文件
         String qrContent = String.format("partnerId=%d", partnerId);
         try {
-            QrCodeUtil.generateQrCode(qrContent, QR_LOCAL_PATH, qrFileName);
+            QrCodeUtil.generateQrCode(qrContent, qrLocalStorageDir, qrFileName);
         } catch (WriterException | IOException e) {
             e.printStackTrace();
             throw new RuntimeException("二维码生成失败：" + e.getMessage());
         }
 
-        // 7. 核心修改：将完整虚拟路径存入数据库（而非仅文件名）
+        // 7. 更新二维码完整虚拟路径到数据库
         int updateCount = partnerDao.updateReferralCode(partnerId, qrFullVirtualPath);
         if (updateCount <= 0) {
             throw new RuntimeException("二维码路径更新失败");
@@ -233,7 +250,6 @@ public class PartnerServiceImpl implements PartnerService {
             partnerDao.insertPartnerSchoolBatch(partnerSchoolMapList);
         }
 
-        // 9. 返回完整虚拟路径给前端
         return Result.success("合伙人新增成功，二维码路径：" + qrFullVirtualPath +
                 (CollectionUtils.isEmpty(schoolIds) ? "" : "，关联校区：" + schoolIds.size() + " 个"));
     }

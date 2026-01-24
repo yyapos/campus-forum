@@ -17,6 +17,8 @@ public class GoodstypeDTO {
     private String status;
     // 上一级
     private Integer preId;
+    // 商家Id(0为系统默认，其他为商家私有)
+    private Integer merchantId;
     // 子分类列表
     private List<GoodstypeDTO> children;
 }

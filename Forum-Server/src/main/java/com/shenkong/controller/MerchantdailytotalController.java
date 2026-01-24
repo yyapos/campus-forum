@@ -95,4 +95,65 @@ public class MerchantdailytotalController {
         param.put("merchantId", merchantId);
         return merchanttotalService.getMerchantMonthlyTrend(param);
     }
+
+
+
+    /**
+     * 获取统计看板核心数据（蓝色区域）
+     */
+    @GetMapping("/header")
+    public Result<Map<String, Object>> getHeaderStats(@RequestParam Integer merchantId) {
+        return merchanttotalService.getMerchantHeaderStats(merchantId);
+    }
+
+    /**
+     * 获取近7天/30天经营趋势
+     * @param days 传入 7 或 30
+     */
+    @GetMapping("/days")
+    public Result<List<Map<String, Object>>> getRecentTrend(
+            @RequestParam Integer merchantId,
+            @RequestParam(defaultValue = "7") Integer days) {
+        return merchanttotalService.getRecentDaysTrend(merchantId, days);
+    }
+
+    /**
+     * 商家看板：查询历史总流水和总订单数
+     * GET /merchant/total/overview?merchantId=1
+     */
+    @GetMapping("/overview")
+    public Result<Map<String, Object>> getOverview(@RequestParam Integer merchantId) {
+        return merchanttotalService.getMerchantTotalOverview(merchantId);
+    }
+
+    /**
+     * 商家年度统计：获取近5年每一年的总流水和总订单
+     * GET /merchant/total/five-year?merchantId=1
+     */
+    @GetMapping("/years")
+    public Result<List<Map<String, Object>>> getFiveYearStats(@RequestParam Integer merchantId) {
+        return merchanttotalService.getFiveYearStats(merchantId);
+    }
+
+    /**
+     * 获取商家经营趋势（仅限纯收益统计）
+     * 对应原型图中的“近7日”或“近30日”按钮切换逻辑
+     * * @param merchantId 商家ID
+     * @param days 统计天数（默认7天，可传30）
+     * @return 包含日期(statDate)和纯收益(pureProfit)的列表
+     */
+    @GetMapping("/profitTrend")
+    public Result<List<Map<String, Object>>> getMerchantProfitTrend(
+            @RequestParam Integer merchantId,
+            @RequestParam(defaultValue = "7") Integer days) {
+
+        // 1. 安全过滤：限制最大查询范围，防止因天数过多导致循环查询影响性能
+        int safeDays = (days > 90) ? 90 : days;
+
+        // 2. 调用服务层逻辑
+        return merchanttotalService.getRecentMerchantProfitTrend(merchantId, safeDays);
+    }
+
+
+
 }

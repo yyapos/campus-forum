@@ -13,6 +13,7 @@ import org.apache.ibatis.annotations.Select;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface RiderUserDao {
@@ -78,9 +79,7 @@ public interface RiderUserDao {
     Order selectOrderByOrderId(@Param("orderId") Integer orderId, @Param("delflag") String delflag);
     // 更新订单状态（按订单ID）
     int updateOrderStatusByOrderId(@Param("orderId") Integer orderId, @Param("newStatus") String newStatus);
-    /**
-     * 根据商家ID查询商家地址
-     */
+    //根据商家ID查询商家地址
     String selectMerchantAddressById(@Param("merchantId") Integer merchantId);
 
     //插入骑手接单记录到t_rider_order
@@ -140,4 +139,23 @@ public interface RiderUserDao {
     );
     //根据riderId查询骑手里程
     BigDecimal selectRiderOrderMileage(@Param("riderId")  Integer riderId);
+    // 分页查询骑手已完成订单（status=4）
+    IPage<RiderCompletedOrderVO> selectRiderCompletedOrder(
+            Page<RiderCompletedOrderVO> page,
+            @Param("riderId") Integer riderId);
+
+    // 根据订单编号查询orderTime和completeTime
+    @Select("SELECT " +
+            "o.orderTime, " +
+            "ro.completeTime " +
+            "FROM t_rider_order ro " +
+            "LEFT JOIN t_order o ON ro.riderOrderNum = o.orderNum " +
+            "WHERE ro.riderOrderNum = #{orderNum}")
+    Map<String, LocalDateTime> selectOrderCompleteTimeByNum(@Param("orderNum") String orderNum);
+    //根据riderOrderId查询t_rider_order详情
+    RiderOrder selectRiderOrderById(@Param("riderOrderId") Integer riderOrderId);
+    //根据订单编号查询t_order详情
+    Order selectOrderByOrderNum(@Param("orderNum") String orderNum, @Param("delflag") String delflag);
+    //查询骑手个人中心信息
+    RiderCenterVO selectRiderCenterInfo(@Param("riderId") Integer riderId);
 }

@@ -19,7 +19,7 @@ public class ServiceOrderDTO {
     // === 核心关联字段 ===
     private Integer orderId; // 订单ID，用于接单操作
 
-    // === UI展示字段 (对应截图内容) ===
+    // === UI展示字段  ===
     private Integer orderDetailsType; // 原始类型：0/1
     private String typeText;          // 转换后文本：帮我送/帮我取 (Service层处理)
 
@@ -35,16 +35,11 @@ public class ServiceOrderDTO {
     private String receiveAddress;
     private String receiveTel;
 
-    private String serviceName;       // 服务详细信息 (备注)
-
-    private BigDecimal weight;        // 重量
-
-    // 体积相关 (数据库原始字段)
-    private BigDecimal dlength;
-    private BigDecimal width;
-    private BigDecimal height;
-
-    private String volumeString;      // 拼接后的体积字符串 (如: 10cm*10cm*10cm) (Service层处理)
+    private String serviceName;       // 服务类型名
+    private String detailinfo;   // 订单详情信息
 
     private BigDecimal serviceProfit; // 价格 (红色数字)
+
+    private String orderStatus;  // 对应数据库中的状态码 (1, 2, 3, 4)
+    private String statusText;   // 对应显示的文字：服务中、等待用户支付等
 }

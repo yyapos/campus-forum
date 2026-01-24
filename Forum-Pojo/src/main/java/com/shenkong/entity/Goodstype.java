@@ -48,4 +48,9 @@ public class Goodstype {
     @TableLogic
     private String delflag;
 
+    /**
+     * 商家ID：0为系统默认，非0为商家私有
+     */
+    private Integer merchantId;
+
 }

@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -83,4 +84,6 @@ public class Partner {
     private String remark;
     //删除审核记录
     private String isDelete;
+    private String pwd;
+    private LocalDateTime applyTime;
 }

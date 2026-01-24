@@ -35,4 +35,34 @@ public interface MerchanttotalService {
      * @param queryParam year + merchantId
      */
     Result<List<Map<String, Object>>> getMerchantMonthlyTrend(Map<String, Object> queryParam);
+
+    /**
+     * 商家端 - 获取看板核心统计数据（蓝色区域）
+     * @param merchantId 商家ID
+     */
+    Result<Map<String, Object>> getMerchantHeaderStats(Integer merchantId);
+
+    /**
+     * 商家端 - 获取近N天趋势数据（7天/30天）包括订单和流水
+     * @param merchantId 商家ID
+     * @param days 天数
+     */
+    Result<List<Map<String, Object>>> getRecentDaysTrend(Integer merchantId, Integer days);
+
+    /**
+     * 商家端 - 获取商家历史总概览（总流水 + 总订单数）
+     */
+    Result<Map<String, Object>> getMerchantTotalOverview(Integer merchantId);
+    /**
+     * 商家端 - 获取近5年年度统计数据（流水与订单数）
+     * @param merchantId 商家ID
+     */
+    Result<List<Map<String, Object>>> getFiveYearStats(Integer merchantId);
+
+    /**
+     * 商家端 - 获取近N天商家纯收益趋势统计 (新增)
+     * @param merchantId 商家ID
+     * @param days 天数 (如 7 或 30)
+     */
+    Result<List<Map<String, Object>>> getRecentMerchantProfitTrend(Integer merchantId, Integer days);
 }

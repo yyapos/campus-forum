@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.PartnerCountDao">
+
+    <!-- 统计合伙人关联学校的订单数量 -->
+    <resultMap id="PartnerCountDTOMap" type="com.shenkong.dto.PartnerCountDTO">
+        <result column="schoolId" property="schoolId"/>
+        <result column="schoolName" property="schoolName"/>
+        <result column="orderCount" property="orderCount"/>
+    </resultMap>
+
+    <select id="selectSchoolOrderCountByPartnerId" resultMap="PartnerCountDTOMap">
+        SELECT
+        s.schoolId,
+        s.schoolName,
+        COUNT(DISTINCT o.orderId) as orderCount
+        FROM t_partner_school ps
+        INNER JOIN t_school s ON ps.schoolId = s.schoolId
+        LEFT JOIN t_outuser ou ON ou.schoolId = s.schoolId
+        LEFT JOIN t_order o ON o.outUserId = ou.outUserId
+        WHERE ps.partnerId = #{partnerId}
+        AND s.delflag = '0'
+        AND DATE(o.orderTime) = CURDATE()  -- 只查询今天的订单
+        GROUP BY s.schoolId, s.schoolName
+        ORDER BY orderCount DESC
+    </select>
+    <resultMap id="PartnerCountSchoolDTOMap" type="com.shenkong.dto.PartnerCountSchoolDTO">
+        <result column="schoolName" property="schoolName"/>
+        <result column="totalPartnerProfit" property="totalPartnerProfit"/>
+        <result column="todayOrderCount" property="todayOrderCount"/>
+        <result column="avgSevenDayProfit" property="avgSevenDayProfit"/>
+        <result column="avgSevenDayOrderCount" property="avgSevenDayOrderCount"/>
+    </resultMap>
+    <!-- 查询今日统计数据 -->
+    <select id="selectSchoolPartnerStatsBySchoolId" resultMap="PartnerCountSchoolDTOMap">
+        SELECT
+            s.schoolName,
+            COALESCE(SUM(o.partnerProfit), 0) as totalPartnerProfit,
+            COUNT(DISTINCT o.orderId) as todayOrderCount
+        FROM t_school s
+                 LEFT JOIN t_outuser ou ON ou.schoolId = s.schoolId
+                 LEFT JOIN t_order o ON o.outUserId = ou.outUserId
+            AND DATE(o.orderTime) = CURDATE()
+            AND o.orderStatus = '4'
+        WHERE s.schoolId = #{schoolId}
+          AND s.delflag = '0'
+        GROUP BY s.schoolName
+    </select>
+
+    <!-- 查询过去7天平均数据-->
+    <select id="selectSevenDayAvgStatsBySchoolId" resultMap="PartnerCountSchoolDTOMap">
+        SELECT
+            COALESCE(ROUND(SUM(COALESCE(daily_stats.daily_profit, 0)) / 7, 2), 0) as avgSevenDayProfit,
+            COALESCE(FLOOR(SUM(COALESCE(daily_stats.daily_order_count, 0)) / 7), 0) as avgSevenDayOrderCount
+        FROM (
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 6 DAY) AS order_date UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 5 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 4 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 3 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 2 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 1 DAY) UNION ALL
+                 SELECT CURDATE()
+             ) AS date_range
+                 LEFT JOIN (
+            SELECT
+                DATE(o.orderTime) as order_date,
+             COALESCE(SUM(o.partnerProfit), 0) as daily_profit,
+             COUNT(DISTINCT o.orderId) as daily_order_count
+            FROM t_school s
+        LEFT JOIN t_outuser ou ON ou.schoolId = s.schoolId
+            LEFT JOIN t_order o ON o.outUserId = ou.outUserId
+            AND DATE(o.orderTime) BETWEEN DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND CURDATE()
+            AND o.orderStatus = '4'
+        WHERE s.schoolId = #{schoolId}
+          AND s.delflag = '0'
+        GROUP BY DATE(o.orderTime)
+            ) AS daily_stats ON date_range.order_date = daily_stats.order_date
+    </select>
+    <!-- 7天每日收益结果映射 -->
+    <resultMap id="SevenDayProfitDTOMap" type="com.shenkong.dto.SevenDayProfitDTO">
+        <result column="simpleDate" property="simpleDate"/>
+        <result column="dailyProfit" property="dailyProfit"/>
+    </resultMap>
+
+    <!-- 查询校区过去7天每日收益（含今天，无>、<、>=、<=运算符） -->
+    <select id="selectSchoolSevenDayProfitBySchoolId" resultMap="SevenDayProfitDTOMap">
+        SELECT
+            -- 转换为简化日期：月.日（如1.19）
+            DATE_FORMAT(date_range.order_date, '%c.%e') AS simpleDate,
+            -- 无订单时收益为0
+            COALESCE(daily_stats.daily_profit, 0) AS dailyProfit
+        FROM (
+                 -- 手动生成过去7天完整日期（无比较运算符）
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 6 DAY) AS order_date UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 5 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 4 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 3 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 2 DAY) UNION ALL
+                 SELECT DATE_SUB(CURDATE(), INTERVAL 1 DAY) UNION ALL
+                 SELECT CURDATE()
+             ) AS date_range
+                 -- 左连接每日订单收益统计
+                 LEFT JOIN (
+            -- 统计每天已完成订单的收益
+            SELECT
+                DATE(o.orderTime) AS order_date,
+             COALESCE(SUM(o.partnerProfit), 0) AS daily_profit
+            FROM t_school s
+        LEFT JOIN t_outuser ou ON ou.schoolId = s.schoolId
+            LEFT JOIN t_order o ON o.outUserId = ou.outUserId
+            -- 仅过去7天的订单
+            AND DATE(o.orderTime) BETWEEN DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND CURDATE()
+            -- 仅已完成订单（orderStatus=4）
+            AND o.orderStatus = '4'
+        WHERE s.schoolId = #{schoolId}
+          AND s.delflag = '0'
+        GROUP BY DATE(o.orderTime)
+            ) AS daily_stats ON date_range.order_date = daily_stats.order_date
+        -- 按日期升序排列（从7天前到今天）
+        ORDER BY date_range.order_date ASC
+    </select>
+
+    <resultMap id="PartnerSchoolDTOMap" type="com.shenkong.dto.PartnerSchoolDTO">
+        <result column="schoolId" property="schoolId"/>
+        <result column="schoolName" property="schoolName"/>
+    </resultMap>
+
+    <!-- 根据partnerId查询关联的有效校区 -->
+    <select id="selectSchoolListByPartnerId" resultMap="PartnerSchoolDTOMap">
+        SELECT
+            s.schoolId,
+            s.schoolName
+        FROM t_partner_school ps
+                 INNER JOIN t_school s ON ps.schoolId = s.schoolId
+        WHERE ps.partnerId = #{partnerId}
+          AND s.delflag = '0'
+        ORDER BY s.schoolId ASC
+    </select>
+</mapper>

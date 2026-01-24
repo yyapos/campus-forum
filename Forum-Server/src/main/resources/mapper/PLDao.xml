@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shenkong.dao.PLDao">
+    <!-- SQL 语句和映射配置 -->
+    <select id="getAllNotice" resultType="com.shenkong.entity.PNotice">
+        select n.*,pn.partnerId from t_partnernotice n inner join t_partner_pnotice pn on pn.PnoticeId = n.PnoticeId
+        where pn.partnerId = #{partnerId} and n.delflag = '0'
+        order by n.PpublishTime desc
+    </select>
+</mapper>

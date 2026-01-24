@@ -42,4 +42,21 @@ public interface GoodstypeService {
      * @return 顶级分类列表
      */
     Result<List<GoodstypeDTO> > getPreGoodstype();
+
+
+
+    // 商家端
+    /**
+     * 商家端：获取可选分类名称列表（过滤掉商家自身主分类）
+     */
+    Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId);
+
+    /**
+     * 商家端：添加私有子分类
+     * 逻辑：自动查找/创建以商家名命名的顶级分类，并作为其父级挂载
+     * @param goodstype 待添加的子分类信息
+     * @param currentMerchantId 当前登录商家ID
+     * @return 操作结果
+     */
+    Result<Integer> addMerchantPrivateType(Goodstype goodstype, Integer currentMerchantId);
 }

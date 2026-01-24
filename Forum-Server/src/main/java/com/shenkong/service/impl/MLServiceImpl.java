@@ -35,14 +35,13 @@ import java.util.Objects;
  */
 @Service
 @Slf4j
+@Transactional
 public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLService{
 
   @Autowired
   private JwtHelper jwtHelper;
     @Autowired
     private RedisUtil redisUtil;
-    @Autowired
-    private AuthenticationManager authenticationManager;
     @Autowired
     private MLDao mlDao;
     @Autowired
@@ -60,7 +59,7 @@ public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLServ
         if (Objects.isNull(merchant) || !merchant.getPwd().equals(mldtd.getPwd())) {
             return Result.error("账号或密码错误");
         }
-                String token = jwtHelper.createToken(merchant.getMerchantId(), merchant.getTel(), 5);
+                String token = jwtHelper.createTokenWithClientType(merchant.getMerchantId(), merchant.getTel(),"merchant", 5);
         System.out.println(token);
                 String redisKey = "login:merchant:" + merchant.getMerchantId();
                 redisUtil.setValueEx(redisKey,merchant,5*24*60*60);
@@ -105,7 +104,7 @@ public class MLServiceImpl extends ServiceImpl<MLDao,Merchant> implements MLServ
         if(!StringUtils.hasText(tel)){
             return Result.error("电话号不能为空");
         }
-        if(tel.length()<=11){
+        if(tel.length()<11){
             return Result.error("电话号格式不正确");
         }
         LambdaQueryWrapper<Merchant> wrapper = new LambdaQueryWrapper<>();
