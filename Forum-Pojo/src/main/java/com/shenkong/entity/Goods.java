@@ -107,6 +107,9 @@ public class Goods {
 
     private Integer modelId;
 
+    @TableField(exist = false)
+    private Integer[] modellists;
+
 
     @TableField(exist = false)
     private List<Integer> modelTypeList;

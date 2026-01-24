@@ -8,6 +8,7 @@ import com.shenkong.service.GoodsImageService;
 import com.shenkong.service.GoodsService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodsInfoVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -187,12 +188,19 @@ public class GoodsController {
     }
 
     /**
-     * 通过商户id查询商品列表
-     * @param merchantId 商户id
-     * @return 商品列表
+     * 通过商户id查询商品列表（包含完整详细信息）
+     * 该接口会返回：分类名称、主图、详情图集合、规格名称及对应价格
+     * 过滤规则：仅显示审核通过(status=2)、未删除(delflag=0)且已上架的商品
+     * * @param merchantId 商户id
+     * @return 包含 GoodsInfoVo 列表的统一结果封装
      */
-    @RequestMapping("/getGoodsListByMerchantId")
-    public Result<List<Goods>> getGoodsListByMerchantId(@RequestParam Integer merchantId){
+    @GetMapping("/getGoodsListByMerchantId")
+    public Result<List<GoodsInfoVo>> getGoodsListByMerchantId(@RequestParam Integer merchantId) {
+        // 1. 基础参数校验（也可以在 Service 层处理，这里做前置保护）
+        if (merchantId == null) {
+            return Result.error("请求参数错误：商户ID不能为空");
+        }
+        // 2. 调用 service 层，执行多表联查逻辑
         return this.goodsService.getGoodsListByMerchantId(merchantId);
     }
 }
