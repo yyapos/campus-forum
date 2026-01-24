@@ -51,4 +51,7 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
 
     @Insert("insert into t_outuser_serviceschool(outUserId,serviceSchoolId) values (#{outUserId},#{currentSchoolId})")
     Integer addStaffCurrentSchool(Integer outUserId, Integer currentSchoolId);
+
+    // 查询当前用户当前校区的审核状态
+    String getAuditStatus(Integer outUserId, Integer schoolId);
 }
