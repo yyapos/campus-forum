@@ -3,8 +3,10 @@ package com.shenkong.service;
 import com.shenkong.dto.ShopCarAddGoodsDTO;
 import com.shenkong.dto.ShopCarBatchDTO;
 import com.shenkong.util.Result;
+import com.shenkong.vo.ShopCarItemVO;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -66,4 +68,10 @@ public interface ShopCarAndGoodsService {
      * @return 包含 payBatchNum、总金额及子订单列表的结果集
      */
     Result<Map<String, Object>> initMainCartOrder(Integer outUserId);
+
+    /**
+     * 将规格ID字符串还原为展示文本（如 "10,20" -> "大杯、加冰"）
+     * 供购物车列表及订单初始化阶段调用
+     */
+    List<ShopCarItemVO> handleItemModels(List<ShopCarItemVO> items);
 }

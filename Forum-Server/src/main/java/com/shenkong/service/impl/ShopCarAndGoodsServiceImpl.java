@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
     @Autowired
     private ShopCarAndGoodsDao shopCarAndGoodsDao;
+    @Lazy
     @Autowired
     private ShopCarService shopCarService;
     @Autowired
@@ -50,8 +52,10 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
     /**
      * 内部辅助方法：将规格ID字符串还原为展示文本（如 "10,20" -> "1000克、微辣"）
+     * 该方法已设为 public，以便在 ShopCarServiceImpl 中调用以解决 modelName 为 null 的问题
      */
-    private List<ShopCarItemVO> handleItemModels(List<ShopCarItemVO> items) {
+    @Override
+    public List<ShopCarItemVO> handleItemModels(List<ShopCarItemVO> items) {
         if (items == null || items.isEmpty()) return items;
 
         // 1. 提取去重后的规格ID
