@@ -332,15 +332,11 @@
             oi.goodsId,
             oi.goodsName,
             oi.goodsNum,
-            g.goodsPicture,
-            m.modelName AS specInfo,
-            CASE
-                WHEN oi.modelId > 0 THEN m.modelPrice
-                ELSE g.price
-                END AS goodsPrice
+            oi.modelIds,           -- 关键修改：由 modelId 改为 modelIds
+            oi.price AS goodsPrice, -- 关键修改：直接取详情表存的成交价
+            g.goodsPicture
         FROM t_order_item oi
                  LEFT JOIN t_goods g ON oi.goodsId = g.goodsId
-                 LEFT JOIN t_model m ON oi.modelId = m.modelId
         WHERE oi.orderId = #{orderId}
     </select>
     <select id="selectOrderById" resultType="com.shenkong.entity.Order">
@@ -518,5 +514,16 @@
         WHERE o.merchantId = #{merchantId}
           AND TO_DAYS(o.orderTime) = TO_DAYS(NOW())
           AND o.delflag = '0'
+    </select>
+    <select id="selectModelNamesByIds" resultType="com.shenkong.entity.Model">
+        SELECT
+        modelId,
+        modelName
+        FROM t_model
+        WHERE modelId IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND delflag = '0'
     </select>
 </mapper>
