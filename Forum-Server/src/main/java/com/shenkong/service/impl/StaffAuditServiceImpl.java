@@ -45,6 +45,11 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 existingSchools != null && existingSchools.contains(currentSchoolId)) {
             return Result.error("您已是该校区的服务人员，无需重复申请");
         }
+        // 查询该用户针对该校区是否有“未审核(status='1')”的记录
+        String currentStatus = this.staffAuditDao.getAuditStatus(outUserId, currentSchoolId);
+        if ("1".equals(currentStatus)) {
+            return Result.error("您已提交过申请，请耐心等待管理员审核，不要重复提交");
+        }
         // 2. 封装申请信息到 StaffAudit 实体类
         StaffAudit staffAudit = StaffAudit.builder()
                 .outUserId(outUserId)
@@ -70,12 +75,15 @@ public class StaffAuditServiceImpl implements StaffAuditService {
     @Override
     public Result<Map<String, Object>> getAllStaffAudit(Integer pageNum, Integer pageSize) {
         // 1. 分页参数兜底
-        pageNum = pageNum == null ? 0 : pageNum;
-        pageSize = pageSize == null ? 10 : pageSize;
+        int size = (pageSize == null || pageSize <= 0) ? 10 : pageSize;
+        int current = (pageNum == null || pageNum <= 1) ? 1 : pageNum;
+
+        // 计算偏移量：(当前页 - 1) * 每页条数
+        int offset = (current - 1) * size;
 
         // 2. 查询基础数据
         Long total = this.staffAuditDao.selectCount();
-        List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(pageNum, pageSize);
+        List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(offset, size);
 
         // 3. 为每个员工单独处理学校名称（核心修复：把列表定义在循环内）
         for (StaffAudit staffAudit : staffAudits) {
