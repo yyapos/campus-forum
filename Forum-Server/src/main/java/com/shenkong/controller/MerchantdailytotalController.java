@@ -48,7 +48,7 @@ public class MerchantdailytotalController {
      */
     @GetMapping("/day")
     public Result<Map<String, Object>> getDayDetailList(
-            @RequestParam String month,
+            @RequestParam(required = false) String month,
             @RequestParam Integer merchantId,
             @RequestParam(required = false) String statDate, // 新增的 statDate 参数
             @RequestParam(required = false,defaultValue = "1") Integer pageNum,
@@ -88,7 +88,7 @@ public class MerchantdailytotalController {
      */
     @GetMapping("/trend")
     public Result<List<Map<String, Object>>> getMerchantMonthlyTrend(
-            @RequestParam String year,
+            @RequestParam(required = false) String year,
             @RequestParam Integer merchantId) {
         Map<String, Object> param = new HashMap<>();
         param.put("year", year);
@@ -153,7 +153,5 @@ public class MerchantdailytotalController {
         // 2. 调用服务层逻辑
         return merchanttotalService.getRecentMerchantProfitTrend(merchantId, safeDays);
     }
-
-
 
 }
