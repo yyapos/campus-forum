@@ -413,4 +413,37 @@
           AND orderStatus = '1'
           AND delflag = '0'
     </select>
+    <!-- 校验订单是否可删除-->
+    <select id="checkOrderCanDelete" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_order
+        WHERE orderId = #{orderId}
+          AND orderStatus = '3'
+          AND delflag = '0'
+    </select>
+
+    <!-- 逻辑删除订单主表-->
+    <update id="deleteOrderById" parameterType="java.lang.Integer">
+        UPDATE t_order
+        SET delflag = '1'
+        WHERE orderId = #{orderId}
+          AND orderStatus = '3'
+          AND delflag = '0'
+    </update>
+
+    <!-- 逻辑删除订单详情表 -->
+    <update id="deleteOrderDetailsByOrderId" parameterType="java.lang.Integer">
+        UPDATE t_order_details
+        SET delflag = '1'
+        WHERE oredrId = #{orderId}
+          AND delflag = '0'
+    </update>
+    <!-- 分页查询服务名称 -->
+    <select id="selectServiceNameWithPage" resultType="com.shenkong.vo.ServiceNameVO">
+        SELECT serviceName
+        FROM t_services
+        WHERE delflag = '0'
+          AND status = '0'
+        ORDER BY sort ASC, serviceId ASC
+    </select>
 </mapper>
