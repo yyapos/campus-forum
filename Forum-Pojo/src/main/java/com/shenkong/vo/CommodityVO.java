@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 @Data
 public class CommodityVO {
     private Integer merchantId;
+    private String merchantName;
     private Integer commodityId;
     private String commodityName;
     private BigDecimal price;

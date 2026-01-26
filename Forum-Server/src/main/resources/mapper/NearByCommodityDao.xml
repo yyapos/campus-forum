@@ -6,7 +6,8 @@
 <mapper namespace="com.shenkong.dao.NearByCommodityDao">
     <!-- SQL 语句和映射配置 -->
     <select id="getNearByCommodity" resultType="com.shenkong.vo.CommodityVO">
-        select mg.merchantId,m.minorderamount,g.goodsName as commodityName,g.price,g.goodsPicture,g.goodsId as commodityId from t_merchant m
+        select mg.merchantId,m.merchantName
+             ,m.minorderamount,g.goodsName as commodityName,g.price,g.goodsPicture,g.goodsId as commodityId from t_merchant m
                                                                                            inner join t_merchant_goods mg on m.merchantId = mg.merchantId
                                                                                            inner join t_goods g on g.goodsId = mg.goodsId
         where
@@ -17,5 +18,11 @@
           and g.delflag = '0'
         and g.status = '2'
         and g.shelfStatus = '0'
+        <if test="keyword!= null and keyword.trim()!=''">
+            and (
+                g.goodsName like concat('%',#{keyword},'%')
+                or m.merchantName like concat('%',#{keyword},'%')
+            )
+        </if>
     </select>
 </mapper>

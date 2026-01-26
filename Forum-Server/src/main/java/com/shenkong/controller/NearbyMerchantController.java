@@ -1,5 +1,6 @@
 package com.shenkong.controller;
 
+import com.shenkong.dao.NearByCommodityDao;
 import com.shenkong.service.NearByCommodityService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.CommodityVO;
@@ -18,9 +19,15 @@ import java.util.List;
 public class NearbyMerchantController {
     @Autowired
     private NearByCommodityService nearByCommodityService;
+    @Autowired
+    private NearByCommodityDao nearByCommodityDao;
     @GetMapping("/nearBy")
     public Result<List<CommodityVO>> getNearByCommodity(@RequestParam String province,@RequestParam String city,
-    @RequestParam String area){
-        return nearByCommodityService.getNearByCommodity(province,city,area);
+    @RequestParam String area,@RequestParam(value = "key",required = false)String key){
+        return nearByCommodityService.getNearByCommodity(province,city,area,key);
     }
+//    @GetMapping("/getByKey")
+//    public Result<List<CommodityVO>> getByKey(@RequestParam(value = "key",required = false) String key){
+//
+//    }
 }
