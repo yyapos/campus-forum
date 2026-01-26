@@ -196,7 +196,8 @@ public class ShopCarServiceImpl implements ShopCarService {
     }
 
     /**
-     * 获取指定商家的购物车信息
+     * 获取指定商家的购物车信息（结算页/商家购物车专用）
+     * 逻辑增强：实时计算选中商品的总价，确保与 ischeck 状态同步
      */
     @Override
     public Result<ShopCarListResponseVO> getMerchantCart(Integer outUserId, Integer merchantId) {
@@ -208,16 +209,19 @@ public class ShopCarServiceImpl implements ShopCarService {
         response.setTotalAmount(BigDecimal.ZERO);
         response.setMerchantCarts(new ArrayList<>());
 
+        // 1. 获取主购物车 ID
         Long mainCartId = shopCarDao.selectMainCartId(outUserId);
         if (mainCartId == null) {
             return Result.success(response);
         }
 
+        // 2. 获取该商家的子购物车 ID
         Long subCartId = shopCarDao.selectSubCartId(mainCartId, merchantId);
         if (subCartId == null) {
             return Result.success(response);
         }
 
+        // 3. 查询当前用户主购物车下的所有商家列表，并定位到当前目标商家
         List<ShopCarVO> allSubCarts = shopCarDao.selectSubCartsByMainId(mainCartId);
         ShopCarVO targetMerchantCart = null;
 
@@ -230,16 +234,32 @@ public class ShopCarServiceImpl implements ShopCarService {
             }
         }
 
+        // 4. 填充目标商家的商品明细并重新计算金额
         if (targetMerchantCart != null) {
+            // 获取数据库中的商品项
             List<ShopCarItemVO> items = shopCarAndGoodsDao.selectDetailedItemsByCartId(subCartId);
 
-            // 【核心修改】将查询出的 modelIds 翻译为 modelName 展示文本
+            // 翻译规格 ID 串为文本（如 "1,2" -> "大杯、加冰"）
             if (items != null && !items.isEmpty()) {
                 shopCarAndGoodsService.handleItemModels(items);
             }
 
+            // 【核心修复逻辑】：实时计算仅限“已勾选(ischeck=1)”的商品总价
+            // 解决数据库 goodstotal 字段可能因为默认不选中而为 0 的问题
+            BigDecimal checkedTotal = (items == null) ? BigDecimal.ZERO : items.stream()
+                    .filter(item -> "1".equals(item.getIscheck())) // 过滤：只计算选中的
+                    .map(item -> {
+                        BigDecimal price = (item.getPrice() != null) ? item.getPrice() : BigDecimal.ZERO;
+                        return price.multiply(new BigDecimal(item.getQuantity()));
+                    })
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // 组装 VO 数据
             targetMerchantCart.setItems(items != null ? items : new ArrayList<>());
-            response.setTotalAmount(targetMerchantCart.getGoodsTotal());
+
+            // 重要：将实时计算的金额覆盖到 VO 中返回给前端
+            targetMerchantCart.setGoodsTotal(checkedTotal);
+            response.setTotalAmount(checkedTotal);
 
             List<ShopCarVO> singleList = new ArrayList<>();
             singleList.add(targetMerchantCart);
