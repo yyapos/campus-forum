@@ -35,7 +35,7 @@ public class ShopCarAndGoods {
     private Integer goodsTypeId;
 
     // 商品型号/规格id (关键字段，用于区分同商品不同规格)
-    private Integer modelId;
+    private String modelIds;
 
     // 商品加入时的价格快照
     private BigDecimal priceAtAddition;

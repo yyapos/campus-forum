@@ -23,4 +23,7 @@ public interface ActivitydetailsDao extends BaseMapper<Activitydetails> {
 
     // 取消点赞：删除关联记录（建议改方法名为 deleteLikeMessage，语义更清晰）
     void addunLikeMessage(Integer id, Integer userId);
+
+    @Update("update t_activitydetails set status = #{status},delflag = 1 where activityId = #{activityId} and outUserId = #{userId}")
+    Integer updateReviewStatus(Integer activityId, Integer userId, Integer status);
 }

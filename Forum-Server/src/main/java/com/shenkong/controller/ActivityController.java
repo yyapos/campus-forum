@@ -36,7 +36,7 @@ public class ActivityController {
     public Result<IPage<Activity>>  showAllActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam Integer outUserId
+            @RequestParam(required = false,defaultValue = "1") Integer outUserId
     ){
         return this.activityService.showAllActivity(pageNum, pageSize,outUserId);
     }
@@ -45,7 +45,7 @@ public class ActivityController {
     public Result<IPage<Activity>>  showMyActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam Integer outUserId
+            @RequestParam(required = false,defaultValue = "1") Integer outUserId
     ){
 
         return this.activityService.showMyActivity(pageNum, pageSize,outUserId);
@@ -55,7 +55,7 @@ public class ActivityController {
     public Result<IPage<Activity>> showMyCreatedActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam Integer outUserId
+            @RequestParam(required = false,defaultValue = "1") Integer outUserId
     ){
         return this.activityService.showMyCreatedActivity(pageNum, pageSize,outUserId);
     }
@@ -67,7 +67,7 @@ public class ActivityController {
     }
 
     @GetMapping("/selectOneActivity")
-    public Result<Activity> selectOneActivity(@RequestParam Integer id,@RequestParam Integer outUserId){
+    public Result<Activity> selectOneActivity(@RequestParam Integer id,@RequestParam(required = false,defaultValue = "1") Integer outUserId){
         return this.activityService.selectOneActivity(id,outUserId);
     }
 }

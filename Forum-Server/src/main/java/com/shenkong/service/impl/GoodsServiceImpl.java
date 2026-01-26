@@ -13,6 +13,7 @@ import com.shenkong.entity.ModelType;
 import com.shenkong.service.GoodsService;
 import com.shenkong.util.Result;
 import com.shenkong.util.UploadUtil;
+import com.shenkong.vo.GoodsInfoVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -181,17 +182,25 @@ public class GoodsServiceImpl implements GoodsService {
 
 
     /**
-     * 通过商户id查询商品信息
+     * 通过商户id查询商品信息实现
+     * 该方法直接调用 DAO 层重写后的多表联查 SQL
      * @param merchantId 商户id
-     * @return 商品信息
+     * @return 商品信息封装结果
      */
     @Override
-    public Result<List<Goods>> getGoodsListByMerchantId(Integer merchantId) {
-        List<Goods> goodsList = goodsDao.getGoodsListByMerchantId(merchantId);
-        if (goodsList != null && !goodsList.isEmpty()){
-            return Result.success(goodsList);
-        }else{
-            return Result.error("商家暂无商品");
+    public Result<List<GoodsInfoVo>> getGoodsListByMerchantId(Integer merchantId) {
+        // 1. 业务参数校验
+        if (merchantId == null) {
+            return Result.error("商户ID不能为空");
+        }
+        // 2. 调用 DAO 层进行多表关联查询
+        // 该查询已在 XML 中处理了 status='2' 和 delflag='0' 的过滤逻辑
+        List<GoodsInfoVo> goodsInfoVoList = goodsDao.getGoodsListByMerchantId(merchantId);
+        // 3. 返回数据处理
+        if (goodsInfoVoList != null && !goodsInfoVoList.isEmpty()) {
+            return Result.success(goodsInfoVoList);
+        } else {
+            return Result.success(Collections.emptyList());
         }
     }
 

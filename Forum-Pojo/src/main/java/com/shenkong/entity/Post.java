@@ -99,4 +99,6 @@ public class Post {
     @TableField(exist = false)
     private List<String> imgUrls;
 
+
+
 }

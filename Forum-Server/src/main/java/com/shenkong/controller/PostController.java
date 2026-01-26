@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * 帖子控制器（保持原有风格，新增查询详情接口）
@@ -89,5 +90,10 @@ public class PostController {
         // 注意：这里需要确保PostService接口中新增了getPostById方法
         return ((PostServiceimpl) postService).getPostById(postId);
         // 更规范的方式：在PostService接口中添加getPostById方法，此处直接调用postService.getPostById(postId)
+    }
+
+    @RequestMapping("showMany")
+    public Result<Map<String,Integer>> showMany(@RequestParam Integer outUserId){
+        return this.postService.showMany(outUserId);
     }
 }

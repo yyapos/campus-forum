@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.UsualNoticeDao">
+    <!--分页查询所有通知列表-->
+    <select id="selectNoticeAllList" parameterType="com.baomidou.mybatisplus.core.metadata.IPage" resultType="com.shenkong.entity.RiderNotice">
+        SELECT noticeId, riderId, noticeType, title, content, createTime, delflag
+        FROM t_rider_notice
+        WHERE delflag = '0'
+        ORDER BY createTime DESC
+    </select>
+</mapper>

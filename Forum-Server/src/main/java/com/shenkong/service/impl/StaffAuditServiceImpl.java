@@ -34,22 +34,30 @@ public class StaffAuditServiceImpl implements StaffAuditService {
     @Transactional(rollbackFor = Exception.class)
     public Result<?> addStaffAudit(StaffAuditDTO staffAuditDTO) {
         Integer outUserId = staffAuditDTO.getOutUserId();
+        Integer currentSchoolId = staffAuditDTO.getCurrentSchoolId();
 
-        Integer i = this.staffAuditDao.selectOutUser(outUserId);
-        if(i == null){
-            return Result.error("该用户不存在");
+        // 1. 幂等性校验：查询用户当前是否已是该校区的服务人员
+        // 只有当用户已经是服务人员(type=2)且已绑定该校区时才拦截
+        Integer userType = this.staffAuditDao.selectOutUser(outUserId);
+        List<Integer> existingSchools = this.staffAuditDao.selectSchoolLists(outUserId);
+
+        if (userType != null && userType == 2 &&
+                existingSchools != null && existingSchools.contains(currentSchoolId)) {
+            return Result.error("您已是该校区的服务人员，无需重复申请");
         }
-        if (i==2){
-            return Result.error("该用户已经是服务人员");
-        }
+        // 2. 封装申请信息到 StaffAudit 实体类
+        StaffAudit staffAudit = StaffAudit.builder()
+                .outUserId(outUserId)
+                .applyreason(staffAuditDTO.getApplyreason())
+                .schoolId(currentSchoolId) // 对应数据库中的 schoolId 字段
+                .status("1")               // 设置审核状态为 1（未审核）
+                .delflag("0")              // 设置删除标志为 0（否）
+                .build();
 
-        StaffAudit staffAudit = new StaffAudit();
+        // 3. 执行插入操作，将信息存进 t_staffaudit 表
+        int result = this.staffAuditDao.insert(staffAudit);
 
-        BeanUtils.copyProperties(staffAuditDTO, staffAudit);
-        List<Integer> ids = staffAuditDTO.getIds();
-        Integer i1 = this.staffAuditDao.addStaffSchool(outUserId, ids);
-        int insert = this.staffAuditDao.insert(staffAudit);
-        return insert > 0 ? Result.success(insert) : Result.error("添加失败");
+        return result > 0 ? Result.success("申请提交成功，请等待审核") : Result.error("申请提交失败");
     }
 
     /**
@@ -119,15 +127,37 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Integer> updateStaffAudit(StaffAudit staffAudit){
-        LambdaUpdateWrapper<StaffAudit> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(StringUtils.hasText(staffAudit.getStatus()),StaffAudit::getStatus,staffAudit.getStatus())
-                .set(StringUtils.hasText(staffAudit.getDelflag()),StaffAudit::getDelflag,staffAudit.getDelflag())
-                .eq(StaffAudit::getStaffauditId,staffAudit.getStaffauditId());
-        if (staffAudit.getStatus().equals("2")){
-            Integer outUserId = staffAudit.getOutUserId();
-            this.staffAuditDao.updateUserType(outUserId);
+    public Result<Integer> updateStaffAudit(StaffAudit staffAudit) {
+        // 1. 核心修复：先根据前端传来的 ID，从数据库查询完整的原始申请记录
+        StaffAudit originalAudit = this.staffAuditDao.selectById(staffAudit.getStaffauditId());
+
+        if (originalAudit == null) {
+            return Result.error("未找到对应审核记录");
         }
+
+        // 2. 准备更新审核表状态的 Wrapper
+        LambdaUpdateWrapper<StaffAudit> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(StringUtils.hasText(staffAudit.getStatus()), StaffAudit::getStatus, staffAudit.getStatus())
+                .set(StringUtils.hasText(staffAudit.getDelflag()), StaffAudit::getDelflag, staffAudit.getDelflag())
+                .eq(StaffAudit::getStaffauditId, staffAudit.getStaffauditId());
+
+        // 3. 逻辑判断：如果审核状态变为“通过（2）”
+        if ("2".equals(staffAudit.getStatus())) {
+            // 重要：使用从数据库查出来的 originalAudit 中的数据
+            Integer outUserId = originalAudit.getOutUserId();
+            Integer applySchoolId = originalAudit.getSchoolId();
+
+            if (applySchoolId != null) {
+                // 将申请时的校区 ID 正式写入关联表 t_outuser_serviceschool
+                this.staffAuditDao.addStaffCurrentSchool(outUserId, applySchoolId);
+                // 同步修改用户类型为服务人员
+                this.staffAuditDao.updateUserType(outUserId);
+            } else {
+                return Result.error("审核失败：申请记录中缺失校区 ID");
+            }
+        }
+
+        // 4. 执行更新 t_staffaudit 表的状态
         int update = this.staffAuditDao.update(staffAudit, lambdaUpdateWrapper);
         return update > 0 ? Result.success(update) : Result.error("更新失败");
     }
@@ -181,5 +211,17 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         Integer result = this.staffAuditDao.deleteServiceSchool(outUserId, schoolId);
 
         return result > 0 ? Result.success("校区删除成功") : Result.error("删除失败");
+    }
+
+    /**
+     * 获取审核状态
+     * @param outUserId
+     * @param schoolId
+     * @return
+     */
+    @Override
+    public Result<?> getAuditStatus(Integer outUserId, Integer schoolId) {
+        String auditStatus = this.staffAuditDao.getAuditStatus(outUserId, schoolId);
+        return auditStatus != null ? Result.success(auditStatus) : Result.error("未查询到审核状态");
     }
 }

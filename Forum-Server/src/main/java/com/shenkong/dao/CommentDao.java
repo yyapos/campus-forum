@@ -2,6 +2,7 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Comment;
+import com.shenkong.entity.Post;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -62,4 +63,7 @@ public interface CommentDao extends BaseMapper<Comment> {
 
     @Select("select count(*) from t_comment where parentId = 0 and postId = #{postId}")
     Integer getTotal1(Integer postId);
+
+    @Select("select * from t_post where postId = #{postId}")
+    Post selectPostById(Integer postId);
 }

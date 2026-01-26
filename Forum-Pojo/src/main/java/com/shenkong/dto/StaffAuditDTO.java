@@ -16,4 +16,8 @@ public class StaffAuditDTO {
     private List<Integer> ids;
 
 
+    @TableField(exist = false)
+    private Integer currentSchoolId;
+
+
 }

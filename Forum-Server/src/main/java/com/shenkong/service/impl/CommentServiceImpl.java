@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.CommentDao;
 import com.shenkong.entity.Comment;
+import com.shenkong.entity.Post;
 import com.shenkong.service.CommentService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -194,6 +195,11 @@ public class CommentServiceImpl implements CommentService {
         List<Integer> comm = this.commentDao.getLike(userId);
         for (Comment record : records) {
             record.setIsLike(comm.contains(record.getCommentId())?1:0);
+            Integer postId = record.getPostId();
+            Post post = this.commentDao.selectPostById(postId);
+            record.setPosttitle(post.getPostTitle());
+
+
         }
         return Result.success(commentIPage);
     }

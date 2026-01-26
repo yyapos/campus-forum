@@ -2,7 +2,9 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Goods;
+import com.shenkong.vo.GoodsInfoVo;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -29,9 +31,10 @@ public interface GoodsDao extends BaseMapper<Goods> {
     List<Goods> getGoodsListByTypeId(Integer goodsTypeId);
 
     /**
-     * 通过商户id查询关联的商品信息
-     * @param merchantId 商户id
-     * @return 商品信息列表
+     * 通过商户id查询该商家的所有商品详细信息（包含分类、主图、规格及其价格等）
+     * 过滤条件：审核通过(status=2)、未删除(delflag=0)、已上架(shelfStatus=0)
+     * @param merchantId 商户ID
+     * @return 包含完整信息的商品VO列表
      */
-    List<Goods> getGoodsListByMerchantId(Integer merchantId);
+    List<GoodsInfoVo> getGoodsListByMerchantId(@Param("merchantId") Integer merchantId);
 }

@@ -53,7 +53,8 @@ public class ActivityServiceImpl implements ActivityService {
     public Result<IPage<Activity>> showAllActivity(Integer pageNum, Integer pageSize,Integer outUserId) {
         Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(Activity::getDelflag,"0");
+        lambdaQueryWrapper.eq(Activity::getDelflag,"0")
+                .eq(Activity::getStatus,1);
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
         List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
@@ -123,6 +124,7 @@ public class ActivityServiceImpl implements ActivityService {
         List<Integer> list = this.activityDao.selectActivities(outUserId);
 
         lambdaQueryWrapper.eq(Activity::getDelflag,"0")
+                .eq(Activity::getStatus,1)
                 .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list);
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
@@ -155,6 +157,7 @@ public class ActivityServiceImpl implements ActivityService {
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<Integer> list = this.activityDao.selectActivities(outUserId);
         lambdaQueryWrapper.eq(Activity::getDelflag,"0")
+                .eq(Activity::getStatus,1)
                 .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list)
                 .eq(Activity::getOutUserId,outUserId);
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);

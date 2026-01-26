@@ -50,4 +50,18 @@ public class ActivitydetailsController {
     public Result<Integer> unlikeActivity(@RequestParam Integer id, @RequestParam Integer userId) {
         return Result.success(this.activitydetailsService.unlikeActivity(id, userId));
     }
+
+    @RequestMapping("/reviewActivityJoiner")
+    public Result<Integer> reviewActivityJoiner(@RequestParam Integer id, @RequestParam Integer userId, @RequestParam Integer status) {
+        return Result.success(this.activitydetailsService.reviewActivityJoiner(id, userId, status));
+    }
+
+    @RequestMapping("/showReviewJoiner")
+    public Result<IPage<Activitydetails>> showReviewJoiner(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Integer activityId
+    ){
+        return this.activitydetailsService.showActivityJoiner(pageNum,pageSize,activityId);
+    }
 }

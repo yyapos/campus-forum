@@ -6,6 +6,7 @@ import com.shenkong.dto.PartnerIdNameDTO;
 import com.shenkong.entity.Merchant;
 import com.shenkong.service.MerchantService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.MerchantHeaderVO;
 import com.shenkong.vo.MerchantOrderStatsVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -278,5 +279,14 @@ public class MerchantController {
     @GetMapping("/getJoinDays")
     public Result<Integer> getJoinDays(@RequestParam Integer merchantId) {
         return merchantService.getJoinDays(merchantId);
+    }
+
+    /**
+     * 获取商家头部信息(用户端)
+     * GET /merchant/getMerchantHeaderInfo?merchantId=2
+     */
+    @RequestMapping("/getMerchantHeaderInfo")
+    public Result<MerchantHeaderVO> getMerchantHeaderInfo(@RequestParam Integer merchantId) {
+        return merchantService.getMerchantHeaderInfo(merchantId);
     }
 }
