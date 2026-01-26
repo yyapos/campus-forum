@@ -396,6 +396,9 @@ public class OrderServiceImpl implements OrderService {
             }
 
             vo.setGoodsItems(orderDao.selectTakeoutOrderItems(order.getOrderId()));
+            List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(order.getOrderId());
+            this.fillSpecInfoLocally(items); // 填充 specInfo 文字
+            vo.setGoodsItems(items);
             return vo;
         }).collect(Collectors.toList());
 
@@ -472,6 +475,7 @@ public class OrderServiceImpl implements OrderService {
 
         // 6. 费用计算逻辑
         List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(orderId);
+        this.fillSpecInfoLocally(items);
         detailVO.setGoodsItems(items);
         if (items != null && !items.isEmpty()) {
             BigDecimal goodsSum = items.stream()
@@ -795,5 +799,45 @@ public class OrderServiceImpl implements OrderService {
                     .build();
         }
         return Result.success(stats);
+    }
+
+    /**
+     * 独立实现：将订单项中的 modelIds (12,14) 转换为 specInfo (大杯、加冰)
+     */
+    private void fillSpecInfoLocally(List<TakeoutOrderItemVO> items) {
+        if (items == null || items.isEmpty()) return;
+
+        // 1. 收集所有需要查询的规格ID
+        Set<Integer> allModelIds = new HashSet<>();
+        for (TakeoutOrderItemVO item : items) {
+            if (item.getModelIds() != null && !item.getModelIds().isEmpty()) {
+                String[] ids = item.getModelIds().split(",");
+                for (String id : ids) {
+                    allModelIds.add(Integer.parseInt(id.trim()));
+                }
+            }
+        }
+
+        if (allModelIds.isEmpty()) {
+            items.forEach(i -> i.setSpecInfo("无规格"));
+            return;
+        }
+
+        // 2. 批量从数据库查询 modelName
+        List<com.shenkong.entity.Model> modelList = orderDao.selectModelNamesByIds(new ArrayList<>(allModelIds));
+        Map<Integer, String> nameMap = modelList.stream()
+                .collect(Collectors.toMap(com.shenkong.entity.Model::getModelId, com.shenkong.entity.Model::getModelName));
+
+        // 3. 遍历回填 specInfo
+        for (TakeoutOrderItemVO item : items) {
+            if (item.getModelIds() != null && !item.getModelIds().isEmpty()) {
+                String spec = Arrays.stream(item.getModelIds().split(","))
+                        .map(id -> nameMap.getOrDefault(Integer.valueOf(id.trim()), "未知规格"))
+                        .collect(Collectors.joining("、"));
+                item.setSpecInfo(spec);
+            } else {
+                item.setSpecInfo("无规格");
+            }
+        }
     }
 }
