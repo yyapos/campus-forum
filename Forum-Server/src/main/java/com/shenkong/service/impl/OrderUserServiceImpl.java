@@ -1352,4 +1352,53 @@ public class OrderUserServiceImpl implements OrderUserService {
             return Result.error("线下支付处理失败：" + e.getMessage());
         }
     }
+    //删除待接单订单
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Result<Object> deleteOrder(Integer orderId) {
+        try {
+            // 1. 基础参数校验
+            if (orderId == null || orderId <= 0) {
+                return Result.error("订单ID不能为空且必须为正整数");
+            }
+
+            // 2. 校验订单是否可删除（状态3、未删除），避免重复删除/删除非目标订单
+            Integer canDeleteCount = orderUserDao.checkOrderCanDelete(orderId);
+            if (canDeleteCount == null || canDeleteCount == 0) {
+                return Result.error("订单不存在、已删除或状态不是待接单，无法删除");
+            }
+
+            // 3. 逻辑删除订单主表
+            int orderDeleteCount = orderUserDao.deleteOrderById(orderId);
+            if (orderDeleteCount <= 0) {
+                throw new RuntimeException("订单删除失败");
+            }
+
+            // 4. 逻辑删除订单详情表
+            orderUserDao.deleteOrderDetailsByOrderId(orderId);
+
+            return Result.success("订单删除成功");
+        } catch (Exception e) {
+            logger.error("删除订单失败", e);
+            return Result.error("删除订单失败：" + e.getMessage());
+        }
+    }
+    //分页查询服务名称列表
+    @Override
+    public Result<IPage<ServiceNameVO>> getServiceNameWithPage(Integer pageNum, Integer pageSize) {
+        try {
+            // 参数默认值处理
+            pageNum = (pageNum == null || pageNum < 1) ? 1 : pageNum;
+            pageSize = (pageSize == null || pageSize < 1 || pageSize > 100) ? 10 : pageSize;
+
+            // 分页查询
+            IPage<ServiceNameVO> page = new Page<>(pageNum, pageSize);
+            IPage<ServiceNameVO> resultPage = orderUserDao.selectServiceNameWithPage(page);
+
+            return Result.success(resultPage);
+        } catch (Exception e) {
+            logger.error("分页查询服务名称失败", e);
+            return Result.error("查询服务名称失败：" + e.getMessage());
+        }
+    }
 }

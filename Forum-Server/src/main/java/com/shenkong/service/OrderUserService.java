@@ -6,10 +6,7 @@ import com.shenkong.dto.OrderCreateDTO;
 import com.shenkong.dto.OrderDetailsCreateDTO;
 import com.shenkong.dto.OrderUserDTO;
 import com.shenkong.util.Result;
-import com.shenkong.vo.OrderCreateVO;
-import com.shenkong.vo.OrderDetailVO;
-import com.shenkong.vo.OrderDetailsCreateVO;
-import com.shenkong.vo.PayOrderResultVO;
+import com.shenkong.vo.*;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -73,4 +70,8 @@ public interface OrderUserService {
     Result<Object> checkOfflineTransactionByServiceId(Integer serviceId);
     //线下支付
     Result<Object> offlinePay(Integer orderId);
+    //删除待接单订单
+    Result<Object> deleteOrder(Integer orderId);
+    //分页查询服务名称列表
+    Result<IPage<ServiceNameVO>> getServiceNameWithPage(Integer pageNum, Integer pageSize);
 }
