@@ -33,7 +33,7 @@
             AND d.delflag = '0'
         WHERE o.delflag = '0'
           AND o.merchantName IS NULL
-          AND (o.serviceStaffName != '' OR o.serviceStaffName IS NOT NULL)
+          AND (o.serviceProfit != '' OR o.serviceProfit IS NOT NULL)
         ORDER BY o.orderTime DESC
     </select>
 
@@ -67,7 +67,7 @@
         AND d.delflag = '0'
         WHERE o.delflag = '0'
         AND o.merchantName IS NULL
-        AND (o.serviceStaffName != '' OR o.serviceStaffName IS NOT NULL)
+        AND (o.serviceProfit != '' OR o.serviceProfit IS NOT NULL)
         <!-- 动态条件 -->
         <if test="orderInfo != null and orderInfo.trim() != ''">
             AND o.serviceName LIKE CONCAT('%', #{orderInfo}, '%')
