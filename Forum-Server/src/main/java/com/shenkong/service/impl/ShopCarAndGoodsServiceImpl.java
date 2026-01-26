@@ -160,7 +160,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                     .quantity(dto.getQuantity())
                     .goodsTypeId(goodsInfo.getGoodsTypeId())
                     .priceAtAddition(goodsInfo.getRealPrice())
-                    .ischeck("0")
+                    .ischeck("1")
                     .goodsStatus(shelfStatus)
                     .modelStatus(modelStatus)
                     .build();
