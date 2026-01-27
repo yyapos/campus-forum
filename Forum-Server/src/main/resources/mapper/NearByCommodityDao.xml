@@ -18,6 +18,8 @@
           and g.delflag = '0'
         and g.status = '2'
         and g.shelfStatus = '0'
+        and m.delflag='0'
+        and m.status='2'
         <if test="keyword!= null and keyword.trim()!=''">
             and (
                 g.goodsName like concat('%',#{keyword},'%')
