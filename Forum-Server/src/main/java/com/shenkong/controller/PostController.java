@@ -96,4 +96,11 @@ public class PostController {
     public Result<Map<String,Integer>> showMany(@RequestParam Integer outUserId){
         return this.postService.showMany(outUserId);
     }
+
+    @RequestMapping("/getPostAndUserMessage")
+    public Result<Map<String,Integer>> getPostAndUserMessage(@RequestParam Integer schoolId){
+        return this.postService.getPostAndUserMessage(schoolId);
+    }
+
+
 }

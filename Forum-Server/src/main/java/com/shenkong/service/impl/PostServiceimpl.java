@@ -357,4 +357,14 @@ public class PostServiceimpl implements PostService {
         map.put("noticeAmount",noticeAmount);
         return Result.success(map);
     }
+
+    @Override
+    public Result<Map<String, Integer>> getPostAndUserMessage(Integer schoolId) {
+        Map<String,Integer> map = new HashMap<>();
+        Integer postCountBySchoolId = this.postDao.getPostCountBySchoolId(schoolId);
+        Integer userCountBySchoolId = this.postDao.getUserCountBySchoolId(schoolId);
+        map.put("postCount",postCountBySchoolId);
+        map.put("userCount",userCountBySchoolId);
+        return Result.success(map);
+    }
 }
