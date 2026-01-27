@@ -17,7 +17,22 @@
     <select id="getLike" resultType="java.lang.Integer">
         select outUserId from t_outuser_post where postId = #{id}
     </select>
+    <select id="getPostCountBySchoolId" resultType="Integer">
+        select
+        (SELECT COUNT(*)
+         FROM t_post a
+                  INNER JOIN t_outuser b ON a.userId = b.outUserId
+         WHERE b.schoolId = #{schoolId}  and a.delflag = 0
+           AND b.isBlack = 0) as postAmount
 
 
+    </select>
 
+    <select id="getUserCountBySchoolId" resultType="Integer">
+        select
+        (SELECT COUNT(*)
+         FROM t_outuser a
+         WHERE a.schoolId = #{schoolId}  and a.isBlack = 0
+        ) as userAmount
+    </select>
 </mapper>

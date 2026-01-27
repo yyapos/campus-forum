@@ -27,4 +27,6 @@ public interface PostService {
     Result<IPage<Post>> showMyPost(Integer pageNum, Integer pageSize, Integer id);
 
     Result<Map<String, Integer>> showMany(Integer outUserId);
+
+    Result<Map<String, Integer>> getPostAndUserMessage(Integer schoolId);
 }
