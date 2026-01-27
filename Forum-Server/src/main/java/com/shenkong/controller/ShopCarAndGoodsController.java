@@ -78,7 +78,7 @@ public class ShopCarAndGoodsController {
      * 第二阶段：运费计费预览
      * 功能：当用户在结算页切换收货地址时调用，仅重算运费。
      */
-    @GetMapping("/previewDeliveryFee")
+    @RequestMapping("/previewDeliveryFee")
     public Result<BigDecimal> previewDeliveryFee(
             @RequestBody Map<String, Integer> params
     ) {

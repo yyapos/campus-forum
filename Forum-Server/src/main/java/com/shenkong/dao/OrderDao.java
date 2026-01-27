@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dto.OrderStatusDTO;
 import com.shenkong.dto.ServiceOrderDTO;
 import com.shenkong.dto.TakeoutRiderDTO;
+import com.shenkong.entity.Model;
 import com.shenkong.entity.Order;
 import com.shenkong.vo.*;
 import org.apache.ibatis.annotations.MapKey;
@@ -191,4 +192,5 @@ public interface OrderDao extends BaseMapper<Order> {
     MerchantDataVO selectMerchantTodayData(@Param("merchantId") Integer merchantId);
 
 
+    List<Model> selectModelNamesByIds(@Param("ids") List<Integer> ids);
 }

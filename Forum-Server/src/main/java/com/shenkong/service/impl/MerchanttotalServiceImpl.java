@@ -48,6 +48,20 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
     @Override
     public Result<Map<String, Object>> getMonthTotalList(Map<String, Object> queryParam) {
         handlePageParam(queryParam);
+
+        // 自动补全 year 参数以支持 XML 中的时间轴 CTE 生成
+        String month = (String) queryParam.get("month");
+        String year = (String) queryParam.get("year");
+        if (month != null && !month.trim().isEmpty()) {
+            if (year == null || year.trim().isEmpty()) {
+                queryParam.put("year", month.substring(0, 4));
+            }
+        } else {
+            if (year == null || year.trim().isEmpty()) {
+                queryParam.put("year", String.valueOf(LocalDate.now().getYear()));
+            }
+        }
+
         Integer pageNum = (Integer) queryParam.get("pageNum");
         Integer pageSize = (Integer) queryParam.get("pageSize");
 
@@ -171,6 +185,12 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
         Integer merchantId = (Integer) queryParam.get("merchantId");
         if (merchantId == null || merchantId <= 0 || !merchanttotalDao.checkMerchantValid(merchantId)) {
             return Result.error("商家信息无效或不存在");
+        }
+
+        // 补全年份参数支持趋势图时间轴
+        String year = (String) queryParam.get("year");
+        if (year == null || year.trim().isEmpty()) {
+            queryParam.put("year", String.valueOf(LocalDate.now().getYear()));
         }
 
         List<MerchantMonthiltotalDTO> list = merchanttotalDao.selectMerchantMonthlyTrend(queryParam);
@@ -385,7 +405,9 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
             if (dailyProfits != null && !dailyProfits.isEmpty()) {
                 for (String profitStr : dailyProfits) {
                     if (profitStr != null) {
-                        daySum = daySum.add(new BigDecimal(profitStr));
+                        try {
+                            daySum = daySum.add(new BigDecimal(profitStr));
+                        } catch (Exception ignored) {} // 防止脏数据导致转换异常
                     }
                 }
             }

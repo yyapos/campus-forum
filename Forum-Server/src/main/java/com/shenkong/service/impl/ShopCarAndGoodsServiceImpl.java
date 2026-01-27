@@ -287,8 +287,17 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             return Result.error("订单未达到该商家起送价(" + cart.getMinOrderAmount() + "元)");
         }
 
+        // 过滤购物车商品，仅计算用户选中的商品
+        List<ShopCarItemVO> checkedItems = cart.getItems().stream()
+                .filter(item -> "1".equals(item.getIscheck()))
+                .collect(Collectors.toList());
+
+        if (checkedItems.isEmpty()) {
+            return Result.error("请先勾选要结算的商品");
+        }
+
         // 规格文本转换
-        List<ShopCarItemVO> items = handleItemModels(cart.getItems());
+        List<ShopCarItemVO> items = handleItemModels(checkedItems);
 
         // 2. 预查收货地址
         OrderUserAddress defaultAddress = shopCarAndGoodsDao.selectOrderAddress(outUserId, null);
@@ -365,7 +374,9 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                 .price(item.getPrice())
                 .build()).collect(Collectors.toList());
         shopCarAndGoodsDao.batchInsertOrderItems(orderItems);
-        this.clearMerchantCart(outUserId, merchantId);
+
+        // 仅移除已勾选结算的商品，保留未勾选商品
+        this.deleteCheckedItems(outUserId, merchantId);
 
         // 8. 返回 UI 渲染数据
         Map<String, Object> resultMap = new HashMap<>();
@@ -475,7 +486,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
         // 5. 商家订单循环
         for (ShopCarVO cart : checkedCarts) {
-            // 过滤并处理规格文本
+            // 过滤并处理规格文本，仅针对已选中的商品项
             List<ShopCarItemVO> checkedItems = handleItemModels(cart.getItems().stream()
                     .filter(item -> "1".equals(item.getIscheck())).collect(Collectors.toList()));
 
@@ -533,7 +544,9 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
                     .price(item.getPrice())
                     .build()).collect(Collectors.toList());
             shopCarAndGoodsDao.batchInsertOrderItems(orderItems);
-            this.clearMerchantCart(outUserId, cart.getMerchantId());
+
+            // 仅清理已结算的商品，保留未选中商品
+            this.deleteCheckedItems(outUserId, cart.getMerchantId());
 
             Map<String, Object> singleOrderData = new HashMap<>();
             singleOrderData.put("orderId", order.getOrderId());
@@ -602,5 +615,27 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         } catch (Exception e) {
             return new BigDecimal("2.00");
         }
+    }
+
+    /**
+     * 内部辅助方法：结算完成后，仅删除购物车中已勾选的商品
+     */
+    private void deleteCheckedItems(Integer outUserId, Integer merchantId) {
+        // 1. 查找主购物车ID
+        Long mainCartId = shopCarDao.selectMainCartId(outUserId);
+        if (mainCartId == null) return;
+
+        // 2. 查找子购物车ID
+        Long subCartId = shopCarDao.selectSubCartId(mainCartId, merchantId);
+        if (subCartId == null) return;
+
+        // 3. 执行删除：仅删除该子购物车下 ischeck = '1' 的商品
+        LambdaQueryWrapper<ShopCarAndGoods> deleteWrapper = new LambdaQueryWrapper<>();
+        deleteWrapper.eq(ShopCarAndGoods::getShopcarId, subCartId)
+                .eq(ShopCarAndGoods::getIscheck, "1");
+        shopCarAndGoodsDao.delete(deleteWrapper);
+
+        // 4. 重要：更新购物车汇总金额（因为删除了商品，总价会变）
+        shopCarService.updateCartSummary(subCartId, true);
     }
 }
