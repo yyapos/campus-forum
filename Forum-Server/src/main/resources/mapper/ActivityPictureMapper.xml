@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shenkong.dao.ActivityPictureDao">
+
+    <!-- 结果映射：直接匹配数据库原始字段名 -->
+    <resultMap id="ActivityPictureResultMap" type="com.shenkong.entity.ActivityPicture">
+        <id column="pictureid" property="pictureId" />
+        <result column="activityid" property="activityId" />
+        <result column="img" property="img" />
+        <result column="createtime" property="createTime" />
+    </resultMap>
+
+    <!-- 插入单张活动图片（自增ID回填） -->
+    <insert id="insert" parameterType="com.shenkong.entity.ActivityPicture" useGeneratedKeys="true" keyProperty="pictureId">
+        INSERT INTO t_activity_picture (activityid, img, createtime)
+        VALUES (#{activityId}, #{img}, #{createTime})
+    </insert>
+
+    <!-- 批量插入活动图片 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO t_activity_picture (activityid, img, createtime)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.activityId}, #{item.img}, #{item.createTime})
+        </foreach>
+    </insert>
+
+    <!-- 根据ID更新图片 -->
+    <update id="updateById" parameterType="com.shenkong.entity.ActivityPicture">
+        UPDATE t_activity_picture
+        <set>
+            <if test="activityId != null">
+                activityid = #{activityId},
+            </if>
+            <if test="img != null and img != ''">
+                img = #{img},
+            </if>
+            <if test="createTime != null">
+                createtime = #{createTime},
+            </if>
+        </set>
+        WHERE pictureid = #{pictureId}
+    </update>
+
+    <!-- 根据活动ID查询图片列表 -->
+    <select id="selectByActivityId" parameterType="java.lang.Integer" resultMap="ActivityPictureResultMap">
+        SELECT pictureid, activityid, img, createtime
+        FROM t_activity_picture
+        WHERE activityid = #{activityId}
+        ORDER BY createtime DESC
+    </select>
+
+</mapper>

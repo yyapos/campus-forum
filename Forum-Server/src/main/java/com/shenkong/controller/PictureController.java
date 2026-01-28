@@ -11,9 +11,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-/**
- * 图片上传控制器（纯自定义风格，无特殊依赖）
- */
 @RestController
 @RequestMapping("/picture")
 public class PictureController {
