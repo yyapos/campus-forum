@@ -583,7 +583,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         if (cached != null) return new BigDecimal(cached.toString());
 
         BigDecimal fee = getCalculateDeliveryFee(merchantAddr, userAddr);
-        redisUtil.setValueEx(cacheKey, fee.toString(), 10);
+        redisUtil.setValueEx(cacheKey, fee.toString(), 30);
         return fee;
     }
 
