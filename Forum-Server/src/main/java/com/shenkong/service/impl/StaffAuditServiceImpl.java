@@ -74,53 +74,36 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      */
     @Override
     public Result<Map<String, Object>> getAllStaffAudit(Integer pageNum, Integer pageSize) {
-        // 1. 分页参数兜底
+        // 1. 分页参数处理
         int size = (pageSize == null || pageSize <= 0) ? 10 : pageSize;
         int current = (pageNum == null || pageNum <= 1) ? 1 : pageNum;
-
-        // 计算偏移量：(当前页 - 1) * 每页条数
         int offset = (current - 1) * size;
 
-        // 2. 查询基础数据
+        // 2. 查询总记录数与分页基础数据
         Long total = this.staffAuditDao.selectCount();
         List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(offset, size);
 
-        // 3. 为每个员工单独处理学校名称（核心修复：把列表定义在循环内）
+        // 3. 单条记录精准匹配学校名
         for (StaffAudit staffAudit : staffAudits) {
-
-            // 每个员工新建独立的学校名称列表，避免数据叠加
+            // 每个审核项初始化独立的名称列表
             List<String> schoolNames = new ArrayList<>();
-
-            // 空值防护：outUserId为null时直接设空列表
-            Integer outUserId = staffAudit.getOutUserId();
-            if (outUserId == null) {
-                staffAudit.setSchoolName(schoolNames);
-                continue;
-            }
-            String outUserName = staffAuditDao.selectOutUserName(outUserId);
-
-            // 查询当前用户的学校ID列表（防护空值）
-            List<Integer> schoolIds = staffAuditDao.getIdByUserId(outUserId);
-            if (schoolIds == null || schoolIds.isEmpty()) {
-                staffAudit.setSchoolName(schoolNames);
-                continue;
-            }
-
-            // 查询每个学校ID对应的名称（防护null）
-            for (Integer schoolId : schoolIds) {
-                String schoolName = this.staffAuditDao.selectSchoolName(schoolId);
-                if (schoolName != null) { // 过滤null值
+            // 获取当前审核记录中唯一的学校ID (不再使用 getIdByUserId 查全量)
+            Integer currentSchoolId = staffAudit.getSchoolId();
+            if (currentSchoolId != null) {
+                // 根据当前记录的 schoolId 查出对应的学校名称
+                String schoolName = this.staffAuditDao.selectSchoolName(currentSchoolId);
+                if (schoolName != null) {
                     schoolNames.add(schoolName);
                 }
             }
-
-            // 为当前员工设置独立的学校名称列表
             staffAudit.setSchoolName(schoolNames);
-            // 为当前员工设置用户名称
-            staffAudit.setOutUserName(outUserName);
+            Integer outUserId = staffAudit.getOutUserId();
+            if (outUserId != null) {
+                String outUserName = staffAuditDao.selectOutUserName(outUserId);
+                staffAudit.setOutUserName(outUserName);
+            }
         }
-
-        // 4. 封装返回结果
+        // 4. 封装结果返回
         HashMap<String, Object> map = new HashMap<>();
         map.put("total", total);
         map.put("staffAudits", staffAudits);

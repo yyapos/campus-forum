@@ -24,8 +24,8 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     // 添加服务人员学校
     Integer addStaffSchool(@Param("outUserId") Integer outUserId, @Param("ids") List<Integer> ids);
     // 查询学校名称
-    @Select("select schoolName from t_school where schoolId = #{staffauditId}")
-    String selectSchoolName(Integer staffauditId);
+    @Select("select schoolName from t_school where schoolId = #{schoolId}")
+    String selectSchoolName(Integer schoolId);
     // 查询学校名称
     @Select("select schoolId from t_staffaudit where outUserId = #{outUserId}")
     List<Integer> getIdByUserId(Integer outUserId);
