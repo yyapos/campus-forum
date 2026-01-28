@@ -188,11 +188,20 @@ public class WxpayServiceImpl implements WxpayService {
             if (rows > 0) {
                 if (isServiceOrder) {
                     for (Order order : orders) {
+                        // --- 新增诊断日志：这是排查问题的核心 ---
+                        logger.info("【收益结算诊断】订单号: {}, 订单状态: {}, 服务人员ID: {}, 预计收益: {}",
+                                order.getOrderNum(), order.getOrderStatus(),
+                                order.getServiceStaffId(), order.getServiceProfit());
+
                         if (order.getServiceStaffId() != null && order.getServiceProfit() != null) {
-                            shopCarAndGoodsDao.addStaffBalance(order.getServiceStaffId(), order.getServiceProfit());
+                            int balanceRows = shopCarAndGoodsDao.addStaffBalance(order.getServiceStaffId(), order.getServiceProfit());
+                            logger.info("【收益累加执行】人员ID: {}, 更新行数: {}", order.getServiceStaffId(), balanceRows);
+                        } else {
+                            // 如果这里报错，说明数据库里这笔单子还没人接单，或者字段没对上
+                            logger.error("【收益累加跳过】原因：服务人员ID或收益金额为空！订单号: {}", order.getOrderNum());
                         }
                     }
-                    logger.info("服务订单回调成功：状态更新为4，已累加收益。批次号: {}", payBatchNum);
+                    logger.info("服务订单回调成功：状态更新为4，已处理收益累加。批次号: {}", payBatchNum);
                 } else {
                     logger.info("外卖订单回调成功：状态更新为3。批次号: {}", payBatchNum);
                 }
