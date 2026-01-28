@@ -224,7 +224,7 @@
         FROM t_order o
                  LEFT JOIN t_order_details od ON o.orderId = od.oredrId
         WHERE o.outUserId = #{outUserId}
-          AND o.orderStatus IN ('1','2','3')
+          AND o.orderStatus = 1
           AND o.delflag = '0'
     </select>
     <!--查询待收货的订单列表 -->
@@ -238,7 +238,7 @@
         od.receiveAddress,
         od.receiveTel,
         o.orderTime,
-        od.orderDetailsType,
+        IFNULL(od.orderDetailsType, 0) AS orderDetailsType,
         o.orderStatus,
         td.dictionaryName AS orderStatusName
         FROM t_order o
@@ -261,7 +261,7 @@
         od.receiveAddress,
         od.receiveTel,
         o.orderTime,
-        od.orderDetailsType,
+        IFNULL(od.orderDetailsType, 0) AS orderDetailsType,
         o.orderStatus,
         td.dictionaryName AS orderStatusName
         FROM t_order o
