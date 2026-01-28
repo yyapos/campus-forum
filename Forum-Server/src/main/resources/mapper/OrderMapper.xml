@@ -316,7 +316,7 @@
         SELECT
         orderId, merchantId, orderNum, orderTime, paymentAmount,
         address, orderStatus, outUserName, merchantName,
-        serviceName, serviceStaffName, outUserId
+        serviceName, serviceStaffName, outUserId, payBatchNum
         FROM t_order
         WHERE outUserId = #{outUserId}
         AND delflag = '0'
