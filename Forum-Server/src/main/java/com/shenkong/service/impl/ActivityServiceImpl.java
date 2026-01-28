@@ -53,8 +53,10 @@ public class ActivityServiceImpl implements ActivityService {
     public Result<IPage<Activity>> showAllActivity(Integer pageNum, Integer pageSize,Integer outUserId) {
         Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(Activity::getDelflag,"0")
-                .eq(Activity::getStatus,1);
+        lambdaQueryWrapper.eq(Activity::getDelflag,"0");
+        if(outUserId!=null){
+                lambdaQueryWrapper.eq(Activity::getStatus,1);
+        }
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
 
         List<Integer> activityIdList = this.activityDao.selectActivities(outUserId);
