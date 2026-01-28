@@ -141,6 +141,7 @@
         AND td.preId = (SELECT dictionaryId FROM t_dictionary WHERE dictionaryName = '订单组')
         WHERE o.outUserId = #{outUserId}
         AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
     </select>
     <!-- 根据orderId查询订单详情 -->
     <select id="selectOrderDetailByOrderId" resultType="com.shenkong.vo.OrderDetailVO">
@@ -226,6 +227,7 @@
         WHERE o.outUserId = #{outUserId}
           AND o.orderStatus = 1
           AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
     </select>
     <!--查询待收货的订单列表 -->
     <select id="selectOrderListByOutUserIdAndStatus2" resultType="com.shenkong.vo.OrderListByOutUserIdVO">
@@ -249,6 +251,7 @@
         WHERE o.outUserId = #{outUserId}
         AND o.orderStatus IN ('2','3')
         AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
     </select>
     <!--查询已完成的订单列表 -->
     <select id="selectOrderListByOutUserIdAndStatus4" resultType="com.shenkong.vo.OrderListByOutUserIdVO">
@@ -272,6 +275,7 @@
         WHERE o.outUserId = #{outUserId}
         AND o.orderStatus = '4'
         AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
     </select>
     <!--根据orderId查询outUserId -->
     <select id="selectOutUserIdByOrderId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
@@ -320,6 +324,7 @@
                  LEFT JOIN t_order_details od ON o.orderId = od.oredrId
         WHERE o.outUserId = #{outUserId} AND o.orderId = #{orderId}
           AND o.delflag = '0'
+        ORDER BY o.orderTime DESC
     </select>
 
     <!-- 更新订单状态 -->
