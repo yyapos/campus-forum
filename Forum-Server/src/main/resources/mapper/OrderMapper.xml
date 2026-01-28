@@ -314,7 +314,7 @@
 
     <select id="selectTakeoutOrders" resultType="com.shenkong.entity.Order">
         SELECT
-        orderId, orderNum, orderTime, paymentAmount,
+        orderId, merchantId, orderNum, orderTime, paymentAmount,
         address, orderStatus, outUserName, merchantName,
         serviceName, serviceStaffName, outUserId
         FROM t_order
