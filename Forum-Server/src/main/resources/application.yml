@@ -44,7 +44,7 @@ wechat:
   mchId: 1677587420
   serialNo: 3BF6917E1943B4E5E1C690A4DA7C83200042BA31
   key: Abcdefghijklmnopqrstuvwxyz105581
-  notifyUrl: https://oa.baoerkeji.com.cn/wx/notify
+  notifyUrl: https://oa.baoerkeji.com.cn/group1/wx/notify
   privateKeyPath: wxkey/apiclient_key.pem
 # 高德地图配置
 amap:
