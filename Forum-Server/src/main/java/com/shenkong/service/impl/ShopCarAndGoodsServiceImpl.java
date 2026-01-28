@@ -381,6 +381,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
         // 8. 返回 UI 渲染数据
         Map<String, Object> resultMap = new HashMap<>();
         resultMap.put("orderId", orderId);
+        resultMap.put("merchantId", merchantId);
         resultMap.put("payBatchNum", payBatchNum);
         resultMap.put("orderNum", orderNum);
         resultMap.put("goodsTotal", goodsTotal);
@@ -550,6 +551,7 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
             Map<String, Object> singleOrderData = new HashMap<>();
             singleOrderData.put("orderId", order.getOrderId());
+            singleOrderData.put("merchantId", cart.getMerchantId());
             singleOrderData.put("orderNum", orderNum);
             singleOrderData.put("merchantName", cart.getMerchantName());
             singleOrderData.put("goodsTotal", goodsSubTotal);
