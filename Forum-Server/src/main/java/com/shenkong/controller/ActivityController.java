@@ -36,7 +36,7 @@ public class ActivityController {
     public Result<IPage<Activity>>  showAllActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(required = false,defaultValue = "1") Integer outUserId
+            @RequestParam(required = false) Integer outUserId
     ){
         return this.activityService.showAllActivity(pageNum, pageSize,outUserId);
     }
@@ -45,7 +45,7 @@ public class ActivityController {
     public Result<IPage<Activity>>  showMyActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(required = false,defaultValue = "1") Integer outUserId
+            @RequestParam(required = false) Integer outUserId
     ){
 
         return this.activityService.showMyActivity(pageNum, pageSize,outUserId);
