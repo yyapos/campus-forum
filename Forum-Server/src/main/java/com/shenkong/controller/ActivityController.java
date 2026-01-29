@@ -5,10 +5,10 @@ import com.shenkong.entity.Activity;
 import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -16,13 +16,12 @@ import java.util.List;
 public class ActivityController {
     @Autowired
     private ActivityService activityService;
-    // 新增：注入活动图片服务
     @Autowired
     private ActivityPictureService activityPictureService;
 
-    // 新增：批量上传活动图片接口
+    // 批量上传活动图片接口（和帖子的/batchUpload逻辑一致）
     @PostMapping("/batchUploadPicture")
-    public Result<List<Integer>> batchUploadPicture(@RequestParam("files") List<MultipartFile> files) {
+    public Result<List<Integer>> batchUploadPicture(@RequestParam("files") List<MultipartFile> files) throws IOException {
         return activityPictureService.batchUploadPicture(files);
     }
 
@@ -47,7 +46,6 @@ public class ActivityController {
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) Integer outUserId
     ){
-
         return this.activityService.showMyActivity(pageNum, pageSize,outUserId);
     }
 
@@ -59,7 +57,6 @@ public class ActivityController {
     ){
         return this.activityService.showMyCreatedActivity(pageNum, pageSize,outUserId);
     }
-
 
     @PostMapping("/updateActivity")
     public Result<Integer> updateActivity(@RequestBody Activity activity){
