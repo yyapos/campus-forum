@@ -59,8 +59,7 @@
         SELECT
         merchantId,
         DATE_FORMAT(orderTime, '%Y-%m') AS month,
-        SUM(paymentAmount) AS deal_amount,
-        COUNT(orderId) AS order_count
+        SUM(merchantProfit) AS deal_amount, COUNT(orderId) AS order_count
         FROM t_order
         WHERE merchantId = #{param.merchantId}
         AND delflag = '0'
@@ -94,8 +93,7 @@
         SELECT
         DATE(orderTime) AS stat_date,
         merchantId,
-        SUM(paymentAmount) AS deal_amount,
-        COUNT(orderId) AS order_count
+        SUM(merchantProfit) AS deal_amount, COUNT(orderId) AS order_count
         FROM t_order
         WHERE delflag = '0'
         AND merchantId = #{param.merchantId}
@@ -130,20 +128,6 @@
         LIMIT #{param.offset}, #{param.pageSize}
     </select>
 
-    <select id="selectDayDetailCount" resultType="java.lang.Long">
-        SELECT COUNT(DISTINCT DATE(orderTime))
-        FROM t_order
-        WHERE delflag = '0'
-        AND merchantId = #{param.merchantId}
-        AND EXISTS (SELECT 1 FROM t_merchant WHERE merchantId = #{param.merchantId} AND status='2' AND delflag='0')
-        <if test="param.statDate != null and param.statDate != ''">
-            AND DATE(orderTime) = #{param.statDate}
-        </if>
-        <if test="param.statDate == null and param.month != null and param.month != ''">
-            AND DATE_FORMAT(orderTime, '%Y-%m') = #{param.month}
-        </if>
-    </select>
-
     <select id="selectMonthTotalList" resultType="com.shenkong.dto.MerchantMonthiltotalDTO">
         SELECT
         m.merchantId AS merchantId,
@@ -161,8 +145,7 @@
         SELECT
         merchantId,
         DATE_FORMAT(orderTime, '%Y-%m') AS month,
-        SUM(paymentAmount) AS deal_amount,
-        COUNT(orderId) AS order_count
+        SUM(merchantProfit) AS deal_amount, COUNT(orderId) AS order_count
         FROM t_order
         WHERE delflag = '0'
         GROUP BY merchantId, DATE_FORMAT(orderTime, '%Y-%m')
@@ -190,25 +173,6 @@
         LIMIT #{param.offset}, #{param.pageSize}
     </select>
 
-    <select id="selectMonthTotalCount" resultType="java.lang.Long">
-        SELECT COUNT(*)
-        FROM t_merchant m
-        CROSS JOIN (
-        <include refid="allMonthsFrom2025"/>
-        ) ml
-        WHERE m.status = '2'
-        AND m.delflag = '0'
-        <if test="param.merchantName != null and param.merchantName != ''">
-            AND m.merchantName LIKE CONCAT('%', #{param.merchantName}, '%')
-        </if>
-        <if test="param.month != null and param.month != ''">
-            AND ml.month = #{param.month}
-        </if>
-        <if test="param.year != null and param.year != ''">
-            AND LEFT(ml.month, 4) = #{param.year}
-        </if>
-    </select>
-
     <select id="selectYearTotalList" resultType="com.shenkong.dto.MerchantYeartotalDTO">
         SELECT
             m_info.merchantId AS merchantId,
@@ -222,8 +186,7 @@
             SELECT
             merchantId,
             DATE_FORMAT(orderTime, '%Y') AS year,
-            SUM(paymentAmount) AS deal_amount,
-            COUNT(orderId) AS order_count,
+            SUM(merchantProfit) AS deal_amount, COUNT(orderId) AS order_count,
             0 AS pay_amount
             FROM t_order
             WHERE merchantId = #{param.merchantId} AND delflag = '0'
@@ -250,6 +213,36 @@
         ORDER BY t_all.year ASC
     </select>
 
+    <select id="selectDayDetailCount" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT DATE(orderTime))
+        FROM t_order
+        WHERE delflag = '0'
+        AND merchantId = #{param.merchantId}
+        AND EXISTS (SELECT 1 FROM t_merchant WHERE merchantId = #{param.merchantId} AND status='2' AND delflag='0')
+        <if test="param.statDate != null and param.statDate != ''">
+            AND DATE(orderTime) = #{param.statDate}
+        </if>
+        <if test="param.statDate == null and param.month != null and param.month != ''">
+            AND DATE_FORMAT(orderTime, '%Y-%m') = #{param.month}
+        </if>
+    </select>
+
+    <select id="selectMonthTotalCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_merchant m
+        CROSS JOIN (<include refid="allMonthsFrom2025"/>) ml
+        WHERE m.status = '2' AND m.delflag = '0'
+        <if test="param.merchantName != null and param.merchantName != ''">
+            AND m.merchantName LIKE CONCAT('%', #{param.merchantName}, '%')
+        </if>
+        <if test="param.month != null and param.month != ''">
+            AND ml.month = #{param.month}
+        </if>
+        <if test="param.year != null and param.year != ''">
+            AND LEFT(ml.month, 4) = #{param.year}
+        </if>
+    </select>
+
     <select id="selectYearTotalCount" resultType="java.lang.Long">
         SELECT COUNT(DISTINCT year) FROM (
                                              SELECT DATE_FORMAT(orderTime, '%Y') AS year
@@ -266,9 +259,7 @@
     <select id="checkMerchantValid" resultType="java.lang.Boolean">
         SELECT EXISTS (
             SELECT 1 FROM t_merchant
-            WHERE merchantId = #{merchantId}
-              AND status = '2'
-              AND delflag = '0'
+            WHERE merchantId = #{merchantId} AND status = '2' AND delflag = '0'
         )
     </select>
 
