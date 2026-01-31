@@ -65,4 +65,7 @@ public class Activity {
     private Integer isJoin;
 
     private String activityPosition;
+
+    @TableField(exist = false)
+    private List<ActivityComment> comments;
 }

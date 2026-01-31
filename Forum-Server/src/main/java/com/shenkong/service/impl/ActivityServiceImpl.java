@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.shenkong.dao.ActivityCommentDao;
 import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
+import com.shenkong.entity.ActivityComment;
 import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
@@ -25,6 +27,9 @@ import java.util.Map;
 public class ActivityServiceImpl implements ActivityService {
     @Autowired
     private ActivityDao activityDao;
+
+    @Autowired
+    private ActivityCommentDao activityCommentDao;
     // 新增：注入活动图片服务
     @Autowired
     private ActivityPictureService activityPictureService;
@@ -147,6 +152,14 @@ public class ActivityServiceImpl implements ActivityService {
         if (activity == null) {
             return Result.error("未找到ID为" + id + "的活动");
         }
+
+        List<ActivityComment> firstIds = activityCommentDao.selectFirstIdsByActivityId(id,0);
+        for (ActivityComment firstId : firstIds) {
+            // 递归查询子评论
+            List<ActivityComment> children = activityCommentDao.selectFirstIdsByActivityId(id,firstId.getCommentId());
+            firstId.setChildren(children);
+        }
+        activity.setComments(firstIds);
 
         // 3. 查询用户关联的活动、点赞列表（提前查，避免后续重复查）
         List<Integer> joinList = this.activityDao.selectActivities(outUserId);
