@@ -63,4 +63,6 @@ public class Activity {
 
     @TableField(exist = false)
     private Integer isJoin;
+
+    private String activityPosition;
 }
