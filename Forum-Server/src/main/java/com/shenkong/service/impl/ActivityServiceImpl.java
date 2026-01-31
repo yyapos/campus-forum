@@ -1,13 +1,13 @@
 package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
-import com.shenkong.entity.Activitydetails;
 import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
@@ -82,6 +84,35 @@ public class ActivityServiceImpl implements ActivityService {
         return Result.success(page1);
     }
 
+
+    // 新增：showAdminActivity（管理员查询所有活动）
+    @Override
+    public Result<Map<String, Object>> showAdminActivity(Integer pageNum, Integer pageSize) {
+        HashMap<String, Object> map = new HashMap<>();
+
+        // 1. 分页参数校验
+        pageNum = pageNum == null || pageNum < 1 ? 1 : pageNum;
+        pageSize = pageSize == null || pageSize < 1 ? 10 : pageSize;
+        IPage<Activity> page = new Page<>(pageNum, pageSize);
+
+        // 2. 用QueryWrapper替代LambdaQueryWrapper
+        QueryWrapper<Activity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("delflag", "0")
+                // 核心：直接写原生排序SQL，QueryWrapper支持
+                .orderByAsc("CASE WHEN status = '0' THEN 1 ELSE 2 END")
+                .orderByDesc("createTime");
+
+        // 3. 执行分页查询
+        IPage<Activity> activityPage = activityDao.selectPage(page, queryWrapper);
+
+        // 4. 封装结果
+        map.put("activityList", activityPage.getRecords());
+        map.put("total", activityPage.getTotal());
+        map.put("current", activityPage.getCurrent());
+        map.put("size", activityPage.getSize());
+        return Result.success(map);
+    }
+
     // 原有方法：updateActivity（保持不变）
     @Override
     public Result<Integer> updateActivity(Activity activity) {
@@ -103,27 +134,62 @@ public class ActivityServiceImpl implements ActivityService {
     // 改造：查询活动+返回图片URL
     @Override
     public Result<Activity> selectOneActivity(Integer id, Integer outUserId) {
+        // 1. 第一步：参数合法性校验（提前拦截无效参数）
+        if (id == null || id < 1) {
+            return Result.error("活动ID不能为空且必须为正整数");
+        }
+        if (outUserId == null || outUserId < 1) {
+            return Result.error("用户ID不能为空且必须为正整数");
+        }
+
+        // 2. 查询活动主体，立即判空！
         Activity activity = this.activityDao.selectOneActivity(id);
-        List<Integer> list = this.activityDao.selectActivities(outUserId);
-        List<Integer> likes = this.activityDao.selectLikes(outUserId);
-        // 新增：查询图片URL并设置
+        if (activity == null) {
+            return Result.error("未找到ID为" + id + "的活动");
+        }
+
+        // 3. 查询用户关联的活动、点赞列表（提前查，避免后续重复查）
+        List<Integer> joinList = this.activityDao.selectActivities(outUserId);
+        List<Integer> likeList = this.activityDao.selectLikes(outUserId);
+
+        // 4. 查询活动图片URL
         Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(id);
         if (imgUrlsResult.isSuccess()) {
+            // 此时activity非空，可安全调用setImgUrls
             activity.setImgUrls(imgUrlsResult.getData());
-            activity.setIsJoin(list.contains(activity.getActivityId()) ? 1 : 0);
-            Integer playeramount = activityDao.selectAmount(activity.getActivityId());
-            activity.setPlayeramount(playeramount);
-
-            activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
+        } else {
+            // 图片查询失败时，显式设为null，避免后续空指针
+            activity.setImgUrls(null);
         }
+
+        // 5. 设置是否参与（先判空activity.getActivityId()，双重保险）
+        Integer activityId = activity.getActivityId();
+        if (activityId != null) {
+            activity.setIsJoin(joinList.contains(activityId) ? 1 : 0);
+            // 查询参与人数
+            Integer playerAmount = activityDao.selectAmount(activityId);
+            activity.setPlayeramount(playerAmount == null ? 0 : playerAmount); // 人数为空设为0
+            // 设置是否点赞
+            activity.setIsLike(likeList.contains(activityId) ? 1 : 0);
+        } else {
+            // 极端情况：活动ID为空，默认设为未参与、未点赞
+            activity.setIsJoin(0);
+            activity.setPlayeramount(0);
+            activity.setIsLike(0);
+        }
+
+        // 6. 返回最终结果（此时activity一定非空）
         return Result.success(activity);
     }
 
     @Override
-    public Result<IPage<Activity>> showMyActivity(Integer pageNum, Integer pageSize, Integer outUserId) {
+    public Result<Object> showMyActivity(Integer pageNum, Integer pageSize, Integer outUserId) {
         Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<Integer> list = this.activityDao.selectActivities(outUserId);
+        if (list.size()==0){
+            return Result.success("您暂无活动");
+        }
 
         lambdaQueryWrapper.eq(Activity::getDelflag,"0")
                 .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list);
@@ -153,12 +219,12 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     @Override
-    public Result<IPage<Activity>> showMyCreatedActivity(Integer pageNum, Integer pageSize, Integer outUserId) {
+    public Result<Object> showMyCreatedActivity(Integer pageNum, Integer pageSize, Integer outUserId) {
         Page<Activity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Activity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<Integer> list = this.activityDao.selectActivities(outUserId);
         lambdaQueryWrapper.eq(Activity::getDelflag,"0")
-                .eq(Activity::getStatus,1)
+                .eq(Activity::getStatus,"2")
                 .in(CollectionUtils.isNotEmpty(list), Activity::getActivityId, list)
                 .eq(Activity::getOutUserId,outUserId);
         Page<Activity> page1 = this.activityDao.selectPage(page, lambdaQueryWrapper);
@@ -166,6 +232,7 @@ public class ActivityServiceImpl implements ActivityService {
         List<Integer> activityIdList = this.activityDao.selectLikes(outUserId);
 
         List<Activity> activityList = page1.getRecords();
+
         if (!activityList.isEmpty()) {
             for (Activity activity : activityList) {
                 // 新增：判断是否已报名

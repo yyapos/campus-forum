@@ -88,14 +88,20 @@ public class RoleServiceImpl implements RoleService {
         Role role = new Role();
         System.out.println(roleDTO);
         BeanUtils.copyProperties(roleDTO,role);
+        List<String> roleNames = roleDao.getRoleNames();
+        if (roleNames.contains(roleDTO.getRoleName())){
+            return Result.error("角色名称已存在");
+        }
+        else {
+            System.out.println(role);
+            this.roleDao.insert(role);
+            System.out.println(11);
+            System.out.println(role);
+            this.roleDao.insertRoleMenu(role);
+            System.out.println(2);
+            return Result.success();
+        }
 
-        System.out.println(role);
-        this.roleDao.insert(role);
-        System.out.println(11);
-        System.out.println(role);
-        this.roleDao.insertRoleMenu(role);
-        System.out.println(2);
-        return Result.success();
     }
 
     @Override

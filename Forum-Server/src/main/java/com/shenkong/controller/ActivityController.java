@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/activity")
@@ -40,8 +41,16 @@ public class ActivityController {
         return this.activityService.showAllActivity(pageNum, pageSize,outUserId);
     }
 
+    @GetMapping("/showAdminActivity")
+    public Result<Map<String, Object>>  showAdminActivity(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
+    ){
+        return this.activityService.showAdminActivity(pageNum, pageSize);
+    }
+
     @GetMapping("/showMyActivity")
-    public Result<IPage<Activity>>  showMyActivity(
+    public Result<Object>  showMyActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) Integer outUserId
@@ -50,7 +59,7 @@ public class ActivityController {
     }
 
     @RequestMapping("showMyCreatedActivity")
-    public Result<IPage<Activity>> showMyCreatedActivity(
+    public Result<Object> showMyCreatedActivity(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false,defaultValue = "1") Integer outUserId
