@@ -6,6 +6,8 @@ import com.shenkong.entity.Post;
 import com.shenkong.util.Result;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
+
 /**
  * @Author: shenkong_wang
  * @Description: TODO
@@ -23,7 +25,10 @@ public interface ActivityService {
 
     Result<Activity> selectOneActivity(Integer id, Integer outUserId);
 
-    Result<IPage<Activity>> showMyActivity(Integer pageNum, Integer pageSize, Integer outUserId);
+    Result<Object> showMyActivity(Integer pageNum, Integer pageSize, Integer outUserId);
 
-    Result<IPage<Activity>> showMyCreatedActivity(Integer pageNum, Integer pageSize, Integer outUserId);
+    Result<Object> showMyCreatedActivity(Integer pageNum, Integer pageSize, Integer outUserId);
+
+    Result<Map<String, Object>> showAdminActivity(Integer pageNum, Integer pageSize);
 }
+

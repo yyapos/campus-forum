@@ -92,10 +92,6 @@ public class PostController {
         // 更规范的方式：在PostService接口中添加getPostById方法，此处直接调用postService.getPostById(postId)
     }
 
-    @RequestMapping("showMany")
-    public Result<Map<String,Integer>> showMany(@RequestParam Integer outUserId){
-        return this.postService.showMany(outUserId);
-    }
 
     @RequestMapping("/getPostAndUserMessage")
     public Result<Map<String,Integer>> getPostAndUserMessage(@RequestParam Integer schoolId){

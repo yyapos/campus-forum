@@ -16,13 +16,13 @@ import java.util.List;
 @Mapper
 public interface ActivityDao extends BaseMapper<Activity> {
 
-    @Select("select * from t_activity where activityId = #{id} and status = 1")
+    @Select("select * from t_activity where activityId = #{id} and status = 2")
     Activity selectOneActivity(Integer id);
 
-    @Select("select count(*) from t_activitydetails where activityId = #{activityId} and status = 1")
+    @Select("select count(*) from t_activitydetails where activityId = #{activityId} and status = 2")
     Integer selectAmount(Integer activityId);
 
-    @Select("select activityId from t_activitydetails where outUserId = #{outUserId} and status = 1")
+    @Select("select activityId from t_activitydetails where outUserId = #{outUserId} and status = 2")
     List<Integer> selectActivities(Integer outUserId);
 
     @Select("select activityId from t_outuser_activity where outUserId = #{outUserId}")

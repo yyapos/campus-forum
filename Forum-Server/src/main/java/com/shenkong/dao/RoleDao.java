@@ -24,6 +24,6 @@ public interface RoleDao extends BaseMapper<Role> {
     int deleteRoleMenu(int roleId);
 
 
-
-
+    @Select("select roleName from t_role")
+    List<String> getRoleNames();
 }
