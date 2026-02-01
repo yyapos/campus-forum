@@ -18,10 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
@@ -118,6 +115,11 @@ public class ActivityServiceImpl implements ActivityService {
         return Result.success(map);
     }
 
+    @Override
+    public Activity getById(Integer activityId) {
+        return this.activityDao.selectActivityById(activityId);
+    }
+
     // 原有方法：updateActivity（保持不变）
     @Override
     public Result<Integer> updateActivity(Activity activity) {
@@ -153,13 +155,21 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("未找到ID为" + id + "的活动");
         }
 
-        List<ActivityComment> firstIds = activityCommentDao.selectFirstIdsByActivityId(id,0);
-        for (ActivityComment firstId : firstIds) {
-            // 递归查询子评论
-            List<ActivityComment> children = activityCommentDao.selectFirstIdsByActivityId(id,firstId.getCommentId());
-            firstId.setChildren(children);
+        // 1. 先查询活动的一级评论（parentId = "0"），这里复用 ActivityCommentDao 的 selectFirstLevelCommentsByActivityId 方法
+// 注：pageNum=0、pageSize=0 表示查询所有一级评论（若需要分页可传具体数值）
+        List<ActivityComment> firstLevelComments = activityCommentDao.selectFirstLevelCommentsByActivityId(id, 0, 0);
+
+// 2. 遍历一级评论，递归查询所有子回复（复用 ActivityCommentServiceImpl 里的 collectAllReplies 逻辑）
+        for (ActivityComment firstComment : firstLevelComments) {
+            List<ActivityComment> allReplies = new ArrayList<>();
+            // 调用递归收集回复的方法（需把这个方法抽出来，或直接写在这里）
+            collectAllReplies(firstComment.getCommentId().toString(), allReplies, activityCommentDao);
+            // 给一级评论设置子回复列表
+            firstComment.setChildren(allReplies);
         }
-        activity.setComments(firstIds);
+
+// 3. 给 Activity 实体设置评论列表（需给 Activity 实体新增 comments 字段）
+        activity.setComments(firstLevelComments);
 
         // 3. 查询用户关联的活动、点赞列表（提前查，避免后续重复查）
         List<Integer> joinList = this.activityDao.selectActivities(outUserId);
@@ -263,5 +273,28 @@ public class ActivityServiceImpl implements ActivityService {
         }
 
         return Result.success(page1);
+    }
+
+    /**
+     * 递归收集指定父评论的所有子回复
+     * @param parentId 父评论ID
+     * @param allReplies 存储所有回复的列表
+     * @param activityCommentDao DAO层对象（需注入）
+     */
+    private void collectAllReplies(String parentId, List<ActivityComment> allReplies, ActivityCommentDao activityCommentDao) {
+        Queue<String> parentIdQueue = new LinkedList<>();
+        parentIdQueue.add(parentId);
+
+        while (!parentIdQueue.isEmpty()) {
+            String currentParentId = parentIdQueue.poll();
+            // 调用 ActivityCommentDao 的 selectRepliesByParentId 方法查询直接回复
+            List<ActivityComment> directReplies = activityCommentDao.selectRepliesByParentId(currentParentId);
+            if (CollectionUtils.isEmpty(directReplies)) {
+                continue;
+            }
+            allReplies.addAll(directReplies);
+            // 把当前回复的ID加入队列，继续查询它的子回复
+            directReplies.forEach(reply -> parentIdQueue.add(reply.getCommentId().toString()));
+        }
     }
 }

@@ -30,5 +30,7 @@ public interface ActivityService {
     Result<Object> showMyCreatedActivity(Integer pageNum, Integer pageSize, Integer outUserId);
 
     Result<Map<String, Object>> showAdminActivity(Integer pageNum, Integer pageSize);
+
+    Activity getById(Integer activityId);
 }
 
