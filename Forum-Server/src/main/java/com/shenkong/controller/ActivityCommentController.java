@@ -1,14 +1,17 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.shenkong.dao.ActivityDao;
 import com.shenkong.entity.Activity;
 import com.shenkong.entity.ActivityComment;
 import com.shenkong.service.ActivityCommentService;
+import com.shenkong.service.ActivityPictureService;
 import com.shenkong.service.ActivityService;
 import com.shenkong.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +24,13 @@ import java.util.Map;
 public class ActivityCommentController {
 
     @Autowired
+    private ActivityPictureService activityPictureService;
+
+    @Autowired
     private ActivityService activityService;
 
+    @Autowired
+    private ActivityDao activityDao;
     @Autowired
     private ActivityCommentService activityCommentService;
 
@@ -35,10 +43,29 @@ public class ActivityCommentController {
         Map<String, Object> result = new HashMap<>();
         // 补充：需注入 ActivityService 查询活动基础信息
         Activity activity = activityService.getById(activityId);
+
         String userName = activityCommentService.selectUserName(activity.getOutUserId());
         activity.setUserName(userName);
 
+        List<Integer> activityIdList = this.activityDao.selectActivities(userId);
+        List<Integer> likes = this.activityDao.selectLikes(userId);
+
         List<ActivityComment> comments = activityCommentService.getActivityCommentsWithReplies(activityId, userId, pageNum, pageSize);
+        // 补充：判断用户是否已点赞
+
+        comments.forEach(comment -> {
+            activity.setIsLike(likes.contains(activity.getActivityId()) ? 1 : 0);
+            activity.setIsJoin(activityIdList.contains(activity.getActivityId()) ? 1 : 0);
+            Result<List<String>> imgUrlsResult = activityPictureService.getImgUrlsByActivityId(activity.getActivityId());
+            Integer playeramount = activityDao.selectAmount(activity.getActivityId());
+            activity.setPlayeramount(playeramount);
+            if (imgUrlsResult.isSuccess()) {
+                activity.setImgUrls(imgUrlsResult.getData());
+            } else {
+                activity.setImgUrls(new ArrayList<>()); // 避免null，返回空列表
+            }
+        });
+
         Integer total = activityCommentService.getTotal(activityId);
 
         result.put("total", total);
