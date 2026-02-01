@@ -41,6 +41,7 @@ public class Activity {
      */
     private Integer forwardNum;
 
+    @TableField(exist = false)
     private String userName;
 
     /**
