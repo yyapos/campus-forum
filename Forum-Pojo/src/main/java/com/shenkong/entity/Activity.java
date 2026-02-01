@@ -41,6 +41,8 @@ public class Activity {
      */
     private Integer forwardNum;
 
+    private String userName;
+
     /**
      * 收藏数
      */
@@ -68,4 +70,5 @@ public class Activity {
 
     @TableField(exist = false)
     private List<ActivityComment> comments;
+
 }

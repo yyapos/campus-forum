@@ -32,4 +32,16 @@ public class ActivityComment {
 
     @TableField(exist = false)
     private List<ActivityComment> children;
+
+    // 补充字段（非数据库字段）
+    @TableField(exist = false)
+    private String userName; // 评论者用户名
+    @TableField(exist = false)
+    private String avatar; // 评论者头像
+    @TableField(exist = false)
+    private Integer isLike; // 是否点赞（1/0）
+    @TableField(exist = false)
+    private String tocommentName; // 回复对象用户名
+    @TableField(exist = false)
+    private String activityTitle;
 }

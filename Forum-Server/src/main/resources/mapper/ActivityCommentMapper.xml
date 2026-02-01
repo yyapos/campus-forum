@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.ActivityCommentDao">
+    <!-- 1. 新增点赞关联记录 -->
+    <insert id="addLikeComment">
+        insert into t_outuser_activity_comment(outUserId, commentId) VALUES (#{userId},#{id})
+    </insert>
+
+    <!-- 2. 删除点赞关联记录 -->
+    <delete id="deleteLikeComment">
+        delete from t_outuser_activity_comment where commentId = #{id} and outUserId = #{userId}
+    </delete>
+
+    <!-- 3. 分页查询活动一级评论 -->
+    <select id="selectFirstLevelCommentsByActivityId" resultType="com.shenkong.entity.ActivityComment">
+        SELECT * FROM t_activity_comment
+        WHERE activityId = #{activityId} AND parentId = '0'
+        ORDER BY commentId DESC limit #{pageNum},#{pageSize}
+    </select>
+
+    <!-- 4. 查询指定评论的回复 -->
+    <select id="selectRepliesByParentId" resultType="com.shenkong.entity.ActivityComment">
+        SELECT * FROM t_activity_comment
+        WHERE parentId = #{parentId}
+        ORDER BY commentTime ASC
+    </select>
+
+    <!-- 5. 查询用户点赞过的活动评论ID -->
+    <select id="getLike" resultType="java.lang.Integer">
+        select commentId from t_outuser_activity_comment where outUserId = #{userId}
+    </select>
+
+    <!-- 6. 按活动ID+用户ID分页查询评论 -->
+    <select id="getList" resultType="com.shenkong.entity.ActivityComment">
+        select * from t_activity_comment
+        where userId = #{userId} and activityId = #{activityId}
+        limit #{pageNum},#{pageSize}
+    </select>
+</mapper>
