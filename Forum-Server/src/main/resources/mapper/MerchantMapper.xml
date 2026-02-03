@@ -114,4 +114,14 @@
         FROM t_rider_rule
                  LIMIT 1
     </select>
+
+    <select id="selectGoodstypeIdsByNames" resultType="string">
+        SELECT GROUP_CONCAT(goodsTypeId)
+        FROM t_goodstype
+        WHERE goodsTypeName IN
+        <foreach collection="names" item="name" open="(" separator="," close=")">
+            #{name}
+        </foreach>
+        AND delflag = '0'
+    </select>
 </mapper>

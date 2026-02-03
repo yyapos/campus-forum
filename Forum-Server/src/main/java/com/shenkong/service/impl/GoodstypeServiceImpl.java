@@ -11,6 +11,7 @@ import com.shenkong.dto.GoodstypeDTO;
 import com.shenkong.entity.Goodstype;
 import com.shenkong.service.GoodstypeService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodstypeSimpleVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -257,8 +258,8 @@ public class GoodstypeServiceImpl implements GoodstypeService {
      * 商家端：获取可选分类名称列表（平级列表，过滤自身主分类）
      */
     @Override
-    public Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId) {
-        // 1. 查询所有可见分类（系统公共 或 属于当前商家）
+    public Result<List<GoodstypeSimpleVO>> getMerchantGoodstypeNames(Integer currentMerchantId) {
+        // 1. 查询可见分类
         LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.and(w -> w.eq(Goodstype::getMerchantId, 0)
                         .or()
@@ -266,20 +267,15 @@ public class GoodstypeServiceImpl implements GoodstypeService {
                 .eq(Goodstype::getStatus, "0")
                 .orderByAsc(Goodstype::getSort);
 
-        List<Goodstype> allVisibleTypes = goodstypeDao.selectList(queryWrapper);
+        List<Goodstype> entities = goodstypeDao.selectList(queryWrapper);
 
-        // 2. 过滤掉该商家自己的顶级“名字”分类，并提取名称列表
-        List<String> typeNames = allVisibleTypes.stream()
-                .filter(item -> {
-                    // 只有当分类是顶级(preId=0)且属于该商家时，才进行过滤排除
-                    boolean isMyRoot = (item.getPreId() == 0 && item.getMerchantId().equals(currentMerchantId));
-                    return !isMyRoot;
-                })
-                .map(Goodstype::getGoodsTypeName)
-                .distinct()
+        // 2. 过滤掉商家根分类并转换为 SimpleVO
+        List<GoodstypeSimpleVO> voList = entities.stream()
+                .filter(item -> !(item.getPreId() == 0 && item.getMerchantId().equals(currentMerchantId)))
+                .map(item -> new GoodstypeSimpleVO(item.getGoodsTypeId(), item.getGoodsTypeName()))
                 .collect(Collectors.toList());
 
-        return Result.success(typeNames);
+        return Result.success(voList);
     }
 
 
