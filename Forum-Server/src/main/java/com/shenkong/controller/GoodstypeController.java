@@ -6,6 +6,7 @@ import com.shenkong.entity.Goodstype;
 import com.shenkong.entity.Merchant;
 import com.shenkong.service.GoodstypeService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodstypeSimpleVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -84,8 +85,7 @@ public class GoodstypeController {
      * 前端调用示例：/goodstype/getMerchantGoodstypeNames?merchantId=1
      */
     @RequestMapping("/getMerchantGoodstypeNames")
-    public Result<List<String>> getMerchantGoodstypeNames(@RequestParam Integer merchantId) {
-        // 直接校验参数
+    public Result<List<GoodstypeSimpleVO>> getMerchantGoodstypeNames(@RequestParam Integer merchantId) {
         if (merchantId == null) {
             return Result.error("商家ID不能为空");
         }

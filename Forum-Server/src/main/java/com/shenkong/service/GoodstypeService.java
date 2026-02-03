@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.GoodstypeDTO;
 import com.shenkong.entity.Goodstype;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodstypeSimpleVO;
 
 import java.util.List;
 
@@ -49,7 +50,7 @@ public interface GoodstypeService {
     /**
      * 商家端：获取可选分类名称列表（过滤掉商家自身主分类）
      */
-    Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId);
+    Result<List<GoodstypeSimpleVO>> getMerchantGoodstypeNames(Integer currentMerchantId);
 
     /**
      * 商家端：添加私有子分类

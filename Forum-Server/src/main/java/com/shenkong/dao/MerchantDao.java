@@ -101,4 +101,13 @@ public interface MerchantDao extends BaseMapper<Merchant> {
 
     // 获取配送费设置规则
     RiderRuleDTO selectRiderRule();
+
+
+    // 商家，查询各部分的id
+    /**
+     * 根据经营范围名称列表批量查询对应的 ID 字符串
+     * @param names 名称列表 (如: ["海鲜", "肉蛋"])
+     * @return 逗号分隔的 ID 字符串 (如: "1,13")
+     */
+    String selectGoodstypeIdsByNames(@Param("names") List<String> names);
 }
