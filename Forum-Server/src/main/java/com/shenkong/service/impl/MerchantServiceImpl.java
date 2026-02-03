@@ -743,32 +743,44 @@ public class MerchantServiceImpl implements MerchantService {
                         paths.add(uploadUtil.uploadAvatar(file)); // 使用工具类上传
                     }
                 }
-                // 使用顿号拼接存入数据库，符合业务规范
-                merchantDTO.setLicenseimgs(String.join("、", paths));
+                // 建议统一使用逗号分隔，方便数据库解析
+                merchantDTO.setLicenseimgs(String.join(",", paths));
             } catch (IOException e) {
                 return Result.error("资质图上传失败: " + e.getMessage());
             }
-        }
-
-        // --- 处理经营范围转换逻辑 ---
-        String scopeString = merchantDTO.getBusinessscope();
-        if (merchantDTO.getBusinessScopeList() != null && !merchantDTO.getBusinessScopeList().isEmpty()) {
-            // 将 List 转换为顿号分隔的字符串
-            scopeString = String.join("、", merchantDTO.getBusinessScopeList());
         }
 
         // 3. 构建更新条件：按手机号匹配记录
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getTel, merchantDTO.getTel());
 
-        // 4. 设置更新字段（补充了 Businessscope 字段）
+        // --- 核心优化点：参考 updateMerchant 处理经营范围 ---
+        if (merchantDTO.getBusinessScopeList() != null && !merchantDTO.getBusinessScopeList().isEmpty()) {
+            // A. 名称清洗：去除空格，确保匹配精准度
+            List<String> cleanNames = merchantDTO.getBusinessScopeList().stream()
+                    .filter(name -> name != null && !name.trim().isEmpty())
+                    .map(String::trim)
+                    .collect(Collectors.toList());
+
+            // B. 文字展示字段：使用顿号分隔
+            String scopeString = String.join("、", cleanNames);
+            updateWrapper.set(Merchant::getBusinessscope, scopeString);
+
+            // C. ID 强同步：调用 Dao 转换 ID 字符串
+            String scopeIds = merchantDao.selectGoodstypeIdsByNames(cleanNames);
+            updateWrapper.set(Merchant::getBusinessScopeIds, scopeIds != null ? scopeIds : "");
+        }
+        // 兜底逻辑：如果没有 List，尝试使用原始字符串字段
+        else if (merchantDTO.getBusinessscope() != null && !merchantDTO.getBusinessscope().trim().isEmpty()) {
+            updateWrapper.set(Merchant::getBusinessscope, merchantDTO.getBusinessscope());
+        }
+
+        // 4. 设置其他更新字段
         updateWrapper.set(Merchant::getMerchantName, merchantDTO.getMerchantName()) // 商家名
                 .set(Merchant::getPartnerId, merchantDTO.getPartnerId())       // 合伙人
                 .set(Merchant::getPaymentAccount, merchantDTO.getPaymentAccount()) // 打款账户
                 .set(Merchant::getEmail, merchantDTO.getEmail())               // 邮箱
-                .set(Merchant::getLicenseimgs, merchantDTO.getLicenseimgs())   // 营业资质
-                // 关键修正：将处理好的经营范围字符串存入数据库
-                .set(scopeString != null, Merchant::getBusinessscope, scopeString)
+                .set(merchantDTO.getLicenseimgs() != null, Merchant::getLicenseimgs, merchantDTO.getLicenseimgs()) // 营业资质
                 .set(Merchant::getStatus, "1") // 状态设为待审核
                 .set(Merchant::getDel, "0");   // 确保审核可见
 
