@@ -50,7 +50,7 @@ public interface GoodstypeService {
     /**
      * 商家端：获取可选分类名称列表（过滤掉商家自身主分类）
      */
-    Result<List<GoodstypeSimpleVO>> getMerchantGoodstypeNames(Integer currentMerchantId);
+    Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId);
 
     /**
      * 商家端：添加私有子分类

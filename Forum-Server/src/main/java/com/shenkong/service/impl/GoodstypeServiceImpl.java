@@ -258,24 +258,38 @@ public class GoodstypeServiceImpl implements GoodstypeService {
      * 商家端：获取可选分类名称列表（平级列表，过滤自身主分类）
      */
     @Override
-    public Result<List<GoodstypeSimpleVO>> getMerchantGoodstypeNames(Integer currentMerchantId) {
-        // 1. 查询可见分类
+    public Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId) {
+        if (currentMerchantId == null) {
+            return Result.error("商家ID不能为空");
+        }
+
         LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.and(w -> w.eq(Goodstype::getMerchantId, 0)
                         .or()
                         .eq(Goodstype::getMerchantId, currentMerchantId))
                 .eq(Goodstype::getStatus, "0")
+                .eq(Goodstype::getDelflag, "0") // 确保过滤掉已删除项
                 .orderByAsc(Goodstype::getSort);
 
         List<Goodstype> entities = goodstypeDao.selectList(queryWrapper);
 
-        // 2. 过滤掉商家根分类并转换为 SimpleVO
-        List<GoodstypeSimpleVO> voList = entities.stream()
-                .filter(item -> !(item.getPreId() == 0 && item.getMerchantId().equals(currentMerchantId)))
-                .map(item -> new GoodstypeSimpleVO(item.getGoodsTypeId(), item.getGoodsTypeName()))
+        List<String> nameList = entities.stream()
+                .filter(item -> {
+                    // 修改点：只有当是一个真正的商家(id > 0)时，才屏蔽他自己的顶级店名
+                    // 如果是系统管理员(id = 0)，则保留所有 preId = 0 的项
+                    if (currentMerchantId > 0) {
+                        boolean isCurrentMerchantRoot = item.getPreId() == 0
+                                && item.getMerchantId().equals(currentMerchantId);
+                        return !isCurrentMerchantRoot;
+                    }
+                    // 管理员身份下，保留所有查出来的数据
+                    return true;
+                })
+                .map(Goodstype::getGoodsTypeName)
+                .distinct()
                 .collect(Collectors.toList());
 
-        return Result.success(voList);
+        return Result.success(nameList);
     }
 
 

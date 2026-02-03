@@ -85,9 +85,9 @@ public class GoodstypeController {
      * 前端调用示例：/goodstype/getMerchantGoodstypeNames?merchantId=1
      */
     @RequestMapping("/getMerchantGoodstypeNames")
-    public Result<List<GoodstypeSimpleVO>> getMerchantGoodstypeNames(@RequestParam Integer merchantId) {
+    public Result<List<String>> getMerchantGoodstypeNames(@RequestParam Integer merchantId) {
         if (merchantId == null) {
-            return Result.error("商家ID不能为空");
+            return Result.error("ID不能为空");
         }
         return goodstypeService.getMerchantGoodstypeNames(merchantId);
     }
