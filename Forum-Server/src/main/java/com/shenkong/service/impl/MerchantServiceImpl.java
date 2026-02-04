@@ -520,7 +520,7 @@ public class MerchantServiceImpl implements MerchantService {
      * @return 删除结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Result<Integer> delMerchant(Integer merchantId) {
 
         Merchant merchant = merchantDao.selectById(merchantId);
@@ -613,7 +613,7 @@ public class MerchantServiceImpl implements MerchantService {
             return Result.error("文件上传失败: " + e.getMessage());
         }
 
-        // 3. 【核心修复】处理经营范围：确保文字用顿号，ID 列表强同步
+        // 3. 处理经营范围：确保文字用顿号，ID 列表强同步
         if (merchant.getBusinessScopeList() != null && !merchant.getBusinessScopeList().isEmpty()) {
             // A. 关键步骤：去除每个名称前后的空格。解决数据库 IN 查询匹配不全的问题
             List<String> cleanNames = merchant.getBusinessScopeList().stream()
@@ -637,6 +637,7 @@ public class MerchantServiceImpl implements MerchantService {
         // 4. 其他基础字段动态更新逻辑
         if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()){
             updateWrapper.set(Merchant::getMerchantName, merchant.getMerchantName());
+            int i = merchantDao.updateMerchantName(merchant.getMerchantName(),currentMerchantId);
         }
         if (merchant.getTel() != null && !merchant.getTel().trim().isEmpty()){
             updateWrapper.set(Merchant::getTel, merchant.getTel());
@@ -786,6 +787,7 @@ public class MerchantServiceImpl implements MerchantService {
 
         // 5. 执行更新
         int row = merchantDao.update(null, updateWrapper);
+        int i = merchantDao.updateMerName(merchantDTO.getMerchantName(),merchantDTO.getTel());
 
         return row > 0 ? Result.success(row) : Result.error("提交失败，未找到对应手机号的商家");
     }
