@@ -593,7 +593,6 @@ public class MerchantServiceImpl implements MerchantService {
                 updateWrapper.set(Merchant::getLogo, logoPath);
             }
 
-            // --- 处理资质图片增量更新 ---
             if (licenseFiles != null && licenseFiles.length > 0) {
                 List<String> newPaths = new ArrayList<>();
                 for (MultipartFile file : licenseFiles) {
@@ -602,10 +601,8 @@ public class MerchantServiceImpl implements MerchantService {
                     }
                 }
                 if (!newPaths.isEmpty()) {
-                    Merchant currentMerchant = merchantDao.selectById(currentMerchantId);
-                    String oldImgs = currentMerchant.getLicenseimgs();
-                    String finalImgs = (oldImgs != null && !oldImgs.trim().isEmpty())
-                            ? oldImgs + "," + String.join(",", newPaths) : String.join(",", newPaths);
+                    String finalImgs = String.join(",", newPaths); // 仅保留新上传的图片路径
+
                     updateWrapper.set(Merchant::getLicenseimgs, finalImgs);
                 }
             }
