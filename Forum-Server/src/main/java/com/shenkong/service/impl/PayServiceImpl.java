@@ -101,24 +101,25 @@ public class PayServiceImpl implements PayService {
 
      @Override
     public Result<Double> merchantTodayPay(Integer id) {
-        String merchantAccount = this.payDao.selectMerchantAccount(id);
-        if (merchantAccount == null) {
-            return Result.error("商家不存在");
-        }
+         String merchantAccount = this.payDao.selectMerchantAccount(id);
+         if (merchantAccount == null) {
+             return Result.error("商家不存在");
+         }
          LocalDate today = LocalDate.now();
-        LambdaQueryWrapper<PayHistory> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(PayHistory::getReceivingAccount, merchantAccount)
-                .like(PayHistory::getPayTime, today);
-        PayHistory payHistory = this.payHistoryDao.selectOne(lambdaQueryWrapper);
-        double todayPay = 0.0;
-        if (payHistory != null) {
-            todayPay = Double.parseDouble(payHistory.getPayMoney());
-        }
-        if (payHistory == null) {
-            return Result.error("今日未收款");
-        }
-        return Result.success(todayPay);
-    }
+         LambdaQueryWrapper<PayHistory> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+         lambdaQueryWrapper.eq(PayHistory::getReceivingAccount, merchantAccount)
+                 .like(PayHistory::getPayTime, today);
+         List<PayHistory> payHistoryList = this.payHistoryDao.selectList(lambdaQueryWrapper);
+         double todayPay = 0.0;
+         if (payHistoryList != null) {
+             for (PayHistory payHistory : payHistoryList) {
+                 todayPay += Double.parseDouble(payHistory.getPayMoney());
+             }
+         }
+         if (payHistoryList == null) {
+             return Result.error("今日未收款");
+         }
+         return Result.success(todayPay);
 
      @Override
     public Result<Double> merchantAll(Integer id) {
