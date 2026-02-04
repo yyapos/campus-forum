@@ -120,9 +120,10 @@ public class PayServiceImpl implements PayService {
              return Result.error("今日未收款");
          }
          return Result.success(todayPay);
+     }
 
-     @Override
-    public Result<Double> merchantAll(Integer id) {
+            @Override
+         public Result<Double> merchantAll(Integer id) {
         String merchantAccount = this.payDao.selectMerchantAccount(id);
         if (merchantAccount == null) {
             return Result.error("商家不存在");
