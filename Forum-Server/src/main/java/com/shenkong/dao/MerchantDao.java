@@ -13,6 +13,7 @@ import io.lettuce.core.dynamic.annotation.Key;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -110,4 +111,11 @@ public interface MerchantDao extends BaseMapper<Merchant> {
      * @return 逗号分隔的 ID 字符串 (如: "1,13")
      */
     String selectGoodstypeIdsByNames(@Param("names") List<String> names);
+
+
+    @Update("update t_goodstype set goodsTypeName = #{goodsTypeName} where merchantId = #{merchantId} and preId = 0 and delflag = '0'")
+    Integer updateMerchantName(@Param("goodsTypeName") String merchantName,@Param("merchantId") Integer merchantId);
+
+    @Update("update t_goodstype set goodsTypeName = #{goodsTypeName} where goodsTypeName = #{tel} and preId = 0 and delflag = '0'")
+    Integer updateMerName(@Param("goodsTypeName") String merchantName,@Param("tel") String tel);
 }

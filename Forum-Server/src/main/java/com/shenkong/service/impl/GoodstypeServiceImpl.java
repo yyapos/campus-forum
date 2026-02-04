@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.GoodstypeDao;
 import com.shenkong.dto.GoodstypeDTO;
 import com.shenkong.entity.Goodstype;
+import com.shenkong.entity.Merchant;
 import com.shenkong.service.GoodstypeService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.GoodstypeSimpleVO;
@@ -306,8 +307,11 @@ public class GoodstypeServiceImpl implements GoodstypeService {
 
         // 1. 自动获取商家名作为根节点名称
         String merchantName = goodstypeDao.selectMerchantNameById(currentMerchantId);
+        String rootTypeName = null;
         if (merchantName == null) {
-            return Result.error("关联商家不存在");
+            rootTypeName = goodstypeDao.selectMerchantTelById(currentMerchantId);
+            int i = goodstypeDao.updateMerchantNameById(rootTypeName, currentMerchantId);
+            return Result.success();
         }
 
         // 2. 寻找或创建商家主分类
