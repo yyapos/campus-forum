@@ -3,6 +3,7 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Goods;
 import com.shenkong.vo.GoodsInfoVo;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -37,4 +38,7 @@ public interface GoodsDao extends BaseMapper<Goods> {
      * @return 包含完整信息的商品VO列表
      */
     List<GoodsInfoVo> getGoodsListByMerchantId(@Param("merchantId") Integer merchantId);
+
+    @Insert("insert into t_merchant_goods (merchantId, goodsId) values (#{merchantId}, #{goodsId})")
+    void addGoodsAndMerchant(Integer goodsId, Integer merchantId);
 }

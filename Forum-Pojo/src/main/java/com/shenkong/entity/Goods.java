@@ -34,6 +34,9 @@ public class Goods {
      */
     private String goodsName;
 
+    @TableField(exist = false)
+    private Integer merchantId;
+
     /**
      * 商品主图
      */
