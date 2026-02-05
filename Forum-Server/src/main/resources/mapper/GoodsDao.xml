@@ -91,13 +91,15 @@
             mt.modelTypeName AS model_type_name,
             sm.modelId AS model_id,
             sm.modelName AS model_name,
-            sm.modelPrice AS model_price
+            sm.modelPrice AS model_price, m2.modelId AS rel_model_id, m2.modelName AS rel_model_name, m2.modelPrice AS rel_model_price
         FROM t_goods g
                  INNER JOIN t_merchant_goods mg ON g.goodsId = mg.goodsId
                  LEFT JOIN t_merchant m ON mg.merchantId = m.merchantId
                  LEFT JOIN t_goodstype gt ON g.goodsTypeId = gt.goodsTypeId
             -- 详情图关联
                  LEFT JOIN t_goods_image img ON g.goodsId = img.goodsId
+                 LEFT JOIN t_goods_model gm ON g.goodsId = gm.goodsId AND gm.delflag = '0'
+                 LEFT JOIN t_model m2 ON gm.modelId = m2.modelId AND m2.delflag = '0'
             AND img.imageType = 'detail' AND img.delflag = '0'
             -- 规格维度关联 (t_modeltype 表中的 goodsId 关联)
                  LEFT JOIN t_modeltype mt ON g.goodsId = mt.goodsId

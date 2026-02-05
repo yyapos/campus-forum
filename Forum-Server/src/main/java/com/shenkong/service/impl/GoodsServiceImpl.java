@@ -10,6 +10,8 @@ import com.shenkong.dao.ModelTypeDao;
 import com.shenkong.entity.Goods;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
+import com.shenkong.service.GoodsImageService;
+import com.shenkong.service.GoodsModelService;
 import com.shenkong.service.GoodsService;
 import com.shenkong.util.Result;
 import com.shenkong.util.UploadUtil;
@@ -22,8 +24,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @Author: shenkong_wang
@@ -35,10 +40,16 @@ import java.util.List;
 public class GoodsServiceImpl implements GoodsService {
 
     @Autowired
+    private GoodsModelService goodsModelService;
+
+    @Autowired
     private UploadUtil uploadUtil;
 
     @Autowired
     private GoodsDao goodsDao;
+
+    @Autowired
+    private GoodsImageService goodsImageService;
 
     @Autowired
     private ModelDao modelDao;
@@ -47,7 +58,9 @@ public class GoodsServiceImpl implements GoodsService {
     private ModelTypeDao modelTypeDao;
 
     @Override
+    @Transactional(rollbackFor = Exception.class) // 新增事务注解
     public Result<Integer> addGoods(Goods goods) throws IOException {
+        // 原有校验逻辑保留不动
         if (!StringUtils.hasText(goods.getGoodsName())) {
             return Result.error("商品名称不能为空");
         }
@@ -67,21 +80,144 @@ public class GoodsServiceImpl implements GoodsService {
 
         String goodsPictureUrl = null;
         if (goods.getImg() != null && !goods.getImg().isEmpty()) {
-            // 上传图片并获取访问路径
             goodsPictureUrl = uploadUtil.uploadAvatar(goods.getImg());
             goods.setGoodsPicture(goodsPictureUrl);
         }
 
+        // 原有插入逻辑保留
         int insertCount = goodsDao.insert(goods);
         Integer goodsId = goods.getGoodsId();
         goodsDao.addGoodsAndMerchant(goodsId,merchantId);
-        if (insertCount > 0) {
-
-            return Result.success(goodsId);
-        } else {
+        if (insertCount <= 0) {
             return Result.error("商品入库失败");
         }
+
+        // ========== 修改：处理型号关联（新增型号+关联商品） ==========
+        if (goods.getModelTypes() != null && !goods.getModelTypes().isEmpty()) {
+            // 第一步：新增型号，获取自增modelId
+            List<Integer> modelIds = parseAndSaveModelTypeAndModel(goods.getModelTypes(), goodsId);
+            System.out.println("解析后待关联的型号ID：" + modelIds);
+
+            // 第二步：关联商品和型号
+            if (!modelIds.isEmpty()) {
+                Result<Integer> modelResult = goodsModelService.saveGoodsModels(goodsId, modelIds);
+                if (modelResult.getCode() != 200) {
+                    throw new RuntimeException("型号关联保存失败：" + modelResult.getMsg());
+                }
+                System.out.println("商品关联型号成功，数量：" + modelResult.getData());
+            } else {
+                System.out.println("无有效型号ID，跳过关联");
+            }
+        } else {
+            System.out.println("modelTypes为空，跳过型号处理");
+        }
+
+        return Result.success(goodsId);
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class) // 新增事务注解
+    public Result<Integer> updateGoods(Goods goods) {
+        // 原有更新逻辑保留
+        LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(StringUtils.hasText(goods.getGoodsName()),Goods::getGoodsName,goods.getGoodsName())
+                .set(goods.getImg()!=null,Goods::getGoodsPicture,goods.getGoodsPicture())
+                .set(goods.getPrice()!=null,Goods::getPrice,goods.getPrice())
+                .set(goods.getMerchantEarning()!=null,Goods::getMerchantEarning,goods.getMerchantEarning())
+                .set(goods.getPartnerEarning()!=null,Goods::getPartnerEarning,goods.getPartnerEarning())
+                .set(StringUtils.hasText(goods.getShelfStatus()),Goods::getShelfStatus,goods.getShelfStatus())
+                .set(StringUtils.hasText(goods.getStatus()),Goods::getStatus,goods.getStatus())
+                .set(goods.getModelId()!=null,Goods::getModelId,goods.getModelId())
+                .set(goods.getSort()!=null,Goods::getSort,goods.getSort())
+                .set(StringUtils.hasText(goods.getSellingPoint()),Goods::getSellingPoint,goods.getSellingPoint())
+                .set(goods.getGraphicDetails()!=null,Goods::getGraphicDetails,goods.getGraphicDetails())
+                .set(StringUtils.hasText(goods.getDelflag()),Goods::getDelflag,goods.getDelflag())
+                .set(goods.getGoodsTypeId()!=null,Goods::getGoodsTypeId,goods.getGoodsTypeId())
+                .set(goods.getRate()!=null,Goods::getRate,goods.getRate())
+                .set(goods.getGetMoneyType()!=null,Goods::getGetMoneyType,goods.getGetMoneyType())
+                .set(goods.getModel()!=null,Goods::getModel,goods.getModel())
+                .eq(Goods::getGoodsId,goods.getGoodsId());
+        int update = this.goodsDao.update(lambdaUpdateWrapper);
+        if (update <= 0) {
+            return Result.error("商品更新失败");
+        }
+
+        // 原有更新商品基础信息的代码完全保留...
+        Integer goodsId = goods.getGoodsId();
+
+        // ========== 修改：处理型号关联（删除旧关联+新增新型号+重新关联） ==========
+        if (goods.getModelTypes() != null && !goods.getModelTypes().isEmpty()) {
+            // 第一步：删除商品原有型号关联
+            goodsModelService.deleteByGoodsId(goodsId);
+
+            // 第二步：新增型号，获取自增modelId
+            List<Integer> modelIds = parseAndSaveModelTypeAndModel(goods.getModelTypes(), goodsId);
+
+            // 第三步：重新关联商品和型号
+            if (!modelIds.isEmpty()) {
+                Result<Integer> modelResult = goodsModelService.saveGoodsModels(goodsId, modelIds);
+                if (modelResult.getCode() != 200) {
+                    throw new RuntimeException("型号关联更新失败：" + modelResult.getMsg());
+                }
+            }
+        }
+
+        return Result.success(update);
+    }
+
+    private List<Integer> parseAndSaveModelTypeAndModel(Map<String, Map<String, Map<String, Object>>> modelTypes, Integer goodsId) {
+        List<Integer> allModelIds = new ArrayList<>();
+        if (modelTypes == null || modelTypes.isEmpty()) {
+            return allModelIds;
+        }
+
+        for (Map.Entry<String, Map<String, Map<String, Object>>> typeEntry : modelTypes.entrySet()) {
+            String typeName = typeEntry.getKey(); // type1/type2 → 型号类型名称
+            Map<String, Map<String, Object>> modelMap = typeEntry.getValue();
+
+            // 1. 新增型号类型（t_modeltype）
+            ModelType modelType = new ModelType();
+            modelType.setModelTypeName(typeName); // 型号类型名称
+            modelType.setGoodsId(goodsId); // 关联当前商品ID（需把goodsId传入该方法）
+            modelTypeDao.insert(modelType);
+            Integer modelTypeId = modelType.getModelTypeId(); // 自增ID
+            System.out.println("新增型号类型成功：" + typeName + " → modelTypeId=" + modelTypeId);
+
+            // 2. 新增型号（原有逻辑）
+            List<Integer> modelIds = new ArrayList<>();
+            for (Map.Entry<String, Map<String, Object>> modelEntry : modelMap.entrySet()) {
+                String modelKey = modelEntry.getKey();
+                Map<String, Object> modelDetail = modelEntry.getValue();
+
+                String modelName = (String) modelDetail.get("modelName");
+                String modelPicture = (String) modelDetail.get("modelPicture");
+                if (modelName == null || modelName.trim().isEmpty()) {
+                    continue;
+                }
+
+                Model model = new Model();
+                model.setModelName(modelName.trim());
+                model.setModelPicture(modelPicture);
+                model.setStatus("0");
+                model.setDelflag("0");
+                modelDao.insert(model);
+                Integer modelId = model.getModelId();
+                modelIds.add(modelId);
+                allModelIds.add(modelId);
+                System.out.println("新增型号成功：" + modelName + " → modelId=" + modelId);
+            }
+
+            // 3. 关联型号类型和型号（t_modeltypeandmodel）
+            if (!modelIds.isEmpty()) {
+                modelTypeDao.insertModelType(modelTypeId, modelIds);
+                System.out.println("关联型号类型[" + typeName + "]和型号成功，数量：" + modelIds.size());
+            }
+        }
+
+        return allModelIds;
+    }
+
+
 
     @Override
     public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status) {
@@ -105,6 +241,39 @@ public class GoodsServiceImpl implements GoodsService {
             goods.setTypeName(this.goodsDao.getType(goods.getGoodsId()));
         });
         return Result.success(goodsPage);
+    }
+
+
+    @Override
+    public Goods showGoods(Integer id) {
+        // 1. 查询商品基础信息
+        Goods goods = this.goodsDao.showGoods(id);
+        if (goods == null) {
+            return null;
+        }
+
+        // 2. 查询商品关联的型号ID
+        List<Integer> modelIds = goodsModelService.getModelIdsByGoodsId(id);
+        goods.setModelIds(modelIds); // 回写到商品对象
+
+        // 3. 查询型号详情（名称、图片等）
+        if (!modelIds.isEmpty()) {
+            LambdaQueryWrapper<Model> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.in(Model::getModelId, modelIds)
+                    .eq(Model::getDelflag, "0");
+            List<Model> modelList = modelDao.selectList(queryWrapper);
+            goods.setModelList(modelList); // 需在Goods实体新增modelList字段
+        }
+
+        // 4. 查询详情图（调用GoodsImageService）
+        List<String> detailImages = goodsImageService.getDetailImages(id);
+        goods.setDetailImages(detailImages);
+
+        // 5. 原有逻辑保留
+        List<Integer> modelTypeList = this.goodsDao.getModel(goods.getModelId());
+        goods.setModelTypeList(modelTypeList);
+
+        return goods;
     }
 
     @Override
@@ -159,14 +328,6 @@ public class GoodsServiceImpl implements GoodsService {
         return Result.success(insert);
     }
 
-    @Override
-    public Goods showGoods(Integer id) {
-        Goods goods = this.goodsDao.showGoods(id);
-        List<Integer> modelIds = this.goodsDao.getModel(goods.getModelId());
-        goods.setModelTypeList(modelIds);
-        // 移除图片相关逻辑，由Controller层调用GoodsImageService组装
-        return goods;
-    }
 
 
 
@@ -210,31 +371,7 @@ public class GoodsServiceImpl implements GoodsService {
         }
     }
 
-    @Override
-    public Result<Integer> updateGoods(Goods goods) {
-        LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(StringUtils.hasText(goods.getGoodsName()),Goods::getGoodsName,goods.getGoodsName())
-                .set(goods.getImg()!=null,Goods::getGoodsPicture,goods.getGoodsPicture())
-                .set(goods.getPrice()!=null,Goods::getPrice,goods.getPrice())
-                .set(goods.getMerchantEarning()!=null,Goods::getMerchantEarning,goods.getMerchantEarning())
-                .set(goods.getPartnerEarning()!=null,Goods::getPartnerEarning,goods.getPartnerEarning())
-                .set(StringUtils.hasText(goods.getShelfStatus()),Goods::getShelfStatus,goods.getShelfStatus())
-                .set(StringUtils.hasText(goods.getStatus()),Goods::getStatus,goods.getStatus())
-                .set(goods.getModelId()!=null,Goods::getModelId,goods.getModelId())
-                .set(goods.getSort()!=null,Goods::getSort,goods.getSort())
-                .set(StringUtils.hasText(goods.getSellingPoint()),Goods::getSellingPoint,goods.getSellingPoint())
-                .set(goods.getGraphicDetails()!=null,Goods::getGraphicDetails,goods.getGraphicDetails())
-                .set(StringUtils.hasText(goods.getDelflag()),Goods::getDelflag,goods.getDelflag())
-                .set(goods.getGoodsTypeId()!=null,Goods::getGoodsTypeId,goods.getGoodsTypeId())
-                .set(goods.getRate()!=null,Goods::getRate,goods.getRate())
-                .set(goods.getGetMoneyType()!=null,Goods::getGetMoneyType,goods.getGetMoneyType())
-                .set(goods.getModel()!=null,Goods::getModel,goods.getModel())
-                .eq(Goods::getGoodsId,goods.getGoodsId());
-        int update = this.goodsDao.update(lambdaUpdateWrapper);
-        return Result.success(update);
 
-
-    }
 
 
 }

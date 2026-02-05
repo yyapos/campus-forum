@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenkong.dao.GoodsModelDao">
+    <update id="deleteByGoodsId">
+        UPDATE t_goods_model SET delflag = '1' WHERE goodsId = #{goodsId}
+    </update>
+    <select id="selectModelIdsByGoodsId" resultType="java.lang.Integer">
+        SELECT modelId FROM t_goods_model WHERE goodsId = #{goodsId} AND delflag = '0'
+    </select>
+</mapper>
