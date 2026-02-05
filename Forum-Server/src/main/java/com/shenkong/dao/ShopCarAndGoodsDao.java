@@ -4,30 +4,29 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.dto.GoodsRealInfoDTO;
 import com.shenkong.dto.OrderItemDTO;
 import com.shenkong.dto.RiderRuleDTO;
+import com.shenkong.entity.Model;
 import com.shenkong.entity.Order;
 import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.entity.ShopCarAndGoods;
 import com.shenkong.vo.ShopCarItemVO;
-import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 @Mapper
 public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
 
     /**
      * 声明方法：DAO 层直接联查商品和规格表的实时信息
+     * 修改点：参数由 modelId 修改为 List<Integer> modelIds 以支持多维度规格价格累加
      * 对应 ShopCarAndGoodsDao.xml 中的 selectGoodsRealInfo 语句
      * @param goodsId 商品ID
-     * @param modelId 型号ID (用于区分规格)
-     * @return 包含实时价格、状态等信息的 DTO
+     * @param modelIds 规格ID列表
+     * @return 包含实时单价（基础价+规格累加价）、状态等信息的 DTO
      */
-    GoodsRealInfoDTO selectGoodsRealInfo(@Param("goodsId") Integer goodsId, @Param("modelId") Integer modelId);
-
+    GoodsRealInfoDTO selectGoodsRealInfo(@Param("goodsId") Integer goodsId, @Param("modelIds") List<Integer> modelIds);
 
     /**
      * 计算指定子购物车中所有选中商品项的总金额。
@@ -37,7 +36,8 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     BigDecimal sumTotalAmountByCartId(@Param("shopcarId") Long shopcarId);
 
     /**
-     * 查询子购物车下的商品详情 (关联商品表、型号表)
+     * 查询子购物车下的商品详情 (关联商品表、类型表)
+     * 修改点：由于存储变为 modelIds 字符串，XML 内部已去掉直接联查 t_model
      */
     List<ShopCarItemVO> selectDetailedItemsByCartId(@Param("shopcarId") Long shopcarId);
 
@@ -133,7 +133,7 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     String selectMerchantAddressById(@Param("merchantId") Integer merchantId);
 
     /**
-     * 根据订单号查询订单（修复回调中查询订单的问题）
+     * 根据订单号查询订单
      * @param orderNum 订单号
      * @return 订单实体
      */
@@ -159,10 +159,17 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
 
     /**
      * 累加服务人员收益到其余额账户 (t_outuser 表)
-     * @param staffId 服务人员的用户ID (对应 order 表中的 serviceStaffId)
-     * @param profit 需要累加的收益金额 (对应 order 表中的 serviceProfit)
+     * @param staffId 服务人员的用户ID
+     * @param profit 需要累加的收益金额
      */
     int addStaffBalance(@Param("staffId") Integer staffId, @Param("profit") BigDecimal profit);
 
 
+    /**
+     * 批量查询规格名称和价格
+     * 用于 handleItemModels 方法中将 modelIds 字符串还原为文本展示
+     * @param ids 规格ID列表
+     * @return 规格实体列表
+     */
+    List<Model> selectModelNamesByIds(@Param("ids") List<Integer> ids);
 }

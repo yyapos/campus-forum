@@ -133,31 +133,12 @@ public class OrderUserController {
         Integer orderId = (Integer) paramMap.get("orderId");
         return orderUserService.updateOrderStatusToPaid(outUserId, orderId);
     }
+    /**
+     * 查询是否允许线下支付
+     */
     @PostMapping("/checkOfflineTransaction")
     public Result<Object> checkOfflineTransaction(@RequestBody Map<String, Object> paramMap) {
-        Integer serviceId = null;
-        try {
-            // 处理参数类型：兼容Integer/String类型的serviceId
-            Object serviceIdObj = paramMap.get("serviceId");
-            if (serviceIdObj == null) {
-                return Result.error("serviceId不能为空");
-            }
-            if (serviceIdObj instanceof Integer) {
-                serviceId = (Integer) serviceIdObj;
-            } else if (serviceIdObj instanceof String) {
-                // 兼容前端传字符串类型的数字
-                String serviceIdStr = ((String) serviceIdObj).trim();
-                if (!StringUtils.hasText(serviceIdStr)) {
-                    return Result.error("serviceId不能为空");
-                }
-                serviceId = Integer.parseInt(serviceIdStr);
-            } else {
-                return Result.error("serviceId必须为整数类型");
-            }
-        } catch (NumberFormatException e) {
-            return Result.error("serviceId格式错误，必须为整数");
-        }
-
+        Integer serviceId = (Integer)paramMap.get("serviceId");
         return orderUserService.checkOfflineTransactionByServiceId(serviceId);
     }
     /**
@@ -165,28 +146,24 @@ public class OrderUserController {
      */
     @PostMapping("/offlinePays")
     public Result<Object> offlinePay(@RequestBody Map<String, Object> paramMap) {
-        // 解析orderId参数（兼容Integer/String类型）
-        Integer orderId = null;
-        try {
-            Object orderIdObj = paramMap.get("orderId");
-            if (orderIdObj == null) {
-                return Result.error("orderId不能为空");
-            }
-            if (orderIdObj instanceof Integer) {
-                orderId = (Integer) orderIdObj;
-            } else if (orderIdObj instanceof String) {
-                String orderIdStr = ((String) orderIdObj).trim();
-                if (!StringUtils.hasText(orderIdStr)) {
-                    return Result.error("orderId不能为空");
-                }
-                orderId = Integer.parseInt(orderIdStr);
-            } else {
-                return Result.error("orderId必须为整数类型");
-            }
-        } catch (NumberFormatException e) {
-            return Result.error("orderId格式错误，必须为整数");
-        }
-
+        Integer orderId = (Integer)paramMap.get("orderId");
         return orderUserService.offlinePay(orderId);
+    }
+    /**
+     * 删除待接单订单
+     */
+    @RequestMapping("/deleteOrder")
+    public Result<Object> deleteOrder(@RequestBody Map<String, Object> paramMap) {
+        Integer orderId = (Integer)paramMap.get("orderId");
+        return orderUserService.deleteOrder(orderId);
+    }
+    /**
+     * 分页查询服务名称列表
+     */
+    @RequestMapping("/getServiceName")
+    public Result<IPage<ServiceNameVO>> getServiceNameWithPage(@RequestBody Map<String, Integer> paramMap) {
+        Integer pageNum = paramMap.get("pageNum");
+        Integer pageSize = paramMap.get("pageSize");
+        return orderUserService.getServiceNameWithPage(pageNum, pageSize);
     }
 }

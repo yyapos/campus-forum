@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.io.File;
 import java.nio.file.Paths;
 
 /**
@@ -34,8 +35,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // 1. 拼接本地真实路径（兼容 Windows/Linux）
         // 格式必须是 "file:" + 绝对路径 + "/"（结尾的 "/" 不能少，否则映射会出错）
-        String localPath = "file:" + Paths.get(basePath, subDir).toFile().getAbsolutePath() ;
-
+        String localDir = Paths.get(basePath,subDir).toFile().getAbsolutePath();
+//        String localPath = "file:" + Paths.get(basePath, subDir).toFile().getAbsolutePath() ;
+        String localPath  = "file:" +localDir + File.separator;
         // 2. 虚拟路径规则：accessPath + "/**"（对应你原有 /images/partners/**）
         String resourcePattern = accessPath + "**";
         String classpathPath = "classpath:/static/images/partners/";

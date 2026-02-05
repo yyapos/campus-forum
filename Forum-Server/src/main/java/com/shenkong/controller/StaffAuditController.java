@@ -85,4 +85,15 @@ public class StaffAuditController {
         return staffAuditService.deleteServiceSchoolOnly(outUserId, schoolId);
     }
 
+    /**
+     * 获取用户当前校区审核状态
+     * @param outUserId 用户ID
+     * @param schoolId 当前校区ID
+     * @return 审核状态
+     */
+    @RequestMapping("/getAuditStatus")
+    public Result<?> getAuditStatus(@RequestParam Integer outUserId, @RequestParam Integer schoolId) {
+        return staffAuditService.getAuditStatus(outUserId, schoolId);
+    }
+
 }

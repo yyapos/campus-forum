@@ -520,7 +520,7 @@ public class MerchantServiceImpl implements MerchantService {
      * @return 删除结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Result<Integer> delMerchant(Integer merchantId) {
 
         Merchant merchant = merchantDao.selectById(merchantId);
@@ -552,7 +552,7 @@ public class MerchantServiceImpl implements MerchantService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Result<Integer> updateMerchant(Merchant merchant, MultipartFile logoFile, MultipartFile[] licenseFiles) {
-        // 1. 基础校验
+        // 1. 基础校验：必须确保商户 ID 存在
         if (merchant == null || merchant.getMerchantId() == null) {
             return Result.error("商户ID不能为空，无法修改");
         }
@@ -560,12 +560,10 @@ public class MerchantServiceImpl implements MerchantService {
 
         // ============ 精准的 名称+手机号 唯一性校验 ============
         LambdaQueryWrapper<Merchant> checkWrapper = new LambdaQueryWrapper<>();
-        checkWrapper.eq(Merchant::getDelflag, "0")
-                .ne(Merchant::getMerchantId, currentMerchantId); // 始终排除自己
+        checkWrapper.eq(Merchant::getDelflag, "0").ne(Merchant::getMerchantId, currentMerchantId);
 
-        // ① 只有前端传了【商户名称】且不为空时，才校验名称唯一性
         if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()) {
-            checkWrapper.clear(); // 清空原有条件，重新构建
+            checkWrapper.clear();
             checkWrapper.eq(Merchant::getDelflag, "0")
                     .eq(Merchant::getMerchantName, merchant.getMerchantName().trim())
                     .ne(Merchant::getMerchantId, currentMerchantId);
@@ -574,9 +572,8 @@ public class MerchantServiceImpl implements MerchantService {
             }
         }
 
-        // ② 只有前端传了【手机号】且不为空时，才校验手机号唯一性
         if (merchant.getTel() != null && !merchant.getTel().trim().isEmpty()) {
-            checkWrapper.clear(); // 清空原有条件，重新构建
+            checkWrapper.clear();
             checkWrapper.eq(Merchant::getDelflag, "0")
                     .eq(Merchant::getTel, merchant.getTel().trim())
                     .ne(Merchant::getMerchantId, currentMerchantId);
@@ -585,7 +582,7 @@ public class MerchantServiceImpl implements MerchantService {
             }
         }
 
-        // 2. 构造更新构造器
+        // 2. 构造更新构造器 (LambdaUpdateWrapper 确保字段显式出现在 SQL 中)
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getMerchantId, currentMerchantId);
 
@@ -596,7 +593,6 @@ public class MerchantServiceImpl implements MerchantService {
                 updateWrapper.set(Merchant::getLogo, logoPath);
             }
 
-            // --- 处理资质图片增量更新 ---
             if (licenseFiles != null && licenseFiles.length > 0) {
                 List<String> newPaths = new ArrayList<>();
                 for (MultipartFile file : licenseFiles) {
@@ -604,35 +600,41 @@ public class MerchantServiceImpl implements MerchantService {
                         newPaths.add(uploadUtil.uploadAvatar(file));
                     }
                 }
-
                 if (!newPaths.isEmpty()) {
-                    // 获取原有的图片路径
-                    Merchant currentMerchant = merchantDao.selectById(currentMerchantId);
-                    String oldImgs = currentMerchant.getLicenseimgs();
+                    String finalImgs = String.join(",", newPaths); // 仅保留新上传的图片路径
 
-                    String finalImgs;
-                    if (oldImgs != null && !oldImgs.trim().isEmpty()) {
-                        finalImgs = oldImgs + "," + String.join(",", newPaths);
-                    } else {
-                        finalImgs = String.join(",", newPaths);
-                    }
                     updateWrapper.set(Merchant::getLicenseimgs, finalImgs);
                 }
             }
         } catch (IOException e) {
-            e.printStackTrace();
             return Result.error("文件上传失败: " + e.getMessage());
         }
 
-        // 3. 基础字段动态更新逻辑 (保留你原有的全部逻辑)
+        // 3. 处理经营范围：确保文字用顿号，ID 列表强同步
         if (merchant.getBusinessScopeList() != null && !merchant.getBusinessScopeList().isEmpty()) {
-            String scopeString = String.join("、", merchant.getBusinessScopeList());
+            // A. 关键步骤：去除每个名称前后的空格。解决数据库 IN 查询匹配不全的问题
+            List<String> cleanNames = merchant.getBusinessScopeList().stream()
+                    .filter(name -> name != null && !name.trim().isEmpty())
+                    .map(String::trim) // 核心：去除潜在空格，确保匹配 Navicat 中的运行结果
+                    .collect(Collectors.toList());
+
+            // B. 更新文字展示字段 (使用顿号隔开)
+            String scopeString = String.join("、", cleanNames);
             updateWrapper.set(Merchant::getBusinessscope, scopeString);
-        } else if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
+
+            // C. 同步更新 ID 逻辑字段 (调用 selectGoodstypeIdsByNames)
+            // 该逻辑与你 saveBusinessScope 中验证成功的代码完全一致
+            String scopeIds = merchantDao.selectGoodstypeIdsByNames(cleanNames);
+            updateWrapper.set(Merchant::getBusinessScopeIds, scopeIds != null ? scopeIds : "");
+        }
+        else if (merchant.getBusinessscope() != null && !merchant.getBusinessscope().trim().isEmpty()){
             updateWrapper.set(Merchant::getBusinessscope, merchant.getBusinessscope());
         }
+
+        // 4. 其他基础字段动态更新逻辑
         if (merchant.getMerchantName() != null && !merchant.getMerchantName().trim().isEmpty()){
             updateWrapper.set(Merchant::getMerchantName, merchant.getMerchantName());
+            int i = merchantDao.updateMerchantName(merchant.getMerchantName(),currentMerchantId);
         }
         if (merchant.getTel() != null && !merchant.getTel().trim().isEmpty()){
             updateWrapper.set(Merchant::getTel, merchant.getTel());
@@ -671,9 +673,8 @@ public class MerchantServiceImpl implements MerchantService {
             updateWrapper.set(Merchant::getIsopen, merchant.getIsopen());
         }
 
-        // 4. 执行更新
+        // 5. 执行更新
         int row = merchantDao.update(null, updateWrapper);
-
         return row > 0 ? Result.success(row) : Result.error("修改商户资料失败");
     }
 
@@ -694,29 +695,29 @@ public class MerchantServiceImpl implements MerchantService {
      * 商家端：保存经营范围实现
      */
     @Override
-    @Transactional(rollbackFor = Exception.class) // 开启事务保障数据一致性
+    @Transactional(rollbackFor = Exception.class)
     public Result<Integer> saveBusinessScope(Integer merchantId, List<String> typeNames) {
-        // 1. 基础校验
         if (merchantId == null) {
             return Result.error("商家ID不能为空");
         }
 
-        // 2. 转换逻辑：将 List<String> 转换为 "分类A、分类B"
-        // 如果 typeNames 为空（商家取消了所有勾选），则 scope 为空字符串
-        String scope = "";
+        // 1. 拼接文字展示字段
+        String scopeNames = (typeNames != null && !typeNames.isEmpty())
+                ? String.join("、", typeNames) : "";
+
+        // 2. 调用 MerchantDao 跨表转换 ID
+        String scopeIds = "";
         if (typeNames != null && !typeNames.isEmpty()) {
-            // 使用顿号“、”进行连接，匹配你数据库的现有格式
-            scope = String.join("、", typeNames);
+            scopeIds = merchantDao.selectGoodstypeIdsByNames(typeNames);
         }
 
-        // 3. 执行动态更新
-        // 利用 BaseMapper 自带的 update 能力，无需修改 Dao 和 XML
+        // 3. 执行更新：确保数据库中有 businessScopeIds 字段
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getMerchantId, merchantId)
-                .set(Merchant::getBusinessscope, scope);
+                .set(Merchant::getBusinessscope, scopeNames)
+                .set(Merchant::getBusinessScopeIds, scopeIds);
 
         int row = merchantDao.update(null, updateWrapper);
-
         return row > 0 ? Result.success(row) : Result.error("保存经营范围失败");
     }
 
@@ -740,37 +741,50 @@ public class MerchantServiceImpl implements MerchantService {
                         paths.add(uploadUtil.uploadAvatar(file)); // 使用工具类上传
                     }
                 }
-                // 使用顿号拼接存入数据库，符合业务规范
-                merchantDTO.setLicenseimgs(String.join("、", paths));
+                // 建议统一使用逗号分隔，方便数据库解析
+                merchantDTO.setLicenseimgs(String.join(",", paths));
             } catch (IOException e) {
                 return Result.error("资质图上传失败: " + e.getMessage());
             }
-        }
-
-        // --- 处理经营范围转换逻辑 ---
-        String scopeString = merchantDTO.getBusinessscope();
-        if (merchantDTO.getBusinessScopeList() != null && !merchantDTO.getBusinessScopeList().isEmpty()) {
-            // 将 List 转换为顿号分隔的字符串
-            scopeString = String.join("、", merchantDTO.getBusinessScopeList());
         }
 
         // 3. 构建更新条件：按手机号匹配记录
         LambdaUpdateWrapper<Merchant> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Merchant::getTel, merchantDTO.getTel());
 
-        // 4. 设置更新字段（补充了 Businessscope 字段）
+        // --- 核心优化点：参考 updateMerchant 处理经营范围 ---
+        if (merchantDTO.getBusinessScopeList() != null && !merchantDTO.getBusinessScopeList().isEmpty()) {
+            // A. 名称清洗：去除空格，确保匹配精准度
+            List<String> cleanNames = merchantDTO.getBusinessScopeList().stream()
+                    .filter(name -> name != null && !name.trim().isEmpty())
+                    .map(String::trim)
+                    .collect(Collectors.toList());
+
+            // B. 文字展示字段：使用顿号分隔
+            String scopeString = String.join("、", cleanNames);
+            updateWrapper.set(Merchant::getBusinessscope, scopeString);
+
+            // C. ID 强同步：调用 Dao 转换 ID 字符串
+            String scopeIds = merchantDao.selectGoodstypeIdsByNames(cleanNames);
+            updateWrapper.set(Merchant::getBusinessScopeIds, scopeIds != null ? scopeIds : "");
+        }
+        // 兜底逻辑：如果没有 List，尝试使用原始字符串字段
+        else if (merchantDTO.getBusinessscope() != null && !merchantDTO.getBusinessscope().trim().isEmpty()) {
+            updateWrapper.set(Merchant::getBusinessscope, merchantDTO.getBusinessscope());
+        }
+
+        // 4. 设置其他更新字段
         updateWrapper.set(Merchant::getMerchantName, merchantDTO.getMerchantName()) // 商家名
                 .set(Merchant::getPartnerId, merchantDTO.getPartnerId())       // 合伙人
                 .set(Merchant::getPaymentAccount, merchantDTO.getPaymentAccount()) // 打款账户
                 .set(Merchant::getEmail, merchantDTO.getEmail())               // 邮箱
-                .set(Merchant::getLicenseimgs, merchantDTO.getLicenseimgs())   // 营业资质
-                // 关键修正：将处理好的经营范围字符串存入数据库
-                .set(scopeString != null, Merchant::getBusinessscope, scopeString)
+                .set(merchantDTO.getLicenseimgs() != null, Merchant::getLicenseimgs, merchantDTO.getLicenseimgs()) // 营业资质
                 .set(Merchant::getStatus, "1") // 状态设为待审核
                 .set(Merchant::getDel, "0");   // 确保审核可见
 
         // 5. 执行更新
         int row = merchantDao.update(null, updateWrapper);
+        int i = merchantDao.updateMerName(merchantDTO.getMerchantName(),merchantDTO.getTel());
 
         return row > 0 ? Result.success(row) : Result.error("提交失败，未找到对应手机号的商家");
     }

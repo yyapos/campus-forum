@@ -116,4 +116,7 @@ public class Merchant {
 
     @TableField(exist = false)
     private List<String> businessScopeList; // 用于接收前端传来的数组
+
+    // 经营的范围id（商品类型id）
+    private String businessScopeIds;
 }

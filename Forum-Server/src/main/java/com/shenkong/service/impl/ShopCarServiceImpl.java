@@ -4,12 +4,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.shenkong.dao.ShopCarDao;
 import com.shenkong.dao.ShopCarAndGoodsDao;
 import com.shenkong.entity.ShopCar;
+import com.shenkong.service.ShopCarAndGoodsService;
 import com.shenkong.service.ShopCarService;
 import com.shenkong.util.Result;
 import com.shenkong.vo.ShopCarItemVO;
 import com.shenkong.vo.ShopCarListResponseVO;
 import com.shenkong.vo.ShopCarVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,11 +29,13 @@ public class ShopCarServiceImpl implements ShopCarService {
     @Autowired
     private ShopCarAndGoodsDao shopCarAndGoodsDao;
 
+    // 引入规格文本处理服务
+    @Lazy
+    @Autowired
+    private ShopCarAndGoodsService shopCarAndGoodsService;
+
     /**
      * 确保用户主购物车和特定商家的子购物车存在
-     * @param outUserId 用户ID
-     * @param merchantId 商家ID
-     * @return 返回子购物车ID。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -57,7 +61,6 @@ public class ShopCarServiceImpl implements ShopCarService {
             }
 
             // 2. 获取子购物车 ID
-            // 修正：先按正常层级逻辑查
             Long subCartId = shopCarDao.selectSubCartId(mainCartId, merchantId);
 
             if (subCartId == null) {
@@ -68,8 +71,6 @@ public class ShopCarServiceImpl implements ShopCarService {
                     shopCarDao.insert(subCart);
                     subCartId = subCart.getShopcarId();
                 } catch (org.springframework.dao.DuplicateKeyException e) {
-                    // 【核心修复】如果插入冲突，说明 (outUserId, merchantId) 已存在
-                    // 此时不带 preId 条件，直接查出该记录 ID 并返回，从而打破死循环
                     subCartId = shopCarDao.selectSubCartIdByUniqueKey(outUserId, merchantId);
                 }
             }
@@ -97,47 +98,37 @@ public class ShopCarServiceImpl implements ShopCarService {
         }
 
         try {
-            // 1. 获取当前购物车的记录
             ShopCar currentCart = shopCarDao.selectById(shopcarId);
             if (currentCart == null) {
                 return Result.error("未找到对应的购物车记录");
             }
 
-            // 2. 计算总金额
             BigDecimal totalAmount;
             if (isSubCart) {
-                // 子购物车：从 t_shopcar_goods 聚合选中商品的总价
                 totalAmount = shopCarAndGoodsDao.sumTotalAmountByCartId(shopcarId);
             } else {
-                // 主购物车：汇总所有子购物车的 goodstotal
                 totalAmount = sumSubCartsTotal(shopcarId);
             }
 
-            // 3. 更新当前购物车 t_shopcar 记录
             currentCart.setGoodstotal(totalAmount != null ? totalAmount : BigDecimal.ZERO);
 
-            // 4. 校验起送金额 (仅对子购物车执行)
             if (isSubCart) {
                 BigDecimal minOrderAmount = shopCarDao.selectMinOrderAmount(currentCart.getMerchantId());
 
                 if (minOrderAmount == null || minOrderAmount.compareTo(BigDecimal.ZERO) <= 0) {
-                    // 如果商家未设置起送金额或为 0，则默认达到
                     currentCart.setIsreachminorder("1");
                 } else if (currentCart.getGoodstotal().compareTo(minOrderAmount) >= 0) {
-                    currentCart.setIsreachminorder("1"); // 达到起送金额
+                    currentCart.setIsreachminorder("1");
                 } else {
-                    currentCart.setIsreachminorder("0"); // 未达到
+                    currentCart.setIsreachminorder("0");
                 }
             } else {
-                // 主购物车不执行起送金额校验，默认保持 '1'
                 currentCart.setIsreachminorder("1");
             }
 
             shopCarDao.updateById(currentCart);
 
-            // 5. 级联更新主购物车 (如果当前更新的是子购物车)
             if (isSubCart && currentCart.getPreId() != null && currentCart.getPreId() != 0) {
-                // 向上递归更新主购物车总价
                 updateCartSummary(currentCart.getPreId(), false);
             }
 
@@ -149,11 +140,7 @@ public class ShopCarServiceImpl implements ShopCarService {
         }
     }
 
-    /**
-     * 辅助方法：计算主购物车下所有子购物车的总金额
-     */
     private BigDecimal sumSubCartsTotal(Long mainCartId) {
-        // 查找所有子购物车记录
         List<ShopCar> subCarts = shopCarDao.selectList(new LambdaQueryWrapper<ShopCar>().eq(ShopCar::getPreId, mainCartId));
 
         BigDecimal total = BigDecimal.ZERO;
@@ -180,25 +167,26 @@ public class ShopCarServiceImpl implements ShopCarService {
         response.setTotalAmount(BigDecimal.ZERO);
         response.setMerchantCarts(new ArrayList<>());
 
-        // 1. 获取主购物车 ID
         Long mainCartId = shopCarDao.selectMainCartId(outUserId);
         if (mainCartId == null) {
-            // 用户尚未创建购物车，返回空结构
             return Result.success(response);
         }
 
-        // 2. 获取主购物车实时总金额
         ShopCar mainCart = shopCarDao.selectById(mainCartId);
         if (mainCart != null) {
             response.setTotalAmount(mainCart.getGoodstotal());
         }
 
-        // 3. 获取所有关联商家子购物车 (商家层)
         List<ShopCarVO> subCarts = shopCarDao.selectSubCartsByMainId(mainCartId);
         if (subCarts != null && !subCarts.isEmpty()) {
-            // 4. 遍历每个商家，查询其下的商品项 (商品层)
             for (ShopCarVO merchantCart : subCarts) {
                 List<ShopCarItemVO> items = shopCarAndGoodsDao.selectDetailedItemsByCartId(merchantCart.getShopcarId());
+
+                // 将查询出的 modelIds 转为 modelName 展示文本
+                if (items != null && !items.isEmpty()) {
+                    shopCarAndGoodsService.handleItemModels(items);
+                }
+
                 merchantCart.setItems(items != null ? items : new ArrayList<>());
             }
             response.setMerchantCarts(subCarts);
@@ -208,7 +196,8 @@ public class ShopCarServiceImpl implements ShopCarService {
     }
 
     /**
-     * 获取指定商家的购物车信息
+     * 获取指定商家的购物车信息（结算页/商家购物车专用）
+     * 逻辑增强：实时计算选中商品的总价，确保与 ischeck 状态同步
      */
     @Override
     public Result<ShopCarListResponseVO> getMerchantCart(Integer outUserId, Integer merchantId) {
@@ -226,14 +215,13 @@ public class ShopCarServiceImpl implements ShopCarService {
             return Result.success(response);
         }
 
-        // 2. 获取子购物车 ID (校验是否存在)
+        // 2. 获取该商家的子购物车 ID
         Long subCartId = shopCarDao.selectSubCartId(mainCartId, merchantId);
         if (subCartId == null) {
             return Result.success(response);
         }
 
-        // 3. 获取商家维度的购物车信息 (复用现有查询，并在内存中过滤出当前商家)
-        // 这样可以拿到商家名称、起送价、是否达标等信息
+        // 3. 查询当前用户主购物车下的所有商家列表，并定位到当前目标商家
         List<ShopCarVO> allSubCarts = shopCarDao.selectSubCartsByMainId(mainCartId);
         ShopCarVO targetMerchantCart = null;
 
@@ -246,14 +234,32 @@ public class ShopCarServiceImpl implements ShopCarService {
             }
         }
 
+        // 4. 填充目标商家的商品明细并重新计算金额
         if (targetMerchantCart != null) {
-            // 4. 填充商品明细
+            // 获取数据库中的商品项
             List<ShopCarItemVO> items = shopCarAndGoodsDao.selectDetailedItemsByCartId(subCartId);
+
+            // 翻译规格 ID 串为文本（如 "1,2" -> "大杯、加冰"）
+            if (items != null && !items.isEmpty()) {
+                shopCarAndGoodsService.handleItemModels(items);
+            }
+
+            // 【核心修复逻辑】：实时计算仅限“已勾选(ischeck=1)”的商品总价
+            // 解决数据库 goodstotal 字段可能因为默认不选中而为 0 的问题
+            BigDecimal checkedTotal = (items == null) ? BigDecimal.ZERO : items.stream()
+                    .filter(item -> "1".equals(item.getIscheck())) // 过滤：只计算选中的
+                    .map(item -> {
+                        BigDecimal price = (item.getPrice() != null) ? item.getPrice() : BigDecimal.ZERO;
+                        return price.multiply(new BigDecimal(item.getQuantity()));
+                    })
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // 组装 VO 数据
             targetMerchantCart.setItems(items != null ? items : new ArrayList<>());
 
-            // 5. 组装返回结果
-            // 在单商家结算场景下，外层的 TotalAmount 等于该商家的 GoodsTotal
-            response.setTotalAmount(targetMerchantCart.getGoodsTotal());
+            // 重要：将实时计算的金额覆盖到 VO 中返回给前端
+            targetMerchantCart.setGoodsTotal(checkedTotal);
+            response.setTotalAmount(checkedTotal);
 
             List<ShopCarVO> singleList = new ArrayList<>();
             singleList.add(targetMerchantCart);

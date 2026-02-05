@@ -35,4 +35,11 @@ public interface StaffAuditService {
      * @param schoolId 校区ID
      */
     Result<?> deleteServiceSchoolOnly(Integer outUserId, Integer schoolId);
+
+    /**
+     * 获取指定服务人员当前校区的审核状态
+     * @param outUserId 用户ID
+     * @param schoolId 当前校区ID
+     */
+    Result<?> getAuditStatus(Integer outUserId, Integer schoolId);
 }

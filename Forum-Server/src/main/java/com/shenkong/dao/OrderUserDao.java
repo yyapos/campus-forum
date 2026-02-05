@@ -7,6 +7,7 @@ import com.shenkong.entity.OrderUserAddress;
 import com.shenkong.vo.OrderDetailVO;
 import com.shenkong.vo.OrderListByOutUserIdVO;
 import com.shenkong.vo.OrderStaffVO;
+import com.shenkong.vo.ServiceNameVO;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -151,4 +152,16 @@ public interface OrderUserDao {
 
     //校验订单状态是否为1（待付款）
     Integer checkOrderStatusIs1(@Param("orderId") Integer orderId);
+    //校验订单是否可删除
+    Integer checkOrderCanDelete(@Param("orderId") Integer orderId);
+
+    //逻辑删除订单
+    int deleteOrderById(@Param("orderId") Integer orderId);
+
+    //逻辑删除订单详情
+    int deleteOrderDetailsByOrderId(@Param("orderId") Integer orderId);
+    /**
+     * 分页查询所有有效服务名称
+     */
+    IPage<ServiceNameVO> selectServiceNameWithPage(IPage<ServiceNameVO> page);
 }
