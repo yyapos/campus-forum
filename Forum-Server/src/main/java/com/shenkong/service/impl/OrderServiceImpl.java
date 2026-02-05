@@ -603,6 +603,7 @@ public class OrderServiceImpl implements OrderService {
 
                 // --- D. 填充商品明细与总件数统计 ---
                 List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(vo.getOrderId());
+                this.fillSpecInfoLocally(items);
                 vo.setGoodsItems(items); //
                 if (items != null) {
                     int totalCount = items.stream().mapToInt(TakeoutOrderItemVO::getGoodsNum).sum();
@@ -716,6 +717,7 @@ public class OrderServiceImpl implements OrderService {
 
                 // --- 填充商品详情与总件数统计 ---
                 List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(vo.getOrderId());
+                this.fillSpecInfoLocally(items);
                 vo.setGoodsItems(items);
                 if (items != null) {
                     // 统计总件数
