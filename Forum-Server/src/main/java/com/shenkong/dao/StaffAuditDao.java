@@ -15,8 +15,8 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     @Select("select outUserTypeId from t_outuser where outUserId = #{outUserId}")
     Integer selectOutUser(Integer outUserId);
     // 查询所有服务人员审核信息
-    @Select("select * from t_staffaudit where delflag = '0' limit #{pageNum},#{pageSize}")
-    List<StaffAudit> selectAll(Integer pageNum, Integer pageSize);
+    @Select("select * from t_staffaudit where delflag = '0' limit #{offset}, #{pageSize}")
+    List<StaffAudit> selectAll(@Param("offset") Integer offset, @Param("pageSize") Integer pageSize);
     // 查询总记录数
     @Select("select count(*) from t_staffaudit where delflag = '0'")
     Long  selectCount();
@@ -24,10 +24,10 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
     // 添加服务人员学校
     Integer addStaffSchool(@Param("outUserId") Integer outUserId, @Param("ids") List<Integer> ids);
     // 查询学校名称
-    @Select("select schoolName from t_school where schoolId = #{staffauditId}")
-    String selectSchoolName(Integer staffauditId);
+    @Select("select schoolName from t_school where schoolId = #{schoolId}")
+    String selectSchoolName(Integer schoolId);
     // 查询学校名称
-    @Select("select serviceSchoolId from t_outuser_serviceschool where outUserId = #{outUserId}")
+    @Select("select schoolId from t_staffaudit where outUserId = #{outUserId}")
     List<Integer> getIdByUserId(Integer outUserId);
     // 查询外部用户姓名
     @Select("select outUserName from t_outuser where outUserId = #{outUserId}")
@@ -51,4 +51,7 @@ public interface StaffAuditDao extends BaseMapper<StaffAudit> {
 
     @Insert("insert into t_outuser_serviceschool(outUserId,serviceSchoolId) values (#{outUserId},#{currentSchoolId})")
     Integer addStaffCurrentSchool(Integer outUserId, Integer currentSchoolId);
+
+    // 查询当前用户当前校区的审核状态
+    String getAuditStatus(Integer outUserId, Integer schoolId);
 }

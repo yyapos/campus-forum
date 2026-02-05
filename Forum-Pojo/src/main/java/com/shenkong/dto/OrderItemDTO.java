@@ -29,15 +29,20 @@ public class OrderItemDTO {
     // 商品名称
     private String goodsName;
 
-    // 型号Id
-    private Integer modelId;
+    /**
+     */
+    private String modelIds;
 
     // 商品分类Id
     private Integer goodsTypeId;
 
     // 商品数量
     private Integer goodsNum;
-    // 商品单价
+
+    /**
+     * 商品单价
+     * 注意：此处存储的是加入购物车时“基础价 + 多个规格加价”的总和快照
+     */
     private BigDecimal price;
 
     // 分类名称

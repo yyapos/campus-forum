@@ -45,6 +45,11 @@ public class StaffAuditServiceImpl implements StaffAuditService {
                 existingSchools != null && existingSchools.contains(currentSchoolId)) {
             return Result.error("您已是该校区的服务人员，无需重复申请");
         }
+        // 查询该用户针对该校区是否有“未审核(status='1')”的记录
+        String currentStatus = this.staffAuditDao.getAuditStatus(outUserId, currentSchoolId);
+        if ("1".equals(currentStatus)) {
+            return Result.error("您已提交过申请，请耐心等待管理员审核，不要重复提交");
+        }
         // 2. 封装申请信息到 StaffAudit 实体类
         StaffAudit staffAudit = StaffAudit.builder()
                 .outUserId(outUserId)
@@ -69,50 +74,36 @@ public class StaffAuditServiceImpl implements StaffAuditService {
      */
     @Override
     public Result<Map<String, Object>> getAllStaffAudit(Integer pageNum, Integer pageSize) {
-        // 1. 分页参数兜底
-        pageNum = pageNum == null ? 0 : pageNum;
-        pageSize = pageSize == null ? 10 : pageSize;
+        // 1. 分页参数处理
+        int size = (pageSize == null || pageSize <= 0) ? 10 : pageSize;
+        int current = (pageNum == null || pageNum <= 1) ? 1 : pageNum;
+        int offset = (current - 1) * size;
 
-        // 2. 查询基础数据
+        // 2. 查询总记录数与分页基础数据
         Long total = this.staffAuditDao.selectCount();
-        List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(pageNum, pageSize);
+        List<StaffAudit> staffAudits = this.staffAuditDao.selectAll(offset, size);
 
-        // 3. 为每个员工单独处理学校名称（核心修复：把列表定义在循环内）
+        // 3. 单条记录精准匹配学校名
         for (StaffAudit staffAudit : staffAudits) {
-
-            // 每个员工新建独立的学校名称列表，避免数据叠加
+            // 每个审核项初始化独立的名称列表
             List<String> schoolNames = new ArrayList<>();
-
-            // 空值防护：outUserId为null时直接设空列表
-            Integer outUserId = staffAudit.getOutUserId();
-            if (outUserId == null) {
-                staffAudit.setSchoolName(schoolNames);
-                continue;
-            }
-            String outUserName = staffAuditDao.selectOutUserName(outUserId);
-
-            // 查询当前用户的学校ID列表（防护空值）
-            List<Integer> schoolIds = staffAuditDao.getIdByUserId(outUserId);
-            if (schoolIds == null || schoolIds.isEmpty()) {
-                staffAudit.setSchoolName(schoolNames);
-                continue;
-            }
-
-            // 查询每个学校ID对应的名称（防护null）
-            for (Integer schoolId : schoolIds) {
-                String schoolName = this.staffAuditDao.selectSchoolName(schoolId);
-                if (schoolName != null) { // 过滤null值
+            // 获取当前审核记录中唯一的学校ID (不再使用 getIdByUserId 查全量)
+            Integer currentSchoolId = staffAudit.getSchoolId();
+            if (currentSchoolId != null) {
+                // 根据当前记录的 schoolId 查出对应的学校名称
+                String schoolName = this.staffAuditDao.selectSchoolName(currentSchoolId);
+                if (schoolName != null) {
                     schoolNames.add(schoolName);
                 }
             }
-
-            // 为当前员工设置独立的学校名称列表
             staffAudit.setSchoolName(schoolNames);
-            // 为当前员工设置用户名称
-            staffAudit.setOutUserName(outUserName);
+            Integer outUserId = staffAudit.getOutUserId();
+            if (outUserId != null) {
+                String outUserName = staffAuditDao.selectOutUserName(outUserId);
+                staffAudit.setOutUserName(outUserName);
+            }
         }
-
-        // 4. 封装返回结果
+        // 4. 封装结果返回
         HashMap<String, Object> map = new HashMap<>();
         map.put("total", total);
         map.put("staffAudits", staffAudits);
@@ -211,5 +202,17 @@ public class StaffAuditServiceImpl implements StaffAuditService {
         Integer result = this.staffAuditDao.deleteServiceSchool(outUserId, schoolId);
 
         return result > 0 ? Result.success("校区删除成功") : Result.error("删除失败");
+    }
+
+    /**
+     * 获取审核状态
+     * @param outUserId
+     * @param schoolId
+     * @return
+     */
+    @Override
+    public Result<?> getAuditStatus(Integer outUserId, Integer schoolId) {
+        String auditStatus = this.staffAuditDao.getAuditStatus(outUserId, schoolId);
+        return auditStatus != null ? Result.success(auditStatus) : Result.error("未查询到审核状态");
     }
 }

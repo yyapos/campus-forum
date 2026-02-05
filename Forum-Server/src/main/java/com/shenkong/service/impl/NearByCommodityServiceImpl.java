@@ -21,12 +21,12 @@ public class NearByCommodityServiceImpl implements NearByCommodityService {
     @Autowired
     private NearByCommodityDao nearByCommodityDao;
     @Override
-    public Result<List<CommodityVO>> getNearByCommodity(String province,String city,String area) {
+    public Result<List<CommodityVO>> getNearByCommodity(String province,String city,String area,String key) {
         //找到这个校区所在的区
         if(!StringUtils.hasText(area) || !StringUtils.hasText(province)|| !StringUtils.hasText(city)){
             return Result.error("地址传入失败");
         }
-        List<CommodityVO> nearByCommodity = nearByCommodityDao.getNearByCommodity(province,city,area);
+        List<CommodityVO> nearByCommodity = nearByCommodityDao.getNearByCommodity(province,city,area,key);
         nearByCommodity.stream().forEach(commodityVO -> commodityVO.setDeliveryFee(new BigDecimal("5.00")));
         return Result.success(nearByCommodity);
     }

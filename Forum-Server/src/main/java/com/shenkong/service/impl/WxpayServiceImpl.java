@@ -159,37 +159,60 @@ public class WxpayServiceImpl implements WxpayService {
                 return "FAIL";
             }
 
-            // 3. 判断类型（以第一条订单为准）
+            // 3. 安全校验：在 Java 层核对金额，防止 SQL 匹配精度坑
+            JSONObject amountJson = notifyJson.getJSONObject("amount");
+            BigDecimal wechatTotalAmount = new BigDecimal(amountJson.getString("total"))
+                    .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
+
+            BigDecimal localTotalAmount = orders.stream()
+                    .map(Order::getPaymentAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // 使用 compareTo 比较金额，0 表示完全相等
+            if (localTotalAmount.compareTo(wechatTotalAmount) != 0) {
+                logger.error("金额校验不一致！批次号: {}, 微信金额: {}, 本地订单总额: {}",
+                        payBatchNum, wechatTotalAmount, localTotalAmount);
+                return "FAIL";
+            }
+
+            // 4. 判断订单类型并确定目标状态
             Order sample = orders.get(0);
-            // 核心判断：merchantId 为空是服务订单，否则是外卖订单
+            // merchantId 为空或为 0 判定为服务订单
             boolean isServiceOrder = (sample.getMerchantId() == null || sample.getMerchantId() == 0);
             String targetStatus = isServiceOrder ? "4" : "3";
 
-            // 4. 解析金额（用于 SQL 校验，防止金额篡改）
-            JSONObject amountJson = notifyJson.getJSONObject("amount");
-            BigDecimal totalPayAmount = new BigDecimal(amountJson.getString("total"))
-                    .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
+            // 5. 修改订单状态 (此处第二个参数传 null，SQL 内部应跳过金额判断)
+            int rows = shopCarAndGoodsDao.updateStatusByBatchNum(payBatchNum, null, targetStatus);
 
-            // 5. 修改订单状态
-            int rows = shopCarAndGoodsDao.updateStatusByBatchNum(payBatchNum, totalPayAmount, targetStatus);
+            // 6. 后续业务处理：服务订单余额累加
+            if (rows > 0) {
+                if (isServiceOrder) {
+                    for (Order order : orders) {
+                        // --- 新增诊断日志：这是排查问题的核心 ---
+                        logger.info("【收益结算诊断】订单号: {}, 订单状态: {}, 服务人员ID: {}, 预计收益: {}",
+                                order.getOrderNum(), order.getOrderStatus(),
+                                order.getServiceStaffId(), order.getServiceProfit());
 
-            // 6. 只有是【服务订单】且【状态修改成功】时，才处理余额累加
-            if (rows > 0 && isServiceOrder) {
-                for (Order order : orders) {
-                    // 安全校验：确保服务人员 ID 和 收益都不为空才执行加钱操作
-                    if (order.getServiceStaffId() != null && order.getServiceProfit() != null) {
-                        // 调用 DAO 更新 t_outuser 表的 totalMoney 字段
-                        shopCarAndGoodsDao.addStaffBalance(order.getServiceStaffId(), order.getServiceProfit());
+                        if (order.getServiceStaffId() != null && order.getServiceProfit() != null) {
+                            int balanceRows = shopCarAndGoodsDao.addStaffBalance(order.getServiceStaffId(), order.getServiceProfit());
+                            logger.info("【收益累加执行】人员ID: {}, 更新行数: {}", order.getServiceStaffId(), balanceRows);
+                        } else {
+                            // 如果这里报错，说明数据库里这笔单子还没人接单，或者字段没对上
+                            logger.error("【收益累加跳过】原因：服务人员ID或收益金额为空！订单号: {}", order.getOrderNum());
+                        }
                     }
+                    logger.info("服务订单回调成功：状态更新为4，已处理收益累加。批次号: {}", payBatchNum);
+                } else {
+                    logger.info("外卖订单回调成功：状态更新为3。批次号: {}", payBatchNum);
                 }
-                logger.info("服务订单处理完成：状态更新为4，且已累加服务人员收益。批次号: {}", payBatchNum);
-            } else if (rows > 0) {
-                logger.info("外卖订单处理完成：状态更新为3。批次号: {}", payBatchNum);
+                return "SUCCESS";
             }
 
-            return rows > 0 ? "SUCCESS" : "FAIL";
+            logger.warn("回调处理完成但未修改任何数据，可能订单状态已变更。批次号: {}", payBatchNum);
+            return "FAIL";
+
         } catch (Exception e) {
-            logger.error("处理合并支付回调异常", e);
+            logger.error("处理合并支付回调异常, 数据: {}", notifyData, e);
             return "FAIL";
         }
     }

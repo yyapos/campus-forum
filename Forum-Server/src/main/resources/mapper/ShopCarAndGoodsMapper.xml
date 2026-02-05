@@ -6,20 +6,29 @@
 
     <select id="selectGoodsRealInfo" resultType="com.shenkong.dto.GoodsRealInfoDTO">
         SELECT
-            CASE
-                WHEN tm.modelId IS NOT NULL THEN tm.modelPrice
-                ELSE tg.price
-                END AS realPrice,
-            tg.goodsTypeId AS goodsTypeId,
-            tg.shelfStatus AS goodsShelfStatus,
-            CASE
-                WHEN tm.modelId IS NOT NULL THEN tm.status
-                ELSE '0'
-                END AS goodsModelStatus
+        (tg.price +
+        <if test="modelIds != null and modelIds.size() > 0">
+            IFNULL((SELECT SUM(modelPrice) FROM t_model WHERE modelId IN
+            <foreach collection="modelIds" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+            AND delFlag = '0'), 0)
+        </if>
+        <if test="modelIds == null or modelIds.size() == 0">0</if>
+        ) AS realPrice,
+        tg.goodsTypeId AS goodsTypeId,
+        tg.shelfStatus AS goodsShelfStatus,
+        <if test="modelIds != null and modelIds.size() > 0">
+            IFNULL((SELECT MIN(status) FROM t_model WHERE modelId IN
+            <foreach collection="modelIds" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>), '0')
+        </if>
+        <if test="modelIds == null or modelIds.size() == 0">'0'</if>
+        AS goodsModelStatus
         FROM t_goods tg
-                 LEFT JOIN t_model tm ON tm.modelId = #{modelId} AND tm.delFlag = '0'
         WHERE tg.goodsId = #{goodsId} AND tg.delFlag = '0'
-            LIMIT 1
+        LIMIT 1
     </select>
 
     <select id="sumTotalAmountByCartId" resultType="java.math.BigDecimal">
@@ -30,15 +39,14 @@
 
     <select id="selectDetailedItemsByCartId" resultType="com.shenkong.vo.ShopCarItemVO">
         SELECT
-            tag.itemId, tag.shopcarId, tag.goodsId, tag.modelId, tag.quantity,
+            tag.itemId, tag.shopcarId, tag.goodsId, tag.modelIds, tag.quantity,
             tag.ischeck, tag.priceAtAddition AS price, tag.goodsStatus, tag.modelStatus,
             tg.goodsName, tg.goodsPicture,
-            tg.model, tg.getMoneyType, tg.merchantEarning, tg.partnerEarning, tm.modelName,
+            tg.model, tg.getMoneyType, tg.merchantEarning, tg.partnerEarning,
             tg.goodsTypeId,
             tgt.goodsTypeName
         FROM t_shopcar_goods tag
                  LEFT JOIN t_goods tg ON tag.goodsId = tg.goodsId
-                 LEFT JOIN t_model tm ON tag.modelId = tm.modelId
                  LEFT JOIN t_goodstype tgt ON tg.goodsTypeId = tgt.goodsTypeId
         WHERE tag.shopcarId = #{shopcarId}
     </select>
@@ -76,7 +84,7 @@
         orderId,
         goodsId,
         goodsName,
-        modelId,
+        modelIds,
         goodsNum,
         goodsTypeId,
         goodsTypeName,
@@ -86,7 +94,7 @@
             #{item.orderId},
             #{item.goodsId},
             #{item.goodsName},
-            #{item.modelId},
+            #{item.modelIds},
             #{item.goodsNum},
             #{item.goodsTypeId},
             #{item.goodsTypeName},
@@ -188,9 +196,7 @@
         UPDATE t_order
         SET orderStatus = #{targetStatus}
         WHERE payBatchNum = #{payBatchNum}
-          AND paymentAmount = #{payAmount}
-          AND orderStatus = '1'
-          AND delflag = '0'
+          AND orderStatus = '1'  AND delflag = '0'
     </update>
 
     <update id="addStaffBalance">
@@ -198,5 +204,18 @@
         SET totalMoney = IFNULL(totalMoney, 0) + #{profit}
         WHERE outUserId = #{staffId}
     </update>
+
+    <select id="selectModelNamesByIds" resultType="com.shenkong.entity.Model">
+        SELECT
+        modelId,
+        modelName,
+        modelPrice
+        FROM t_model
+        WHERE modelId IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND delflag = '0'
+    </select>
 
 </mapper>

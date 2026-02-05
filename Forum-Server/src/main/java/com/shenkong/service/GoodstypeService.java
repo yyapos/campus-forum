@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.dto.GoodstypeDTO;
 import com.shenkong.entity.Goodstype;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodstypeSimpleVO;
 
 import java.util.List;
 

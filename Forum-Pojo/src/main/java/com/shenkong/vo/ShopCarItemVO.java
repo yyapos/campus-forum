@@ -10,7 +10,7 @@ public class ShopCarItemVO {
     private Integer goodsId;
     private String goodsName;
     private String goodsPicture;
-    private Integer modelId;
+    private String modelIds;
     private String modelName;
     private BigDecimal price; // 购买时的单价
     private Integer quantity;

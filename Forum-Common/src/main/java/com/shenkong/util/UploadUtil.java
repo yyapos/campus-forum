@@ -90,7 +90,6 @@ public class UploadUtil {
     public String uploadAvatar(MultipartFile avatarFile) throws IOException {
         // 1. 校验文件是否为空
         if (avatarFile == null || avatarFile.isEmpty()) {
-            System.out.println("上传文件为空，返回默认头像");
             return defaultAvatar;
         }
 
@@ -101,39 +100,43 @@ public class UploadUtil {
             );
         }
 
-        // 3. 校验文件后缀和文件名
+        // 3. 校验文件后缀
         String originalFilename = avatarFile.getOriginalFilename();
         if (originalFilename == null || !originalFilename.contains(".")) {
-            throw new IllegalArgumentException("上传文件无后缀名，不支持该格式");
+            throw new IllegalArgumentException("上传文件无后缀名");
         }
-
-        // 提取后缀（转小写，避免大小写问题）
         String suffix = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
         if (!SUPPORTED_SUFFIXES.contains(suffix)) {
-            throw new IllegalArgumentException("仅支持 " + SUPPORTED_SUFFIXES.replace(",", "、") + " 格式的头像");
+            throw new IllegalArgumentException("不支持该格式");
         }
 
-        // 4. 生成唯一文件名（避免文件名冲突）
+        // 4. 生成唯一文件名
         String fileName = UUID.randomUUID().toString() + suffix;
 
-        // 5. 拼接最终存储文件路径
+        // 5. 确定物理存储目录 (basePath + subDir)
         File storageDir = Paths.get(basePath, subDir).toFile();
-        File destFile = new File(storageDir, fileName); // 正确的路径拼接方式
+        // 确保目录已存在（initStorageDir 已经处理过，这里是双重保险）
+        if (!storageDir.exists()) {
+            storageDir.mkdirs();
+        }
 
-        // 6. 保存文件到服务器
+        // 6. 保存文件
+        File destFile = new File(storageDir, fileName);
         try {
             avatarFile.transferTo(destFile);
-            System.out.printf("文件上传成功：%s%n", destFile.getAbsolutePath());
+            System.out.printf("物理保存成功，路径为：%s%n", destFile.getAbsolutePath());
         } catch (IOException e) {
             throw new IOException("文件保存失败：" + e.getMessage(), e);
         }
 
-        // 7. 生成访问路径（拼接访问前缀 + 子目录 + 文件名）
-        // 处理 accessPath 结尾是否有 "/"，避免路径错误（如 accessPath 是 http://xxx.com/static 则补 "/"）
+        // 7. 生成前端访问路径
         String finalAccessPath = accessPath.endsWith("/") ? accessPath : accessPath + "/";
-        // 子目录替换为 URL 路径分隔符（/），兼容 Linux/Windows
-        String urlSubDir = subDir.replace(File.separator, "/");
-        return finalAccessPath + urlSubDir + "/" + fileName;
+
+        // 注意：这里删除了 urlSubDir 的拼接，因为映射器已经帮你处理了这层关系
+        String returnUrl = finalAccessPath + fileName;
+
+        System.out.println("前端访问路径为：" + returnUrl);
+        return returnUrl;
     }
 
     // ------------------- 辅助方法（可选）-------------------

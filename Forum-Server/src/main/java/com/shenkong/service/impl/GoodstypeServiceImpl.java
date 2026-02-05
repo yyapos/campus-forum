@@ -9,8 +9,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.GoodstypeDao;
 import com.shenkong.dto.GoodstypeDTO;
 import com.shenkong.entity.Goodstype;
+import com.shenkong.entity.Merchant;
 import com.shenkong.service.GoodstypeService;
 import com.shenkong.util.Result;
+import com.shenkong.vo.GoodstypeSimpleVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -258,28 +260,37 @@ public class GoodstypeServiceImpl implements GoodstypeService {
      */
     @Override
     public Result<List<String>> getMerchantGoodstypeNames(Integer currentMerchantId) {
-        // 1. 查询所有可见分类（系统公共 或 属于当前商家）
+        if (currentMerchantId == null) {
+            return Result.error("商家ID不能为空");
+        }
+
         LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.and(w -> w.eq(Goodstype::getMerchantId, 0)
                         .or()
                         .eq(Goodstype::getMerchantId, currentMerchantId))
                 .eq(Goodstype::getStatus, "0")
+                .eq(Goodstype::getDelflag, "0") // 确保过滤掉已删除项
                 .orderByAsc(Goodstype::getSort);
 
-        List<Goodstype> allVisibleTypes = goodstypeDao.selectList(queryWrapper);
+        List<Goodstype> entities = goodstypeDao.selectList(queryWrapper);
 
-        // 2. 过滤掉该商家自己的顶级“名字”分类，并提取名称列表
-        List<String> typeNames = allVisibleTypes.stream()
+        List<String> nameList = entities.stream()
                 .filter(item -> {
-                    // 只有当分类是顶级(preId=0)且属于该商家时，才进行过滤排除
-                    boolean isMyRoot = (item.getPreId() == 0 && item.getMerchantId().equals(currentMerchantId));
-                    return !isMyRoot;
+                    // 修改点：只有当是一个真正的商家(id > 0)时，才屏蔽他自己的顶级店名
+                    // 如果是系统管理员(id = 0)，则保留所有 preId = 0 的项
+                    if (currentMerchantId > 0) {
+                        boolean isCurrentMerchantRoot = item.getPreId() == 0
+                                && item.getMerchantId().equals(currentMerchantId);
+                        return !isCurrentMerchantRoot;
+                    }
+                    // 管理员身份下，保留所有查出来的数据
+                    return true;
                 })
                 .map(Goodstype::getGoodsTypeName)
                 .distinct()
                 .collect(Collectors.toList());
 
-        return Result.success(typeNames);
+        return Result.success(nameList);
     }
 
 
@@ -296,8 +307,11 @@ public class GoodstypeServiceImpl implements GoodstypeService {
 
         // 1. 自动获取商家名作为根节点名称
         String merchantName = goodstypeDao.selectMerchantNameById(currentMerchantId);
+        String rootTypeName = null;
         if (merchantName == null) {
-            return Result.error("关联商家不存在");
+            rootTypeName = goodstypeDao.selectMerchantTelById(currentMerchantId);
+            int i = goodstypeDao.updateMerchantNameById(rootTypeName, currentMerchantId);
+            return Result.success();
         }
 
         // 2. 寻找或创建商家主分类

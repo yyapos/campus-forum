@@ -60,8 +60,8 @@ public class ShopCarAndGoodsController {
      * 清空指定商家的购物车
      */
     @PostMapping("/clearCart")
-    public Result<String> clearMerchantCart(@RequestParam Integer outUserId, @RequestParam Integer merchantId) {
-        return shopCarAndGoodsService.clearMerchantCart(outUserId, merchantId);
+    public Result<String> clearMerchantCart(@RequestBody Map<String, Integer> params) {
+        return shopCarAndGoodsService.clearMerchantCart(params.get("outUserId"), params.get("merchantId"));
     }
 
     /**
@@ -70,21 +70,19 @@ public class ShopCarAndGoodsController {
      * 注意：此时生成的订单已关联统一的支付编号。
      */
     @PostMapping("/initOrder")
-    public Result<Map<String, Object>> initOrder(@RequestParam Integer outUserId, @RequestParam Integer merchantId) {
-        return shopCarAndGoodsService.initOrder(outUserId, merchantId);
+    public Result<Map<String, Object>> initOrder(@RequestBody Map<String, Integer> params) {
+        return shopCarAndGoodsService.initOrder(params.get("outUserId"), params.get("merchantId"));
     }
 
     /**
      * 第二阶段：运费计费预览
      * 功能：当用户在结算页切换收货地址时调用，仅重算运费。
      */
-    @GetMapping("/previewDeliveryFee")
+    @RequestMapping("/previewDeliveryFee")
     public Result<BigDecimal> previewDeliveryFee(
-            @RequestParam Integer outUserId,
-            @RequestParam Integer merchantId,
-            @RequestParam Integer addressId
+            @RequestBody Map<String, Integer> params
     ) {
-        return shopCarAndGoodsService.previewDeliveryFee(outUserId, merchantId, addressId);
+        return shopCarAndGoodsService.previewDeliveryFee(params.get("outUserId"), params.get("merchantId"), params.get("addressId"));
     }
 
     /**
@@ -115,8 +113,8 @@ public class ShopCarAndGoodsController {
      * 功能：一键为勾选的所有商家生成子订单。
      */
     @PostMapping("/initMainCartOrder")
-    public Result<Map<String, Object>> initMainCartOrder(@RequestParam Integer outUserId) {
-        return shopCarAndGoodsService.initMainCartOrder(outUserId);
+    public Result<Map<String, Object>> initMainCartOrder(@RequestBody Map<String,Integer> params) {
+        return shopCarAndGoodsService.initMainCartOrder(params.get("outUserId"));
     }
 
 }

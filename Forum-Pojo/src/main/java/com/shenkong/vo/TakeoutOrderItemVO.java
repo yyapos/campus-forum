@@ -12,4 +12,5 @@ public class TakeoutOrderItemVO {
     private String specInfo;          // 关联 t_model.modelName 获取规格信息
     private Integer goodsNum;         // 对应 t_order_item.goodsNum (数量)
     private BigDecimal goodsPrice;    // 下单时的单价
+    private String modelIds;
 }

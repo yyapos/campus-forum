@@ -3,15 +3,22 @@ package com.shenkong.service;
 import com.shenkong.dto.ShopCarAddGoodsDTO;
 import com.shenkong.dto.ShopCarBatchDTO;
 import com.shenkong.util.Result;
+import com.shenkong.vo.ShopCarItemVO;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
+/**
+ * 购物车与订单核心服务接口
+ * 已适配多维度规格（基础价 + 多个规格累加价）逻辑
+ */
 public interface ShopCarAndGoodsService {
 
     /**
      * 添加/修改商品数量。
      * 如果数量增减后 <= 0，会自动删除该商品项。
+     * 逻辑变更：现在支持传入 List<Integer> modelIds 并在后台累加价格
      */
     Result<String> addGoodsToCart(ShopCarAddGoodsDTO addGoodsDTO);
 
@@ -37,6 +44,7 @@ public interface ShopCarAndGoodsService {
      * 第一阶段：初始化订单
      * 创建待支付订单（状态1），返回支付批次号(payBatchNum)及初始总运费。
      * 即使是单商家下单，也会生成唯一的支付批次号以统一支付接口。
+     * 逻辑变更：内部将 modelIds 字符串还原为“分量、辣度”等文本展示
      */
     Result<Map<String, Object>> initOrder(Integer outUserId, Integer merchantId);
 
@@ -60,4 +68,10 @@ public interface ShopCarAndGoodsService {
      * @return 包含 payBatchNum、总金额及子订单列表的结果集
      */
     Result<Map<String, Object>> initMainCartOrder(Integer outUserId);
+
+    /**
+     * 将规格ID字符串还原为展示文本（如 "10,20" -> "大杯、加冰"）
+     * 供购物车列表及订单初始化阶段调用
+     */
+    List<ShopCarItemVO> handleItemModels(List<ShopCarItemVO> items);
 }

@@ -1,7 +1,6 @@
 package com.shenkong.util;
 
 import jakarta.annotation.PostConstruct;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -12,9 +11,13 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.UUID;
 
-@Slf4j
+/**
+ * 帖子/活动图片上传工具类（完全对齐 FileUploadUtil 逻辑）
+ */
 @Component
 public class UploadFileUtil2 {
+
+    // 完全复用 FileUploadUtil 的配置读取逻辑
     @Value("${file.upload.base-path:${user.dir}}")
     private String basePath;
 
@@ -30,23 +33,15 @@ public class UploadFileUtil2 {
     @Value("${file.upload.max-size:5242880}")
     private long maxFileSize;
 
+    // 支持的文件后缀（帖子/活动图片和头像一致）
     private static final String SUPPORTED_SUFFIXES = ".jpg,.jpeg,.png,.gif";
 
+    /**
+     * 初始化：和 FileUploadUtil 完全一致，创建 basePath + subDir 目录
+     */
     @PostConstruct
     public void initStorageDir() {
-        // 初始化头像、帖子、活动图片目录（和帖子逻辑一致）
-        initDir(subDir + "/avatar");      // 头像：项目根目录/images/campus/avatar
-        initDir(subDir + "/postImg");     // 帖子：项目根目录/images/campus/postImg
-        initDir(subDir + "/activityImg"); // 活动：项目根目录/images/campus/activityImg
-        initDir(subDir + "/modelImg");
-    }
-
-    /**
-     * 通用目录初始化（适配sub-dir配置）
-     */
-    private void initDir(String dir) {
-        // 完整存储路径：basePath（项目根目录） + dir（images/campus/xxx）
-        File storageDir = Paths.get(basePath, dir).toFile();
+        File storageDir = Paths.get(basePath, subDir).toFile();
         if (!storageDir.exists()) {
             boolean created = storageDir.mkdirs();
             if (created) {
@@ -60,49 +55,49 @@ public class UploadFileUtil2 {
         }
     }
 
-    public String uploadAvatar(MultipartFile avatarFile) throws IOException {
-        // 头像存储到：images/campus/avatar
-        return uploadFile(avatarFile, subDir + "/avatar");
-    }
-
     /**
-     * 通用文件上传（适配你的相对路径配置）
-     * @param file 上传文件
-     * @param customSubDir 存储子目录（如：images/campus/activityImg）
-     * @return 访问相对路径（如：/images/partners/activityImg/xxx.png）
+     * 上传帖子/活动图片（核心：完全对齐 FileUploadUtil 的路径逻辑）
+     * @param file 上传的文件
+     * @param typeDir 子类型目录（postImg/activityImg，拼在 subDir 下）
+     * @return 文件访问路径
+     * @throws IOException IO异常
      */
-    public String uploadFile(MultipartFile file, String customSubDir) throws IOException {
-        // 1. 空文件返回默认头像
+    public String uploadFile(MultipartFile file, String typeDir) throws IOException {
+        // 1. 校验文件是否为空
         if (file == null || file.isEmpty()) {
             System.out.println("上传文件为空，返回默认头像");
             return defaultAvatar;
         }
 
-        // 2. 大小校验
+        // 2. 校验文件大小
         if (file.getSize() > maxFileSize) {
             throw new IllegalArgumentException(
                     String.format("文件大小超出限制！最大支持 %.2fMB", maxFileSize / 1024.0 / 1024.0)
             );
         }
 
-        // 3. 格式校验
+        // 3. 校验文件后缀
         String originalFilename = file.getOriginalFilename();
         if (originalFilename == null || !originalFilename.contains(".")) {
             throw new IllegalArgumentException("上传文件无后缀名，不支持该格式");
         }
         String suffix = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
         if (!SUPPORTED_SUFFIXES.contains(suffix)) {
-            throw new IllegalArgumentException("仅支持 " + SUPPORTED_SUFFIXES.replace(",", "、") + " 格式的文件");
+            throw new IllegalArgumentException("仅支持 " + SUPPORTED_SUFFIXES.replace(",", "、") + " 格式的图片");
         }
 
         // 4. 生成唯一文件名
         String fileName = UUID.randomUUID().toString() + suffix;
 
-        // 5. 拼接存储路径：项目根目录 + customSubDir + 文件名
-        File storageDir = Paths.get(basePath, customSubDir).toFile();
+        // 5. 拼接路径：basePath + subDir + typeDir（和 FileUploadUtil 一致，保留 subDir 层级）
+        File storageDir = Paths.get(basePath, subDir, typeDir).toFile();
+        // 确保子类型目录存在（postImg/activityImg）
+        if (!storageDir.exists()) {
+            storageDir.mkdirs();
+        }
         File destFile = new File(storageDir, fileName);
 
-        // 6. 保存文件
+        // 6. 保存文件（和 FileUploadUtil 一致）
         try {
             file.transferTo(destFile);
             System.out.printf("文件上传成功：%s%n", destFile.getAbsolutePath());
@@ -110,27 +105,23 @@ public class UploadFileUtil2 {
             throw new IOException("文件保存失败：" + e.getMessage(), e);
         }
 
-        // 7. 生成访问相对路径（关键！和帖子逻辑一致）
-        // 存储目录：images/campus/activityImg → 访问前缀：/images/partners/activityImg
-        String relativeDir = customSubDir.replace(subDir + "/", ""); // 得到：activityImg
+        // 7. 生成访问URL：完全对齐 FileUploadUtil 的逻辑
         String finalAccessPath = accessPath.endsWith("/") ? accessPath : accessPath + "/";
-        return finalAccessPath + relativeDir + "/" + fileName;
+        String urlSubDir = subDir.replace(File.separator, "/");
+        // 拼接 typeDir（postImg/activityImg）
+        return finalAccessPath + typeDir + "/" + fileName;
     }
 
-    // 辅助方法保持不变
+    // 辅助方法：和 FileUploadUtil 对齐
     public String getStorageDirAbsolutePath() {
         return Paths.get(basePath, subDir).toFile().getAbsolutePath();
     }
 
-    public boolean deleteFile(String fileName) {
-        return deleteFile(fileName, subDir + "/avatar");
-    }
-
-    public boolean deleteFile(String fileName, String customSubDir) {
+    public boolean deleteFile(String fileName, String typeDir) {
         if (fileName == null || fileName.isEmpty()) {
             return false;
         }
-        File file = Paths.get(basePath, customSubDir, fileName).toFile();
+        File file = Paths.get(basePath, subDir, typeDir, fileName).toFile();
         if (file.exists() && file.isFile()) {
             boolean deleted = file.delete();
             System.out.printf("文件删除%s：%s%n", deleted ? "成功" : "失败", file.getAbsolutePath());
@@ -140,7 +131,7 @@ public class UploadFileUtil2 {
     }
 
     public String getDefaultAvatar() {
-        return this.defaultAvatar;
+        return defaultAvatar;
     }
 
     public String getFileNameFromUrl(String url) {

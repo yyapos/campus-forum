@@ -13,6 +13,7 @@ import io.lettuce.core.dynamic.annotation.Key;
 import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -101,4 +102,20 @@ public interface MerchantDao extends BaseMapper<Merchant> {
 
     // 获取配送费设置规则
     RiderRuleDTO selectRiderRule();
+
+
+    // 商家，查询各部分的id
+    /**
+     * 根据经营范围名称列表批量查询对应的 ID 字符串
+     * @param names 名称列表 (如: ["海鲜", "肉蛋"])
+     * @return 逗号分隔的 ID 字符串 (如: "1,13")
+     */
+    String selectGoodstypeIdsByNames(@Param("names") List<String> names);
+
+
+    @Update("update t_goodstype set goodsTypeName = #{goodsTypeName} where merchantId = #{merchantId} and preId = 0 and delflag = '0'")
+    Integer updateMerchantName(@Param("goodsTypeName") String merchantName,@Param("merchantId") Integer merchantId);
+
+    @Update("update t_goodstype set goodsTypeName = #{goodsTypeName} where goodsTypeName = #{tel} and preId = 0 and delflag = '0'")
+    Integer updateMerName(@Param("goodsTypeName") String merchantName,@Param("tel") String tel);
 }

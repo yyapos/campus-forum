@@ -8,6 +8,8 @@ import java.util.List;
 @Data
 public class TakeoutOrderListVO {
     private Integer orderId;          // 对应 t_order.orderId
+    private Integer merchantId;
+    private String payBatchNum;
     private String merchantName;      // 对应 t_order.merchantName
     private String orderTime;         // 对应 t_order.orderTime (格式化后的字符串)
     private BigDecimal paymentAmount; // 对应 t_order.paymentAmount
