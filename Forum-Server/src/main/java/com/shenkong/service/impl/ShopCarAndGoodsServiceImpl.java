@@ -321,11 +321,12 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
             BigDecimal rowMerchant, rowPartner;
             if ("1".equals(item.getModel()) && Integer.valueOf(1).equals(item.getGetMoneyType())) {
-                rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
-                rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
-            } else {
+
                 rowMerchant = rowTotal.multiply(merchantRate).setScale(2, RoundingMode.HALF_UP);
                 rowPartner = rowTotal.multiply(partnerRate).setScale(2, RoundingMode.HALF_UP);
+            } else {
+                rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
+                rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
             }
             sumMerchant = sumMerchant.add(rowMerchant);
             sumPartner = sumPartner.add(rowPartner);
@@ -505,11 +506,11 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
 
                 BigDecimal rowMerchant, rowPartner;
                 if ("1".equals(item.getModel()) && Integer.valueOf(1).equals(item.getGetMoneyType())) {
-                    rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
-                    rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
-                } else {
                     rowMerchant = rowTotal.multiply(merchantRate).setScale(2, RoundingMode.HALF_UP);
                     rowPartner = rowTotal.multiply(partnerRate).setScale(2, RoundingMode.HALF_UP);
+                } else {
+                    rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
+                    rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
                 }
                 sumMerchant = sumMerchant.add(rowMerchant);
                 sumPartner = sumPartner.add(rowPartner);
