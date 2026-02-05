@@ -3,11 +3,13 @@ package com.shenkong.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.dao.GoodsDao;
 import com.shenkong.dao.ModelDao;
 import com.shenkong.dao.ModelTypeDao;
 import com.shenkong.entity.Goods;
+import com.shenkong.entity.Goodstype;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
 import com.shenkong.service.GoodsImageService;
@@ -24,10 +26,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -370,6 +369,49 @@ public class GoodsServiceImpl implements GoodsService {
             return Result.success(Collections.emptyList());
         }
     }
+
+     /**
+      * 查询商品类型列表
+      * @return 商品类型列表
+      */
+     @Override
+     public Result<List<Goodstype>> getGoodsTypes(Integer merchantId) {
+         // 1. 空值防护
+         if (merchantId == null) {
+             return Result.success(Collections.emptyList());
+         }
+
+         // 2. 获取原始ID（此时是["13,14,37"]，1个字符串元素）
+         List<String> businessIds = this.goodsDao.getIdsByMerchanId(merchantId);
+         System.out.println("原始businessIds：" + businessIds); // 打印：[13,14,37]（实际是1个元素）
+
+         // 3. 核心修复：拆分逗号字符串为独立ID列表
+         List<String> cleanBusinessIds = new ArrayList<>();
+         if (!CollectionUtils.isEmpty(businessIds)) {
+             // 遍历唯一的字符串元素，按逗号拆分
+             String idStr = businessIds.get(0); // 取唯一的元素："13,14,37"
+             if (idStr != null && !idStr.trim().isEmpty()) {
+                 // 拆分成独立ID
+                 String[] idArray = idStr.split(",");
+                 for (String id : idArray) {
+                     if (id != null && !id.trim().isEmpty()) {
+                         cleanBusinessIds.add(id.trim());
+                     }
+                 }
+             }
+         }
+         System.out.println("拆分后cleanBusinessIds：" + cleanBusinessIds); // 打印：[13,14,37]（3个元素）
+
+         // 4. 空值防护
+         if (cleanBusinessIds.isEmpty()) {
+             return Result.success(Collections.emptyList());
+         }
+
+         // 5. 调用Mapper查询（此时传入的是3个独立ID）
+         List<Goodstype> goodstypes = goodsDao.getGoodsTypes(cleanBusinessIds);
+
+         return Result.success(goodstypes == null ? Collections.emptyList() : goodstypes);
+     }
 
 
 

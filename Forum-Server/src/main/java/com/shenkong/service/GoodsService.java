@@ -2,6 +2,7 @@ package com.shenkong.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Goods;
+import com.shenkong.entity.Goodstype;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
 import com.shenkong.util.Result;
@@ -55,4 +56,6 @@ public interface GoodsService {
     Result<List<GoodsInfoVo>> getGoodsListByMerchantId(Integer merchantId);
 
     Result<Integer> updateGoods(Goods goods);
+
+    Result<List<Goodstype>> getGoodsTypes(Integer merchantId);
 }
