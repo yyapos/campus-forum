@@ -30,6 +30,9 @@ public class ModelType {
     @TableField(exist = false)
     private List<Integer> modelIds;
 
+    private Integer goodsId; // 对应表中的goodsId字段（关联t_goods表）
+
     private String modelTypeName;
+
 }
 
