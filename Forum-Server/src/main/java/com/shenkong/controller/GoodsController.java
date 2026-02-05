@@ -8,8 +8,10 @@ import com.shenkong.service.GoodsImageService;
 import com.shenkong.service.GoodsService;
 import com.shenkong.util.FileUploadUtil;
 import com.shenkong.util.Result;
+import com.shenkong.util.UploadFileUtil2;
 import com.shenkong.vo.GoodsInfoVo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -23,8 +25,15 @@ public class GoodsController {
 
     @Autowired
     private GoodsService goodsService;
+
+    // 辅助：获取配置的子目录（避免硬编码）
+    @Value("${file.upload.sub-dir}")
+    private String subDir;
     @Autowired
     private GoodsImageService goodsImageService;
+
+    @Autowired
+    private UploadFileUtil2 uploadFileUtil2;
     @Autowired
     private FileUploadUtil fileUploadUtil; // 复用原有工具类
 
@@ -157,10 +166,30 @@ public class GoodsController {
         return this.goodsService.changeGoodsShelfStatus(goodsId,shelfStatus);
     }
 
-    @RequestMapping("/insertModel")
-    public Result<Integer> insertModel(@RequestBody Model model){
-        return this.goodsService.insertModel(model);
+
+    // 1. 上传模型图片接口（前端先调这个）
+    @PostMapping("/uploadModelImg")
+    public Result<String> uploadModelImg(@RequestParam("file") MultipartFile file) {
+        try {
+            // 调用工具类上传，指定模型图片目录
+            String imgUrl = uploadFileUtil2.uploadFile(file, subDir + "/modelImg");
+            return Result.success(imgUrl); // 返回图片访问路径
+        } catch (Exception e) {
+            return Result.error("图片上传失败：" + e.getMessage());
+        }
     }
+    // 2. 新增模型接口（原有逻辑优化）
+    @PostMapping("/insertModel")
+    public Result<Integer> insertModel(@RequestBody Model model) {
+        try {
+            model.setModelId(null); // 清空主键避免冲突
+            return goodsService.insertModel(model);
+        } catch (Exception e) {
+            return Result.error( "新增模型失败：" + e.getMessage());
+        }
+    }
+
+
 
     @RequestMapping("/getAlltModel")
     public Result<List<Model>> getAlltModel(){

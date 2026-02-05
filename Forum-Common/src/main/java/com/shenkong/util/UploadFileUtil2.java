@@ -38,6 +38,7 @@ public class UploadFileUtil2 {
         initDir(subDir + "/avatar");      // 头像：项目根目录/images/campus/avatar
         initDir(subDir + "/postImg");     // 帖子：项目根目录/images/campus/postImg
         initDir(subDir + "/activityImg"); // 活动：项目根目录/images/campus/activityImg
+        initDir(subDir + "/modelImg");
     }
 
     /**

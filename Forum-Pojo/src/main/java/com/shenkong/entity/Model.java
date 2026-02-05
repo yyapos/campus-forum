@@ -29,6 +29,8 @@ public class Model {
 
     private BigDecimal modelPrice;
 
+    private String modelPicture;
+
     private String status;
 
     private String delflag;

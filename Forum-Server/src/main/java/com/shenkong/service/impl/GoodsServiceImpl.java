@@ -60,6 +60,10 @@ public class GoodsServiceImpl implements GoodsService {
         if (goods.getPartnerEarning() == null) {
             goods.setPartnerEarning(BigDecimal.ZERO);
         }
+        Integer merchantId = goods.getMerchantId();
+        if (merchantId == null) {
+            return Result.error("请选择商家");
+        }
 
         String goodsPictureUrl = null;
         if (goods.getImg() != null && !goods.getImg().isEmpty()) {
@@ -69,9 +73,11 @@ public class GoodsServiceImpl implements GoodsService {
         }
 
         int insertCount = goodsDao.insert(goods);
+        Integer goodsId = goods.getGoodsId();
+        goodsDao.addGoodsAndMerchant(goodsId,merchantId);
         if (insertCount > 0) {
 
-            return Result.success();
+            return Result.success(goodsId);
         } else {
             return Result.error("商品入库失败");
         }
