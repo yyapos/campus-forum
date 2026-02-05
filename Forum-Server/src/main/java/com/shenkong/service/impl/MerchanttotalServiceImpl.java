@@ -224,25 +224,34 @@ public class MerchanttotalServiceImpl implements MerchanttotalService {
             return Result.error("无效的商家ID");
         }
 
-        Map<String, Object> queryParam = new HashMap<>();
-        queryParam.put("merchantId", merchantId);
+        // --- 1. 获取今日收益 (严格限制今日日期) ---
+        Map<String, Object> todayParam = new HashMap<>();
+        todayParam.put("merchantId", merchantId);
+        todayParam.put("statDate", LocalDate.now().toString());
+        todayParam.put("offset", 0);
+        todayParam.put("pageSize", 1);
 
-        // 1. 获取今日流水 (复用 selectDayDetailList)
-        queryParam.put("statDate", LocalDate.now().toString());
-        queryParam.put("offset", 0);
-        queryParam.put("pageSize", 1);
-        List<MerchantdailytotalDTO> todayList = merchanttotalDao.selectDayDetailList(queryParam);
-        BigDecimal todayEarnings = todayList.isEmpty() ? BigDecimal.ZERO : todayList.get(0).getFlowAmount();
+        List<MerchantdailytotalDTO> todayList = merchanttotalDao.selectDayDetailList(todayParam);
+        BigDecimal todayEarnings = BigDecimal.ZERO;
+        if (!todayList.isEmpty()) {
+            // 取 SQL 已经计算好的 flowAmount (订单收益 + 打款)
+            todayEarnings = todayList.get(0).getFlowAmount();
+        }
 
-        // 2. 获取累计总流水 (复用 selectYearTotalList 并规约求和)
-        List<MerchantYeartotalDTO> yearList = merchanttotalDao.selectYearTotalList(queryParam);
+        // --- 2. 获取累计总收益 (不传 statDate 以扫描全表) ---
+        Map<String, Object> totalParam = new HashMap<>();
+        totalParam.put("merchantId", merchantId);
+
+        List<MerchantYeartotalDTO> yearList = merchanttotalDao.selectYearTotalList(totalParam);
         BigDecimal totalEarnings = yearList.stream()
                 .map(dto -> dto.getFlowAmount() != null ? dto.getFlowAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // --- 3. 封装返回结果 ---
         Map<String, Object> result = new HashMap<>();
         result.put("todayEarnings", todayEarnings.setScale(2, RoundingMode.HALF_UP));
         result.put("totalEarnings", totalEarnings.setScale(2, RoundingMode.HALF_UP));
+
         return Result.success(result);
     }
 
