@@ -81,50 +81,53 @@
 
     <select id="selectDayDetailList" resultType="com.shenkong.dto.MerchantdailytotalDTO">
         SELECT
-        order_day.stat_date AS statDate,
+        all_dates.stat_date AS statDate,
         m.merchantId AS merchantId,
         m.merchantName AS merchantName,
         COALESCE(order_day.deal_amount, 0) AS dealAmount,
         COALESCE(order_day.order_count, 0) AS orderCount,
         COALESCE(pay_day.pay_amount, 0) AS paymentAmount,
-        COALESCE(order_day.deal_amount, 0) AS flowAmount
+        /* 核心修改：流水 = 订单收益 + 打款金额 */
+        (COALESCE(order_day.deal_amount, 0) + COALESCE(pay_day.pay_amount, 0)) AS flowAmount
         FROM t_merchant m
+        JOIN (
+        SELECT DATE(orderTime) AS stat_date, merchantId
+        FROM t_order
+        WHERE delflag = '0' AND merchantId = #{param.merchantId}
+        UNION
+        SELECT DATE(p.payTime) AS stat_date, m2.merchantId
+        FROM t_payhistory p
+        JOIN t_merchant m2 ON p.receivingAccount = m2.paymentAccount
+        WHERE m2.merchantId = #{param.merchantId}
+        ) all_dates ON m.merchantId = all_dates.merchantId
         LEFT JOIN (
         SELECT
         DATE(orderTime) AS stat_date,
         merchantId,
-        SUM(merchantProfit) AS deal_amount, COUNT(orderId) AS order_count
+        SUM(merchantProfit) AS deal_amount,
+        COUNT(orderId) AS order_count
         FROM t_order
-        WHERE delflag = '0'
-        AND merchantId = #{param.merchantId}
-        <if test="param.statDate != null and param.statDate != ''">
-            AND DATE(orderTime) = #{param.statDate}
-        </if>
-        <if test="param.statDate == null and param.month != null and param.month != ''">
-            AND DATE_FORMAT(orderTime, '%Y-%m') = #{param.month}
-        </if>
+        WHERE delflag = '0' AND merchantId = #{param.merchantId}
         GROUP BY DATE(orderTime), merchantId
-        ) order_day ON m.merchantId = order_day.merchantId
+        ) order_day ON all_dates.stat_date = order_day.stat_date
         LEFT JOIN (
         SELECT
         DATE(payTime) AS pay_date,
         receivingAccount,
         SUM(CAST(payMoney AS DECIMAL(10,2))) AS pay_amount
         FROM t_payhistory
-        WHERE 1=1
-        <if test="param.statDate != null and param.statDate != ''">
-            AND DATE(payTime) = #{param.statDate}
-        </if>
-        <if test="param.statDate == null and param.month != null and param.month != ''">
-            AND DATE_FORMAT(payTime, '%Y-%m') = #{param.month}
-        </if>
         GROUP BY DATE(payTime), receivingAccount
-        ) pay_day ON m.paymentAccount = pay_day.receivingAccount AND order_day.stat_date = pay_day.pay_date
+        ) pay_day ON m.paymentAccount = pay_day.receivingAccount AND all_dates.stat_date = pay_day.pay_date
         WHERE m.merchantId = #{param.merchantId}
         AND m.status = '2'
         AND m.delflag = '0'
-        AND order_day.stat_date IS NOT NULL
-        ORDER BY order_day.stat_date ASC
+        <if test="param.statDate != null and param.statDate != ''">
+            AND all_dates.stat_date = #{param.statDate}
+        </if>
+        <if test="param.statDate == null and param.month != null and param.month != ''">
+            AND DATE_FORMAT(all_dates.stat_date, '%Y-%m') = #{param.month}
+        </if>
+        ORDER BY all_dates.stat_date DESC
         LIMIT #{param.offset}, #{param.pageSize}
     </select>
 
@@ -178,10 +181,11 @@
             m_info.merchantId AS merchantId,
             m_info.merchantName AS merchantName,
             t_all.year AS year,
-            SUM(t_all.deal_amount) AS dealAmount,
-            SUM(t_all.order_count) AS orderCount,
-            SUM(t_all.pay_amount) AS paymentAmount,
-            SUM(t_all.deal_amount) AS flowAmount
+        SUM(t_all.deal_amount) AS dealAmount,
+        SUM(t_all.order_count) AS orderCount,
+        SUM(t_all.pay_amount) AS paymentAmount,
+        /* 核心修改：总收益 = 订单总和 + 打款总和 */
+        (SUM(t_all.deal_amount) + SUM(t_all.pay_amount)) AS flowAmount
         FROM (
             SELECT
             merchantId,
@@ -203,13 +207,13 @@
             FROM t_payhistory p
             JOIN t_merchant m ON p.receivingAccount = m.paymentAccount
             WHERE m.merchantId = #{param.merchantId}
-            GROUP BY DATE_FORMAT(p.payTime, '%Y')
+            GROUP BY DATE_FORMAT(p.payTime, '%Y'), m.merchantId
             ) t_all
             JOIN (
             SELECT merchantId, merchantName FROM t_merchant
             WHERE merchantId = #{param.merchantId} AND status = '2' AND delflag = '0'
             ) m_info ON t_all.merchantId = m_info.merchantId
-        GROUP BY t_all.year
+        GROUP BY t_all.year, m_info.merchantId, m_info.merchantName
         ORDER BY t_all.year ASC
     </select>
 
