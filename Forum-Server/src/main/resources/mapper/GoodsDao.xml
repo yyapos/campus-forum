@@ -115,4 +115,21 @@
           AND g.shelfStatus = '0'
         ORDER BY g.sort ASC
     </select>
+    <!-- 正确写法 -->
+    <select id="getGoodsTypes" resultType="com.shenkong.entity.Goodstype">
+        SELECT * FROM t_goodstype
+        <!-- 空值防护：避免IN()语法错误 -->
+        <where>
+            <if test="businessIds != null and businessIds.size() > 0">
+                goodsTypeId IN
+                <foreach collection="businessIds" item="item" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <!-- 可选：如果参数为空，返回空结果（避免全表查询） -->
+            <if test="businessIds == null or businessIds.size() == 0">
+                AND 1 = 0
+            </if>
+        </where>
+    </select>
 </mapper>

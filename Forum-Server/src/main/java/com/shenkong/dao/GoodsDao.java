@@ -2,10 +2,12 @@ package com.shenkong.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Goods;
+import com.shenkong.entity.Goodstype;
 import com.shenkong.vo.GoodsInfoVo;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -21,6 +23,9 @@ public interface GoodsDao extends BaseMapper<Goods> {
     String getType(Integer id);
 
     List<Integer> getModel(Integer id);
+
+    @Select("select businessScopeIds from t_merchant where merchantId = #{merchantId}")
+    List<String> getIdsByMerchanId(Integer merchantId);
 
 
 
@@ -41,4 +46,6 @@ public interface GoodsDao extends BaseMapper<Goods> {
 
     @Insert("insert into t_merchant_goods (merchantId, goodsId) values (#{merchantId}, #{goodsId})")
     void addGoodsAndMerchant(Integer goodsId, Integer merchantId);
+
+    List<Goodstype> getGoodsTypes(List<String> businessIds);
 }

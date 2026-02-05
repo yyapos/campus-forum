@@ -2,6 +2,7 @@ package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.shenkong.entity.Goods;
+import com.shenkong.entity.Goodstype;
 import com.shenkong.entity.Model;
 import com.shenkong.entity.ModelType;
 import com.shenkong.service.GoodsImageService;
@@ -231,5 +232,11 @@ public class GoodsController {
         }
         // 2. 调用 service 层，执行多表联查逻辑
         return this.goodsService.getGoodsListByMerchantId(merchantId);
+    }
+
+
+    @RequestMapping("/getGoodsTypes")
+    public Result<List<Goodstype>> getGoodsTypes(@RequestParam Integer merchantId) {
+        return this.goodsService.getGoodsTypes(merchantId);
     }
 }
