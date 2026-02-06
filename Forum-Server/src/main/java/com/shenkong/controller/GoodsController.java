@@ -142,10 +142,11 @@ public class GoodsController {
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String goodsName,
             @RequestParam(required = false) String shelfStatus,
-            @RequestParam(required = false) String status
+            @RequestParam(required = false) String status,
+            @RequestParam Integer merchantId
     ) {
         try {
-            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status);
+            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status,merchantId);
             // 为列表中每个商品组装主图
             result.getData().getRecords().forEach(goods -> {
                 goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
