@@ -48,4 +48,7 @@ public interface GoodsDao extends BaseMapper<Goods> {
     void addGoodsAndMerchant(Integer goodsId, Integer merchantId);
 
     List<Goodstype> getGoodsTypes(List<String> businessIds);
+
+    @Select("select goodsId from t_merchant_goods where merchantId = #{merchantId}")
+    List<Integer> getGoodsIds(Integer merchantId);
 }
