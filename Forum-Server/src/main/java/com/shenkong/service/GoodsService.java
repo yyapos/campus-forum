@@ -22,7 +22,7 @@ import java.util.List;
 public interface GoodsService {
     Result<Integer> addGoods(Goods goods) throws IOException;
 
-    Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status);
+    Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status,Integer merchantId);
 
     Result<Integer> deleteGoods(int goodsId);
 

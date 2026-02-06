@@ -218,8 +218,11 @@ public class GoodsServiceImpl implements GoodsService {
 
 
 
-    @Override
-    public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status) {
+     @Override
+    public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status,Integer merchantId) {
+        if (merchantId == null) {
+            return Result.error("请选择商家");
+        }
         Page<Goods> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Goods::getDelflag, "0");
@@ -233,7 +236,8 @@ public class GoodsServiceImpl implements GoodsService {
         if(StringUtils.hasText(status)){
             queryWrapper.like(Goods::getShelfStatus,status);
         }
-        queryWrapper.orderByAsc(Goods::getSort);
+        queryWrapper.orderByAsc(Goods::getSort)
+                        .eq(Goods::getMerchantId,merchantId);
 
         IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
         goodsPage.getRecords().forEach(goods -> {
