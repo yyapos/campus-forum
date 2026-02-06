@@ -248,7 +248,11 @@ public class RiderUserServiceImpl implements RiderUserService {
         if (insertResult <= 0) {
             return Result.error("注册失败，请重试");
         }
-
+        // 插入注册成功的系统通知
+        int noticeResult = riderUserDao.insertRiderRegisterNotice(rider.getRiderId());
+        if (noticeResult <= 0) {
+            throw new RuntimeException("注册成功，但系统通知插入失败");
+        }
         return Result.success("注册成功");
     }
 
@@ -502,17 +506,34 @@ public class RiderUserServiceImpl implements RiderUserService {
         if (imageDTO.getIdCard().trim().length() != 18) {
             return Result.error("身份证号长度必须为18位");
         }
-        // 身份证唯一性校验
-        Integer repeatCount = riderUserDao.countRiderByCardId(imageDTO.getIdCard().trim(), imageDTO.getRiderId());
-        if (repeatCount != null && repeatCount > 0) {
-            return Result.error("该身份证号已被其他骑手使用，无法重复提交");
-        }
         // 图片校验
         if (imageDTO.getFrontImage() == null || imageDTO.getFrontImage().isEmpty()) {
             return Result.error("身份证正面图片不能为空");
         }
         if (imageDTO.getBackImage() == null || imageDTO.getBackImage().isEmpty()) {
             return Result.error("身份证反面图片不能为空");
+        }
+
+        // 查询骑手信息并校验审核状态
+        Rider existRider = riderUserDao.selectRiderById(imageDTO.getRiderId());
+        if (existRider == null || "1".equals(existRider.getDelflag())) {
+            return Result.error("骑手不存在或已被删除");
+        }
+        String currentStatus = existRider.getStatus();
+        // 状态2：审核通过（已成为骑手），禁止重复申请
+        if ("2".equals(currentStatus)) {
+            return Result.error("你已通过骑手审核，无需重复提交申请");
+        }
+        // 状态1：待审核（已有申请在处理），禁止重复提交
+        if ("1".equals(currentStatus)) {
+            return Result.error("你已有骑手申请待审核，请勿重复提交，耐心等待审核结果");
+        }
+        // 状态0（未提交）/3（审核失败）：允许提交，继续后续逻辑
+
+        // 身份证唯一性校验（排除当前骑手）
+        Integer repeatCount = riderUserDao.countRiderByCardId(imageDTO.getIdCard().trim(), imageDTO.getRiderId());
+        if (repeatCount != null && repeatCount > 0) {
+            return Result.error("该身份证号已被其他骑手使用，无法重复提交");
         }
 
         try {
@@ -535,7 +556,8 @@ public class RiderUserServiceImpl implements RiderUserService {
                 throw new RuntimeException("骑手姓名和身份证号更新失败");
             }
 
-            // 5. 更新审核状态为1
+            // 5. 更新审核状态为1（待审核）
+            // 优化：无论原状态是0（未提交）还是3（审核失败），都更新为待审核
             int statusUpdate = riderUserDao.updateRiderStatus(imageDTO.getRiderId(), "1");
             if (statusUpdate <= 0) {
                 throw new RuntimeException("骑手审核状态更新失败");
@@ -545,7 +567,10 @@ public class RiderUserServiceImpl implements RiderUserService {
             if (remarkUpdate <= 0) {
                 throw new RuntimeException("骑手备注更新失败");
             }
-            return Result.success("申请成功");
+
+            // 根据原状态返回不同提示语，提升用户体验
+            String msg = "0".equals(currentStatus) ? "骑手申请提交成功，待审核" : "骑手重新申请提交成功，待审核";
+            return Result.success(msg);
         } catch (IllegalArgumentException e) {
             return Result.error("图片上传失败：" + e.getMessage());
         } catch (Exception e) {
