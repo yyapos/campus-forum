@@ -223,6 +223,10 @@ public class GoodsServiceImpl implements GoodsService {
         if (merchantId == null) {
             return Result.error("请选择商家");
         }
+        List<Integer> goodsIds = this.goodsDao.getGoodsIds(merchantId);
+        if (goodsIds.isEmpty()) {
+            return Result.error("该商家暂无商品");
+        }
         Page<Goods> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Goods::getDelflag, "0");
@@ -237,7 +241,9 @@ public class GoodsServiceImpl implements GoodsService {
             queryWrapper.like(Goods::getShelfStatus,status);
         }
         queryWrapper.orderByAsc(Goods::getSort)
-                        .eq(Goods::getMerchantId,merchantId);
+                .in(Goods::getGoodsId, goodsIds);
+
+
 
         IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
         goodsPage.getRecords().forEach(goods -> {
