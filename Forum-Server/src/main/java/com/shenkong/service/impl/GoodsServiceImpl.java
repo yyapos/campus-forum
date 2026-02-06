@@ -247,7 +247,7 @@ public class GoodsServiceImpl implements GoodsService {
 
         IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
         goodsPage.getRecords().forEach(goods -> {
-            goods.setTypeName(this.goodsDao.getType(goods.getGoodsId()));
+            goods.setTypeName(this.goodsDao.getType(goods.getGoodsTypeId()));
         });
         return Result.success(goodsPage);
     }
