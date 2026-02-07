@@ -34,5 +34,7 @@ public class ModelType {
 
     private String modelTypeName;
 
+    private String delflag;
+
 }
 

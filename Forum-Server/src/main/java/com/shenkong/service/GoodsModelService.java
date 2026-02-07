@@ -10,4 +10,5 @@ public interface GoodsModelService extends IService<GoodsModel> {
     Result<Integer> saveGoodsModels(Integer goodsId, List<Integer> modelIds);
     List<Integer> getModelIdsByGoodsId(Integer goodsId);
     Result<Integer> deleteByGoodsId(Integer goodsId);
+
 }

@@ -115,9 +115,15 @@ public class GoodsServiceImpl implements GoodsService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class) // 新增事务注解
+    @Transactional(rollbackFor = Exception.class)
     public Result<Integer> updateGoods(Goods goods) {
-        // 原有更新逻辑保留
+        // 基础校验
+        if (goods.getGoodsId() == null) {
+            return Result.error("商品ID不能为空");
+        }
+        Integer goodsId = goods.getGoodsId();
+
+        // 1. 原有商品基础信息更新（不动）
         LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         lambdaUpdateWrapper.set(StringUtils.hasText(goods.getGoodsName()),Goods::getGoodsName,goods.getGoodsName())
                 .set(goods.getImg()!=null,Goods::getGoodsPicture,goods.getGoodsPicture())
@@ -135,28 +141,41 @@ public class GoodsServiceImpl implements GoodsService {
                 .set(goods.getRate()!=null,Goods::getRate,goods.getRate())
                 .set(goods.getGetMoneyType()!=null,Goods::getGetMoneyType,goods.getGetMoneyType())
                 .set(goods.getModel()!=null,Goods::getModel,goods.getModel())
-                .eq(Goods::getGoodsId,goods.getGoodsId());
+                .eq(Goods::getGoodsId,goodsId);
         int update = this.goodsDao.update(lambdaUpdateWrapper);
         if (update <= 0) {
             return Result.error("商品更新失败");
         }
 
-        // 原有更新商品基础信息的代码完全保留...
-        Integer goodsId = goods.getGoodsId();
-
-        // ========== 修改：处理型号关联（删除旧关联+新增新型号+重新关联） ==========
+        // ===================== 核心：绕开外键约束，只逻辑删+全量新增 =====================
         if (goods.getModelTypes() != null && !goods.getModelTypes().isEmpty()) {
-            // 第一步：删除商品原有型号关联
+            // 步骤1：删当前商品的 商品-规格关联表（t_goods_model）→ 只删当前商品的关联
             goodsModelService.deleteByGoodsId(goodsId);
 
-            // 第二步：新增型号，获取自增modelId
-            List<Integer> modelIds = parseAndSaveModelTypeAndModel(goods.getModelTypes(), goodsId);
+            // 步骤2：逻辑删除当前商品关联的旧Model（不删物理数据，只改delflag）
+            // 2.1 查当前商品关联的所有Model ID
+            List<Integer> oldModelIds = goodsModelService.getModelIdsByGoodsId(goodsId);
+            if (!oldModelIds.isEmpty()) {
+                LambdaUpdateWrapper<Model> modelLogicDelWrapper = new LambdaUpdateWrapper<>();
+                modelLogicDelWrapper.set(Model::getDelflag, "1") // 逻辑删除
+                        .in(Model::getModelId, oldModelIds);
+                modelDao.update(modelLogicDelWrapper);
+            }
 
-            // 第三步：重新关联商品和型号
-            if (!modelIds.isEmpty()) {
-                Result<Integer> modelResult = goodsModelService.saveGoodsModels(goodsId, modelIds);
+            // 步骤3：逻辑删除当前商品的旧ModelType
+            LambdaUpdateWrapper<ModelType> typeLogicDelWrapper = new LambdaUpdateWrapper<>();
+            typeLogicDelWrapper.set(ModelType::getDelflag, "1") // 给ModelType加delflag字段
+                    .eq(ModelType::getGoodsId, goodsId);
+            modelTypeDao.update(typeLogicDelWrapper);
+
+            // 步骤4：复用新增逻辑，插入全新的规格（新ID，不影响旧数据）
+            List<Integer> newModelIds = parseAndSaveModelTypeAndModel(goods.getModelTypes(), goodsId);
+
+            // 步骤5：重新关联新规格（只关联新ID，和旧数据无关）
+            if (!newModelIds.isEmpty()) {
+                Result<Integer> modelResult = goodsModelService.saveGoodsModels(goodsId, newModelIds);
                 if (modelResult.getCode() != 200) {
-                    throw new RuntimeException("型号关联更新失败：" + modelResult.getMsg());
+                    throw new RuntimeException("规格关联更新失败：" + modelResult.getMsg());
                 }
             }
         }
@@ -277,20 +296,23 @@ public class GoodsServiceImpl implements GoodsService {
             return null;
         }
 
-
-        // ========== 核心改造：去掉“份量”外层，平铺typename+models ==========
-        // 3. 查询商品关联的规格分类（如份量）
-        List<ModelType> modelTypeList = goodsDao.getModelTypeListByGoodsId(id);
+        // ========== 核心修复：只查未删除的规格类型，取最新的 ==========
+        // 3. 查询商品关联的规格分类（仅查 delflag=0 的未删除数据）
+        LambdaQueryWrapper<ModelType> typeQueryWrapper = new LambdaQueryWrapper<>();
+        typeQueryWrapper.eq(ModelType::getGoodsId, id)
+                .eq(ModelType::getDelflag, "0") // 只查未删除的
+                .orderByDesc(ModelType::getModelTypeId); // 按ID倒序，取最新的
+        List<ModelType> modelTypeList = modelTypeDao.selectList(typeQueryWrapper);
 
         // 4. 初始化最终要返回的modelTypesList（适配你的字段类型）
         Map<String, Map<String, Object>> modelTypesList = new HashMap<>();
 
         // 5. 遍历规格分类（处理单/多分类场景）
         if (!modelTypeList.isEmpty()) {
-            // 取第一个分类（适配单分类场景，如仅“份量”）
+            // 取第一个（最新的）分类（如仅“辣度”）
             ModelType firstType = modelTypeList.get(0);
-            String typeName = firstType.getModelTypeName(); // 如“份量”
-            // 5.1 查询该分类下的所有规格
+            String typeName = firstType.getModelTypeName(); // 如“辣度”
+            // 5.1 查询该分类下的所有规格（通过中间表关联）
             List<Model> typeModelList = goodsDao.getModelListByModelTypeId(firstType.getModelTypeId());
 
             // 5.2 组装typename+models的Map（平铺核心）

@@ -58,4 +58,5 @@ public interface GoodsService {
     Result<Integer> updateGoods(Goods goods);
 
     Result<List<Goodstype>> getGoodsTypes(Integer merchantId);
+
 }
