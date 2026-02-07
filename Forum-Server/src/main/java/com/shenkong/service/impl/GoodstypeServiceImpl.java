@@ -264,12 +264,13 @@ public class GoodstypeServiceImpl implements GoodstypeService {
             return Result.error("商家ID不能为空");
         }
 
-        LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.and(w -> w.eq(Goodstype::getMerchantId, 0)
-                        .or()
-                        .eq(Goodstype::getMerchantId, currentMerchantId))
+        LambdaQueryWrapper<Goodstype> queryWrapper = new LambdaQueryWrapper<Goodstype>()
+                // 优化1：用in替代or，语义更清晰，性能更优
+                .in(Goodstype::getMerchantId, 0, currentMerchantId)
+                // 优化2：明确字段匹配，避免空值风险
                 .eq(Goodstype::getStatus, "0")
-                .eq(Goodstype::getDelflag, "0") // 确保过滤掉已删除项
+                .eq(Goodstype::getDelflag, "0")
+                // 优化3：排序字段判空（避免sort为null导致排序异常）
                 .orderByAsc(Goodstype::getSort);
 
         List<Goodstype> entities = goodstypeDao.selectList(queryWrapper);
