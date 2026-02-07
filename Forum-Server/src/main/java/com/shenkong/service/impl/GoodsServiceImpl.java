@@ -171,18 +171,18 @@ public class GoodsServiceImpl implements GoodsService {
         }
 
         for (Map.Entry<String, Map<String, Map<String, Object>>> typeEntry : modelTypes.entrySet()) {
-            String typeName = typeEntry.getKey(); // type1/type2 → 型号类型名称
+            String typeName = typeEntry.getKey(); // 辣度/容量
             Map<String, Map<String, Object>> modelMap = typeEntry.getValue();
 
             // 1. 新增型号类型（t_modeltype）
             ModelType modelType = new ModelType();
-            modelType.setModelTypeName(typeName); // 型号类型名称
-            modelType.setGoodsId(goodsId); // 关联当前商品ID（需把goodsId传入该方法）
+            modelType.setModelTypeName(typeName);
+            modelType.setGoodsId(goodsId);
             modelTypeDao.insert(modelType);
-            Integer modelTypeId = modelType.getModelTypeId(); // 自增ID
+            Integer modelTypeId = modelType.getModelTypeId();
             System.out.println("新增型号类型成功：" + typeName + " → modelTypeId=" + modelTypeId);
 
-            // 2. 新增型号（原有逻辑）
+            // 2. 新增型号（核心修改：添加modelPrice处理）
             List<Integer> modelIds = new ArrayList<>();
             for (Map.Entry<String, Map<String, Object>> modelEntry : modelMap.entrySet()) {
                 String modelKey = modelEntry.getKey();
@@ -190,6 +190,20 @@ public class GoodsServiceImpl implements GoodsService {
 
                 String modelName = (String) modelDetail.get("modelName");
                 String modelPicture = (String) modelDetail.get("modelPicture");
+                // ===== 新增：读取modelPrice并处理 =====
+                String modelPriceStr = (String) modelDetail.get("modelPrice");
+                BigDecimal modelPrice = null;
+                if (modelPriceStr != null && !modelPriceStr.trim().isEmpty()) {
+                    // 去掉前缀"+"（比如"+1" → "1"），转换为BigDecimal
+                    String cleanPrice = modelPriceStr.replace("+", "").trim();
+                    try {
+                        modelPrice = new BigDecimal(cleanPrice);
+                    } catch (NumberFormatException e) {
+                        System.out.println("型号" + modelName + "的modelPrice格式错误：" + modelPriceStr + "，忽略该价格");
+                        modelPrice = null;
+                    }
+                }
+
                 if (modelName == null || modelName.trim().isEmpty()) {
                     continue;
                 }
@@ -197,16 +211,18 @@ public class GoodsServiceImpl implements GoodsService {
                 Model model = new Model();
                 model.setModelName(modelName.trim());
                 model.setModelPicture(modelPicture);
+                // ===== 新增：设置modelPrice =====
+                model.setModelPrice(modelPrice);
                 model.setStatus("0");
                 model.setDelflag("0");
                 modelDao.insert(model);
                 Integer modelId = model.getModelId();
                 modelIds.add(modelId);
                 allModelIds.add(modelId);
-                System.out.println("新增型号成功：" + modelName + " → modelId=" + modelId);
+                System.out.println("新增型号成功：" + modelName + " → modelId=" + modelId + "，modelPrice=" + modelPrice);
             }
 
-            // 3. 关联型号类型和型号（t_modeltypeandmodel）
+            // 3. 关联型号类型和型号
             if (!modelIds.isEmpty()) {
                 modelTypeDao.insertModelType(modelTypeId, modelIds);
                 System.out.println("关联型号类型[" + typeName + "]和型号成功，数量：" + modelIds.size());
