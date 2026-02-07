@@ -172,7 +172,7 @@ public class Goods {
 
 
     @TableField(exist = false)
-    private Map<String, Map<String, Object>> modelTypesList;
+    private List<Map<String, Object>> modelTypesList;
 
 
 

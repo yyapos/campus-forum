@@ -290,55 +290,53 @@ public class GoodsServiceImpl implements GoodsService {
 
     @Override
     public Goods showGoods(Integer id) {
-        // 1. 查询商品基础信息（原有逻辑，完全保留）
+        // 1. 查询商品基础信息
         Goods goods = this.goodsDao.showGoods(id);
         if (goods == null) {
             return null;
         }
 
-        // ========== 核心修复：只查未删除的规格类型，取最新的 ==========
-        // 3. 查询商品关联的规格分类（仅查 delflag=0 的未删除数据）
+        // ===================== 真正支持多规格类型：全部查询、全部返回 =====================
+        // 查询当前商品 所有未删除的规格类型（辣度、容量、last1、last2…全都查）
         LambdaQueryWrapper<ModelType> typeQueryWrapper = new LambdaQueryWrapper<>();
         typeQueryWrapper.eq(ModelType::getGoodsId, id)
-                .eq(ModelType::getDelflag, "0") // 只查未删除的
-                .orderByDesc(ModelType::getModelTypeId); // 按ID倒序，取最新的
+                .eq(ModelType::getDelflag, "0")          // 只查未删除
+                .orderByAsc(ModelType::getModelTypeId); // 按顺序返回
+
         List<ModelType> modelTypeList = modelTypeDao.selectList(typeQueryWrapper);
 
-        // 4. 初始化最终要返回的modelTypesList（适配你的字段类型）
-        Map<String, Map<String, Object>> modelTypesList = new HashMap<>();
+        // 用来装 所有规格类型（多组）
+        List<Map<String, Object>> allTypeModelList = new ArrayList<>();
 
-        // 5. 遍历规格分类（处理单/多分类场景）
-        if (!modelTypeList.isEmpty()) {
-            // 取第一个（最新的）分类（如仅“辣度”）
-            ModelType firstType = modelTypeList.get(0);
-            String typeName = firstType.getModelTypeName(); // 如“辣度”
-            // 5.1 查询该分类下的所有规格（通过中间表关联）
-            List<Model> typeModelList = goodsDao.getModelListByModelTypeId(firstType.getModelTypeId());
+        // 遍历每一个规格类型，全部组装
+        for (ModelType type : modelTypeList) {
+            Integer typeId = type.getModelTypeId();
+            String typeName = type.getModelTypeName();
 
-            // 5.2 组装typename+models的Map（平铺核心）
-            Map<String, Object> flatMap = new HashMap<>();
-            flatMap.put("typename", typeName); // 直接放typename
+            // 查询该类型下的所有规格
+            List<Model> modelList = goodsDao.getModelListByModelTypeId(typeId);
 
-            // 5.3 组装models层（model1/model2）
+            Map<String, Object> typeMap = new HashMap<>();
+            typeMap.put("typename", typeName);
+
+            // 组装该类型下的所有 model
             Map<String, Object> modelMap = new HashMap<>();
-            for (int i = 0; i < typeModelList.size(); i++) {
-                Model model = typeModelList.get(i);
-                String modelKey = "model" + (i + 1); // model1、model2...
-                Map<String, Object> modelDetail = new HashMap<>();
-                modelDetail.put("modelName", model.getModelName());
-                modelDetail.put("modelPicture", model.getModelPicture());
-                modelDetail.put("price", model.getModelPrice() != null ? "+" + model.getModelPrice() : null);
-                modelDetail.put("modelId", model.getModelId());
-                modelMap.put(modelKey, modelDetail);
+            for (int i = 0; i < modelList.size(); i++) {
+                Model m = modelList.get(i);
+                Map<String, Object> item = new HashMap<>();
+                item.put("modelId", m.getModelId());
+                item.put("modelName", m.getModelName());
+                item.put("modelPicture", m.getModelPicture());
+                item.put("price", m.getModelPrice() != null ? "+" + m.getModelPrice() : null);
+                modelMap.put("model" + (i + 1), item);
             }
-            flatMap.put("models", modelMap); // 直接放models，与typename同级
 
-            modelTypesList.put("dataSet", flatMap);
+            typeMap.put("models", modelMap);
+            allTypeModelList.add(typeMap);
         }
 
-        // 6. 设置到Goods对象中（去掉了“份量”外层）
-        goods.setModelTypesList(modelTypesList);
-
+        // 把所有多组规格塞给商品对象
+        goods.setModelTypesList(allTypeModelList);
         return goods;
     }
 
