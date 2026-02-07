@@ -11,6 +11,19 @@
         select modelId from t_modeltypeandmodel where modelTypeId = #{id}
     </select>
 
+    <!-- 查询商品关联的规格分类 -->
+    <select id="getModelTypeListByGoodsId" parameterType="int" resultType="com.shenkong.entity.ModelType">
+        SELECT * FROM t_modeltype
+        WHERE goodsId = #{goodsId}
+    </select>
+
+    <!-- 查询分类下的具体规格 -->
+    <select id="getModelListByModelTypeId" parameterType="int" resultType="com.shenkong.entity.Model">
+        SELECT m.* FROM t_model m
+                            INNER JOIN t_modeltypeandmodel mtm ON m.modelId = mtm.modelId
+        WHERE mtm.modelTypeId = #{modelTypeId}
+    </select>
+
 
     <!--    <insert id="insertModelType" parameterType="collection">-->
 <!--        insert into  t_modeltypeandmodel(modelTypeId, modelId) VALUES-->

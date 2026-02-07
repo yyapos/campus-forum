@@ -255,32 +255,51 @@ public class GoodsServiceImpl implements GoodsService {
 
     @Override
     public Goods showGoods(Integer id) {
-        // 1. 查询商品基础信息
+        // 1. 查询商品基础信息（原有逻辑，完全保留）
         Goods goods = this.goodsDao.showGoods(id);
         if (goods == null) {
             return null;
         }
 
-        // 2. 查询商品关联的型号ID
-        List<Integer> modelIds = goodsModelService.getModelIdsByGoodsId(id);
-        goods.setModelIds(modelIds); // 回写到商品对象
 
-        // 3. 查询型号详情（名称、图片等）
-        if (!modelIds.isEmpty()) {
-            LambdaQueryWrapper<Model> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.in(Model::getModelId, modelIds)
-                    .eq(Model::getDelflag, "0");
-            List<Model> modelList = modelDao.selectList(queryWrapper);
-            goods.setModelList(modelList); // 需在Goods实体新增modelList字段
+        // ========== 核心改造：去掉“份量”外层，平铺typename+models ==========
+        // 3. 查询商品关联的规格分类（如份量）
+        List<ModelType> modelTypeList = goodsDao.getModelTypeListByGoodsId(id);
+
+        // 4. 初始化最终要返回的modelTypesList（适配你的字段类型）
+        Map<String, Map<String, Object>> modelTypesList = new HashMap<>();
+
+        // 5. 遍历规格分类（处理单/多分类场景）
+        if (!modelTypeList.isEmpty()) {
+            // 取第一个分类（适配单分类场景，如仅“份量”）
+            ModelType firstType = modelTypeList.get(0);
+            String typeName = firstType.getModelTypeName(); // 如“份量”
+            // 5.1 查询该分类下的所有规格
+            List<Model> typeModelList = goodsDao.getModelListByModelTypeId(firstType.getModelTypeId());
+
+            // 5.2 组装typename+models的Map（平铺核心）
+            Map<String, Object> flatMap = new HashMap<>();
+            flatMap.put("typename", typeName); // 直接放typename
+
+            // 5.3 组装models层（model1/model2）
+            Map<String, Object> modelMap = new HashMap<>();
+            for (int i = 0; i < typeModelList.size(); i++) {
+                Model model = typeModelList.get(i);
+                String modelKey = "model" + (i + 1); // model1、model2...
+                Map<String, Object> modelDetail = new HashMap<>();
+                modelDetail.put("modelName", model.getModelName());
+                modelDetail.put("modelPicture", model.getModelPicture());
+                modelDetail.put("price", model.getModelPrice() != null ? "+" + model.getModelPrice() : null);
+                modelDetail.put("modelId", model.getModelId());
+                modelMap.put(modelKey, modelDetail);
+            }
+            flatMap.put("models", modelMap); // 直接放models，与typename同级
+
+            modelTypesList.put("dataSet", flatMap);
         }
 
-        // 4. 查询详情图（调用GoodsImageService）
-        List<String> detailImages = goodsImageService.getDetailImages(id);
-        goods.setDetailImages(detailImages);
-
-        // 5. 原有逻辑保留
-        List<Integer> modelTypeList = this.goodsDao.getModel(goods.getModelId());
-        goods.setModelTypeList(modelTypeList);
+        // 6. 设置到Goods对象中（去掉了“份量”外层）
+        goods.setModelTypesList(modelTypesList);
 
         return goods;
     }

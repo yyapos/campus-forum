@@ -3,6 +3,8 @@ package com.shenkong.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Goods;
 import com.shenkong.entity.Goodstype;
+import com.shenkong.entity.Model;
+import com.shenkong.entity.ModelType;
 import com.shenkong.vo.GoodsInfoVo;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -27,6 +29,12 @@ public interface GoodsDao extends BaseMapper<Goods> {
     @Select("select businessScopeIds from t_merchant where merchantId = #{merchantId}")
     List<String> getIdsByMerchanId(Integer merchantId);
 
+
+    // 新增：查询商品关联的规格分类列表
+    List<ModelType> getModelTypeListByGoodsId(@Param("goodsId") Integer goodsId);
+
+    // 新增：查询指定分类下的规格列表
+    List<Model> getModelListByModelTypeId(@Param("modelTypeId") Integer modelTypeId);
 
 
     /**

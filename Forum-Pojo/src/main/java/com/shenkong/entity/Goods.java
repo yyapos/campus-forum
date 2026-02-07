@@ -170,6 +170,13 @@ public class Goods {
     @TableField(exist = false)
     private Map<String, Map<String, Map<String, Object>>> modelTypes;
 
+
+    @TableField(exist = false)
+    private Map<String, Map<String, Object>> modelTypesList;
+
+
+
+
     // ========== 新增：补充型号ID列表（非数据库字段，查询商品时返回关联的型号ID） ==========
     @TableField(exist = false)
     private List<Integer> modelIds;
