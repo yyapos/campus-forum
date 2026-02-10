@@ -1212,7 +1212,12 @@ public class RiderUserServiceImpl implements RiderUserService {
             if (!StringUtils.hasText(merchantId)) {
                 throw new RuntimeException("按merchantId缓存时，商家ID不能为空");
             }
-            cacheKey = REDIS_MERCHANT_LNG_LAT + merchantId;
+            // ====================== 方案2 核心修改 ======================
+            // 原来：REDIS_MERCHANT_LNG_LAT + merchantId
+            // 现在：REDIS_MERCHANT_LNG_LAT + merchantId + "_" + 地址MD5
+            // 地址一改，MD5就变，Key自动变，缓存自动刷新
+            String addressMd5 = MD5.create().digestHex(merchantAddress.trim());
+            cacheKey = REDIS_MERCHANT_LNG_LAT + merchantId + "_" + addressMd5;
         } else {
             String addressMd5 = MD5.create().digestHex(merchantAddress.trim());
             cacheKey = REDIS_MERCHANT_LNG_LAT + addressMd5;
