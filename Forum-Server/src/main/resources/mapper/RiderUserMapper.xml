@@ -149,6 +149,28 @@
         WHERE delflag = '0' AND status = '2'
     </select>
     <!-- 分页查询商家待接单订单 -->
+<!--    <select id="selectMerchantWaitOrder" resultType="com.shenkong.vo.RiderNearbyOrderVO">-->
+<!--        SELECT-->
+<!--        o.orderId,-->
+<!--        o.orderNum,-->
+<!--        o.address as orderAddress,-->
+<!--        o.outUserName,-->
+<!--        o.contactTel,-->
+<!--        o.merchantId,-->
+<!--        m.merchantName,-->
+<!--        m.address as merchantAddress,-->
+<!--        m.tel-->
+<!--        FROM t_order o-->
+<!--        LEFT JOIN t_merchant m ON o.merchantId = m.merchantId-->
+<!--        WHERE o.serviceStaffId IS NULL-->
+<!--        AND o.orderStatus = '3'-->
+<!--        AND o.delflag = '0'-->
+<!--        AND o.merchantId IN-->
+<!--        <foreach collection="merchantIds" item="id" open="(" separator="," close=")">-->
+<!--            #{id}-->
+<!--        </foreach>-->
+<!--    </select>-->
+    <!-- 分页查询商家待接单订单（含待取货且无骑手接单的订单） -->
     <select id="selectMerchantWaitOrder" resultType="com.shenkong.vo.RiderNearbyOrderVO">
         SELECT
         o.orderId,
@@ -162,13 +184,21 @@
         m.tel
         FROM t_order o
         LEFT JOIN t_merchant m ON o.merchantId = m.merchantId
-        WHERE o.serviceStaffId IS NULL
-        AND o.orderStatus = '3'
-        AND o.delflag = '0'
+        WHERE o.delflag = '0'
         AND o.merchantId IN
         <foreach collection="merchantIds" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        AND (
+        -- 条件1：待接单（3）+ 无服务人员
+        (o.orderStatus = '3' AND o.serviceStaffId IS NULL)
+        OR
+        -- 条件2：待取货（6）+ 无骑手接单记录
+        (o.orderStatus = '6' AND NOT EXISTS (
+        SELECT 1 FROM t_rider_order ro
+        WHERE ro.riderOrderNum = o.orderNum
+        ))
+        )
     </select>
     <!-- 查询最新配送规则 -->
     <select id="selectLatestRiderRule" resultType="com.shenkong.entity.TRiderRule">
