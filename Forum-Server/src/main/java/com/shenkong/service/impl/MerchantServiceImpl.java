@@ -780,7 +780,9 @@ public class MerchantServiceImpl implements MerchantService {
                 .set(Merchant::getEmail, merchantDTO.getEmail())               // 邮箱
                 .set(merchantDTO.getLicenseimgs() != null, Merchant::getLicenseimgs, merchantDTO.getLicenseimgs()) // 营业资质
                 .set(Merchant::getStatus, "1") // 状态设为待审核
-                .set(Merchant::getDel, "0");   // 确保审核可见
+                .set(Merchant::getDel, "0")   // 确保审核可见
+                .set(Merchant::getArea, merchantDTO.getArea())         // 存储结果如 "河北省|石家庄市|裕华区"
+                .set(Merchant::getAddress, merchantDTO.getAddress());
 
         // 5. 执行更新
         int row = merchantDao.update(null, updateWrapper);
