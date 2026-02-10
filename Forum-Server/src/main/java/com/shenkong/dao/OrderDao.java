@@ -128,11 +128,11 @@ public interface OrderDao extends BaseMapper<Order> {
     /**
      * 商家端：根据特定状态分页查询外卖订单
      * @param merchantId 商家ID
-     * @param status 实际状态码 (如: 待出餐传'3')
+     * @param statusList 实际状态码 (如: 待出餐传'3')
      */
     List<MerchantTakeoutOrderVO> selectMerchantTakeoutOrders(
             @Param("merchantId") Integer merchantId,
-            @Param("status") String status
+            @Param("statusList") List<String> statusList
     );
     /**
      * 商家操作：出餐完成
