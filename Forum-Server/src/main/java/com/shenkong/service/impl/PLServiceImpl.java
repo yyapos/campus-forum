@@ -175,6 +175,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             partner1.setPreId(0);
             log.info("新来一个合伙人（没有上级)");
         }
+        partner1.setStatus("1");
         if(!StringUtils.hasText(paymentAccount)){
             return Result.error("打款账户不能为空");
         }else {
