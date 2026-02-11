@@ -233,7 +233,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             preId=0;
             myinfo.put("prePartner","无");
         }else {
-            wrapper.eq(Partner::getPreId,preId).eq(Partner::getDelflag,"0");
+            wrapper.eq(Partner::getPartnerId,preId).eq(Partner::getDelflag,"0");
             Partner one = getOne(wrapper);
             String partnerName1 = one.getPartnerName();
             myinfo.put("prePartner",partnerName1);
