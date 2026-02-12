@@ -13,16 +13,17 @@
 
     <select id="selectSchoolOrderCountByPartnerId" resultMap="PartnerCountDTOMap">
         SELECT
-        s.schoolId,
-        s.schoolName,
-        COUNT(DISTINCT o.orderId) as orderCount
+            s.schoolId,
+            s.schoolName,
+            -- 无订单时返回 0，而非 NULL
+            COALESCE(COUNT(DISTINCT o.orderId), 0) as orderCount
         FROM t_partner_school ps
-        INNER JOIN t_school s ON ps.schoolId = s.schoolId
-        LEFT JOIN t_outuser ou ON ou.schoolId = s.schoolId
-        LEFT JOIN t_order o ON o.outUserId = ou.outUserId
+                 INNER JOIN t_school s ON ps.schoolId = s.schoolId
+                 LEFT JOIN t_outuser ou ON ou.schoolId = s.schoolId
+            -- 将今日订单条件移到 JOIN 的 ON 子句，保留无订单的校区
+                 LEFT JOIN t_order o ON o.outUserId = ou.outUserId AND DATE(o.orderTime) = CURDATE()
         WHERE ps.partnerId = #{partnerId}
-        AND s.delflag = '0'
-        AND DATE(o.orderTime) = CURDATE()  -- 只查询今天的订单
+          AND s.delflag = '0'
         GROUP BY s.schoolId, s.schoolName
         ORDER BY orderCount DESC
     </select>
