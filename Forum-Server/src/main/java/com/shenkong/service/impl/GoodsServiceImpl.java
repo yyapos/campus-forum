@@ -253,37 +253,50 @@ public class GoodsServiceImpl implements GoodsService {
 
 
 
-     @Override
-    public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status,Integer merchantId) {
-        if (merchantId == null) {
-            return Result.error("请选择商家");
-        }
-        List<Integer> goodsIds = this.goodsDao.getGoodsIds(merchantId);
-        if (goodsIds.isEmpty()) {
-            return Result.error("该商家暂无商品");
-        }
+    @Override
+    public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName, String shelfStatus, String status, Integer merchantId) {
         Page<Goods> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
+
+        // 1. 基础公共过滤：只查未删除的
         queryWrapper.eq(Goods::getDelflag, "0");
+
+        // 2. 商家端逻辑：如果传了 merchantId，则增加关联查询限制
+        if (merchantId != null) {
+            List<Integer> goodsIds = this.goodsDao.getGoodsIds(merchantId);
+            if (CollectionUtils.isEmpty(goodsIds)) {
+                Page<Goods> emptyPage = new Page<>(pageNum, pageSize);
+                return Result.success(emptyPage);
+            }
+            // 限制只查询这些关联的商品 ID
+            queryWrapper.in(Goods::getGoodsId, goodsIds);
+        }
+
+        // 3. 其他动态条件过滤
         if (StringUtils.hasText(goodsName)) {
             queryWrapper.like(Goods::getGoodsName, goodsName);
         }
-        if (StringUtils.hasText(shelfStatus)){
-            queryWrapper.like(Goods::getShelfStatus,shelfStatus);
+        if (StringUtils.hasText(shelfStatus)) {
+            queryWrapper.eq(Goods::getShelfStatus, shelfStatus);
+        }
+        if (StringUtils.hasText(status)) {
+            queryWrapper.eq(Goods::getStatus, status);
         }
 
-        if(StringUtils.hasText(status)){
-            queryWrapper.like(Goods::getShelfStatus,status);
-        }
-        queryWrapper.orderByAsc(Goods::getSort)
-                .in(Goods::getGoodsId, goodsIds);
+        queryWrapper.orderByAsc(Goods::getSort);
 
-
-
+        // 4. 执行查询
         IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
-        goodsPage.getRecords().forEach(goods -> {
-            goods.setTypeName(this.goodsDao.getType(goods.getGoodsTypeId()));
-        });
+
+        // 5. 组装类型名称（补充 VO 信息）
+        if (!CollectionUtils.isEmpty(goodsPage.getRecords())) {
+            goodsPage.getRecords().forEach(goods -> {
+                if (goods.getGoodsTypeId() != null) {
+                    goods.setTypeName(this.goodsDao.getType(goods.getGoodsTypeId()));
+                }
+            });
+        }
+
         return Result.success(goodsPage);
     }
 

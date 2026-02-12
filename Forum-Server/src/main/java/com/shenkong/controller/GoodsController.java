@@ -1,6 +1,7 @@
 package com.shenkong.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.shenkong.entity.Goods;
 import com.shenkong.entity.Goodstype;
 import com.shenkong.entity.Model;
@@ -18,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @RestController
@@ -143,14 +145,22 @@ public class GoodsController {
             @RequestParam(required = false) String goodsName,
             @RequestParam(required = false) String shelfStatus,
             @RequestParam(required = false) String status,
-            @RequestParam Integer merchantId
+            @RequestParam(required = false) Integer merchantId
     ) {
         try {
             Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status,merchantId);
+            if (result == null || result.getData() == null) {
+                // 返回空的分页对象，避免前端处理null
+                Page<Goods> emptyPage = new Page<>(pageNum, pageSize);
+                emptyPage.setRecords(Collections.emptyList());
+                return Result.success(emptyPage);
+            }
             // 为列表中每个商品组装主图
-            result.getData().getRecords().forEach(goods -> {
-                goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
-            });
+            if (result.getData().getRecords() != null) {
+                result.getData().getRecords().forEach(goods -> {
+                    goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
+                });
+            }
             return result;
         } catch (Exception e) {
             return Result.error("查询失败：" + e.getMessage());
