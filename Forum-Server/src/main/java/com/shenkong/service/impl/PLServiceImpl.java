@@ -173,7 +173,6 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         String paymentAccount = partner.getPaymentAccount();
         if (tel == null) {
             log.info("电话号为空，默认为注册的电话号");
-
         } else {
             log.info("电话号不为空，更换为当前电话号");
             partner1.setTel(tel);
@@ -189,60 +188,58 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         }
 
         if (!StringUtils.hasText(paymentAccount)) {
+            return Result.error("打款账户不能为空");
+        } else {
+            partner1.setPaymentAccount(paymentAccount);
+        }
+
+        // 设置申请时间
+        partner1.setApplyTime(LocalDateTime.now());
+        // 设置审核状态为待审核（根据业务需求调整）
+        if (partner1.getStatus() == null) {
             partner1.setStatus("1");
-            if (!StringUtils.hasText(paymentAccount)) {
-                return Result.error("打款账户不能为空");
-            } else {
-                partner1.setPaymentAccount(paymentAccount);
-            }
+        }
 
-            // 设置申请时间
-            partner1.setApplyTime(LocalDateTime.now());
-            // 设置审核状态为待审核（根据业务需求调整）
-            if (partner1.getStatus() == null) {
-                partner1.setStatus("1");
-            }
+        // 更新合伙人基本信息
+        int updateResult = plDao.updateById(partner1);
+        if (updateResult <= 0) {
+            return Result.error("合伙人信息更新失败,联系客服");
+        }
 
-            // 更新合伙人基本信息
-            int updateResult = plDao.updateById(partner1);
-            if (updateResult <= 0) {
-                return Result.error("合伙人信息更新失败,联系客服");
-            }
+        // ---------------------- 新增校区关联处理逻辑 ----------------------
+        List<Integer> newSchoolIds = partner.getSchoolIds();
+        if (newSchoolIds != null && !newSchoolIds.isEmpty()) {
+            // 1. 查询该合伙人已关联的校区ID
+            List<Integer> existSchoolIds = plDao.getSchoolIdsByPartnerId(partnerId);
 
-            // ---------------------- 新增校区关联处理逻辑 ----------------------
-            List<Integer> newSchoolIds = partner.getSchoolIds();
-            if (newSchoolIds != null && !newSchoolIds.isEmpty()) {
-                // 1. 查询该合伙人已关联的校区ID
-                List<Integer> existSchoolIds = plDao.getSchoolIdsByPartnerId(partnerId);
+            // 2. 过滤掉已存在的校区ID，避免重复添加
+            List<Integer> needAddSchoolIds = newSchoolIds.stream()
+                    .filter(schoolId -> !existSchoolIds.contains(schoolId))
+                    .distinct() // 去重前端传入的重复ID
+                    .collect(Collectors.toList());
 
-                // 2. 过滤掉已存在的校区ID，避免重复添加
-                List<Integer> needAddSchoolIds = newSchoolIds.stream()
-                        .filter(schoolId -> !existSchoolIds.contains(schoolId))
-                        .distinct() // 去重前端传入的重复ID
-                        .collect(Collectors.toList());
-
-                if (!needAddSchoolIds.isEmpty()) {
-                    // 3. 构建批量插入的数据
-                    List<Map<String, Integer>> insertList = new ArrayList<>();
-                    for (Integer schoolId : needAddSchoolIds) {
-                        Map<String, Integer> map = new HashMap<>();
-                        map.put("partnerId", partnerId);
-                        map.put("schoolId", schoolId);
-                        insertList.add(map);
-                    }
-
-                    // 4. 批量插入校区关联数据
-                    plDao.batchInsertPartnerSchool(insertList);
-                    log.info("合伙人{}成功关联{}个新校区：{}", partnerId, needAddSchoolIds.size(), needAddSchoolIds);
-                } else {
-                    log.info("合伙人{}没有需要新增的校区关联（全部已存在）", partnerId);
+            if (!needAddSchoolIds.isEmpty()) {
+                // 3. 构建批量插入的数据
+                List<Map<String, Integer>> insertList = new ArrayList<>();
+                for (Integer schoolId : needAddSchoolIds) {
+                    Map<String, Integer> map = new HashMap<>();
+                    map.put("partnerId", partnerId);
+                    map.put("schoolId", schoolId);
+                    insertList.add(map);
                 }
+
+                // 4. 批量插入校区关联数据
+                plDao.batchInsertPartnerSchool(insertList);
+                log.info("合伙人{}成功关联{}个新校区：{}", partnerId, needAddSchoolIds.size(), needAddSchoolIds);
+            } else {
+                log.info("合伙人{}没有需要新增的校区关联（全部已存在）", partnerId);
             }
         }
-            // 查询更新后的合伙人信息（包含校区关联）
-            Partner result = getById(partnerId);
-            return Result.success(result);
-        }
+
+        // 查询更新后的合伙人信息（包含校区关联）
+        Partner result = getById(partnerId);
+        return Result.success(result);
+    }
         @Override
         public Result uploadavatar (Integer partnerId, MultipartFile avatar) throws IOException {
             if (partnerId == null) {
