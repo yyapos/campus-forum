@@ -72,7 +72,11 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         }
         if(!partner.getStatus().equals("2")){
             log.error("该账号还未审核成功，无法登录");
-            return Result.error("该账号还未审核成功，请等待审核");
+            Result result = new Result();
+            result.setCode(500);
+            result.setMsg("该账号还未审核成功，请等待审核");
+            result.setData(partner);
+            return result;
         }
         String token = jwtHelper.createTokenWithClientType(partner.getPartnerId(), partner.getTel(), "partner",5);
         System.out.println(token);
@@ -123,7 +127,11 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         Partner existPartner = this.getOne(telwrapper);
         if (Objects.nonNull(existPartner)) {
             log.warn("手机号{}已被注册，注册失败", tel);
-            return Result.error("该手机号已被注册，请更换手机号");
+            Result result = new Result();
+            result.setCode(500);
+            result.setMsg("该手机号已被注册，请更换手机号");
+            result.setData(existPartner);
+            return result;
         }
         if(tel.length()<11){
             return Result.error("电话号格式不正确");
@@ -196,11 +204,8 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
 
         // 设置申请时间
         partner1.setApplyTime(LocalDateTime.now());
-        // 设置审核状态为待审核（根据业务需求调整）
-        if (partner1.getStatus().equals('0')) {
-            partner1.setStatus("1");
-        }
 
+        partner1.setStatus("1");
         // 更新合伙人基本信息
         int updateResult = plDao.updateById(partner1);
         if (updateResult <= 0) {
@@ -276,6 +281,8 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             Partner partner = plDao.selectById(partnerId);
             String partnerName = partner.getPartnerName();
             myinfo.put("name", partnerName);
+            String status = partner.getStatus();
+            myinfo.put("status",status);
             String tel = partner.getTel();
             myinfo.put("tel", tel);
             Integer preId = partner.getPreId();
