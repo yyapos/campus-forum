@@ -233,7 +233,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             preId=0;
             myinfo.put("prePartner","无");
         }else {
-            wrapper.eq(Partner::getPreId,preId).eq(Partner::getDelflag,"0");
+            wrapper.eq(Partner::getPartnerId,preId).eq(Partner::getDelflag,"0");
             Partner one = getOne(wrapper);
             String partnerName1 = one.getPartnerName();
             myinfo.put("prePartner",partnerName1);
@@ -272,15 +272,17 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             LambdaQueryWrapper<Partner> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(Partner::getPartnerName,preName).eq(Partner::getDelflag,"0");
             Partner one = getOne(queryWrapper);
-            Integer partnerId1 = one.getPartnerId();
-            if(partnerId1!=null){
-                partnernew.setPreId(partnerId1);
-            }else {
-                log.error("无此合伙人");
-
+            if(one == null){
+                log.error("无此合伙人，preName: {}", preName);
                 return Result.error("没有此合伙人");
             }
-
+            Integer partnerId1 = one.getPartnerId();
+            if(partnerId1.equals(partnerId)){
+                log.error("不能将自己设置为上级合伙人");
+                return Result.error("不能将自己设置为上级合伙人");
+            }
+            partnernew.setPreId(partnerId1);
+            partnernew.setIsPre("1");
         }
         if(StringUtils.hasText(pInfoDTO.getPaymentAccount())){
             partnernew.setPaymentAccount(pInfoDTO.getPaymentAccount());

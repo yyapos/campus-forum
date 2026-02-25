@@ -59,7 +59,7 @@
           AND status = '0'
     </select>
     <select id="getPersonal" resultType="com.shenkong.vo.MPVO">
-        select m.merchantId,m.merchantName,m.tel,p.partnerName,m.email,m.logo from t_merchant m left join t_partner p on p.partnerId = m.partnerId
+        select m.merchantId,m.merchantName,m.tel,p.partnerName,m.email,m.logo,m.address,m.area from t_merchant m left join t_partner p on p.partnerId = m.partnerId
         where m.merchantId = #{merchantId}
     </select>
 
