@@ -228,7 +228,7 @@ public class MerchantController {
 
 
 
-    // l商家端
+    // 商家端
     // ================= 商家端：经营范围管理 =================
 
     /**
@@ -258,6 +258,12 @@ public class MerchantController {
             MerchantDTO merchantDTO,
             @RequestParam(value = "licenseFiles", required = false) MultipartFile[] licenseFiles
     ) {
+        String province = (merchantDTO.getProvince() != null) ? merchantDTO.getProvince().trim() : "";
+        String city = (merchantDTO.getCity() != null) ? merchantDTO.getCity().trim() : "";
+        String district = (merchantDTO.getDistrict() != null) ? merchantDTO.getDistrict().trim() : "";
+
+        String area = province + "|" + city + "|" + district;
+        merchantDTO.setArea(area);
         return merchantService.submitMerchantAuth(merchantDTO, licenseFiles);
     }
 

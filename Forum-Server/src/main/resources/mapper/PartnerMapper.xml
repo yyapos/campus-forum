@@ -29,6 +29,7 @@
                  LEFT JOIN t_partner_school ps ON p.partnerId = ps.partnerId
                  LEFT JOIN t_school s ON ps.schoolId = s.schoolId AND s.delflag = '0'
         WHERE p.isDelete = '0'
+        and p.status!=0
         GROUP BY p.partnerId
         ORDER BY p.partnerId DESC
     </select>

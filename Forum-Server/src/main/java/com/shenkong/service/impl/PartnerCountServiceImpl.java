@@ -48,12 +48,31 @@ public class PartnerCountServiceImpl implements PartnerCountService {
             Page<PartnerCountDTO> page = new Page<>(pageNum, pageSize);
             IPage<PartnerCountDTO> result = partnerCountDao.selectSchoolOrderCountByPartnerId(page, partnerId);
 
-            // 添加排名
+            // 添加并列排名（核心修改）
             List<PartnerCountDTO> records = result.getRecords();
             if (records != null && !records.isEmpty()) {
-                int rank = 1;
-                for (PartnerCountDTO record : records) {
-                    record.setRank(rank++);
+                int currentRank = 1; // 当前排名
+                int currentOrderCount = records.get(0).getOrderCount(); // 上一个订单数
+                int sameCount = 1; // 相同订单数的校区数量
+
+                // 第一个校区先初始化排名
+                records.get(0).setRank(currentRank);
+
+                // 从第二个校区开始遍历
+                for (int i = 1; i < records.size(); i++) {
+                    PartnerCountDTO current = records.get(i);
+                    if (current.getOrderCount() == currentOrderCount) {
+                        // 订单数相同，并列排名
+                        current.setRank(currentRank);
+                        sameCount++;
+                    } else {
+                        // 订单数不同，更新排名
+                        currentRank += sameCount;
+                        current.setRank(currentRank);
+                        // 重置相同数量和当前订单数
+                        currentOrderCount = current.getOrderCount();
+                        sameCount = 1;
+                    }
                 }
             }
 
