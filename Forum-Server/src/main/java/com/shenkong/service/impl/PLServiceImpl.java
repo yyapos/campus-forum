@@ -141,6 +141,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         Partner partner = new Partner();
         partner.setTel(tel);
         partner.setPwd(pwd);
+        partner.setStatus("0");
         plDao.insert(partner);
         Result result = new Result();
         result.setCode(200);
@@ -196,7 +197,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         // 设置申请时间
         partner1.setApplyTime(LocalDateTime.now());
         // 设置审核状态为待审核（根据业务需求调整）
-        if (partner1.getStatus() == null) {
+        if (partner1.getStatus().equals('0')) {
             partner1.setStatus("1");
         }
 
@@ -280,7 +281,7 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             Integer preId = partner.getPreId();
 
             LambdaQueryWrapper<Partner> wrapper = new LambdaQueryWrapper<>();
-            if (preId == 0) {
+            if (preId == 0||preId==null) {
                 preId = 0;
                 myinfo.put("prePartner", "无");
             } else {
