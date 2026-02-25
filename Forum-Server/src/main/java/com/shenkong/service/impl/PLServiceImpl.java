@@ -17,6 +17,7 @@ import io.jsonwebtoken.Jwt;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.Part;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.exceptions.TooManyResultsException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.quartz.LocalDataSourceJobStore;
 import org.springframework.security.core.parameters.P;
@@ -65,7 +66,13 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         LambdaQueryWrapper<Partner> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Partner::getDelflag, '0')
                 .eq(Partner::getTel, pldto.getTel()); // 手机号作为登录账号
-        Partner partner = plDao.selectOne(wrapper);
+        Partner partner = null;
+        try {
+            partner = plDao.selectOne(wrapper);
+        } catch (TooManyResultsException e) {
+            log.error("手机号{}对应多条合伙人记录，数据异常", pldto.getTel(), e);
+            return Result.error("账号数据异常，请联系管理员");
+        }
         if (Objects.isNull(partner) || !partner.getPwd().equals(pldto.getPwd())) {
             log.error("账号密码错误，重新输入");
             return Result.error("账号或密码错误");
@@ -124,7 +131,13 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
         LambdaQueryWrapper<Partner> telwrapper  = new LambdaQueryWrapper<>();
         telwrapper.eq(Partner::getTel, tel)
                 .eq(Partner::getDelflag, '0');
-        Partner existPartner = this.getOne(telwrapper);
+        Partner existPartner = null;
+        try {
+            existPartner = this.getOne(telwrapper);
+        } catch (TooManyResultsException e) {
+            log.error("手机号{}对应多条记录，数据异常", tel, e);
+            return Result.error("该手机号数据异常，请联系管理员");
+        }
         if (Objects.nonNull(existPartner)) {
             log.warn("手机号{}已被注册，注册失败", tel);
             Result result = new Result();
