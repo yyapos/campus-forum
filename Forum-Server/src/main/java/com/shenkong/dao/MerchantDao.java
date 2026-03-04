@@ -100,6 +100,9 @@ public interface MerchantDao extends BaseMapper<Merchant> {
     // 获取商家部分信息（用户端点进商家选购外卖的头部信息）
     MerchantHeaderVO getMerchantHeaderInfo(@Param("merchantId") Integer merchantId);
 
+    // 获取商家营业时间
+    Merchant getMerchantBusinessHours(@Param("merchantId") Integer merchantId);
+
     // 获取配送费设置规则
     RiderRuleDTO selectRiderRule();
 

@@ -52,6 +52,13 @@ public interface ShopCarAndGoodsDao extends BaseMapper<ShopCarAndGoods> {
     BigDecimal selectPartnerRate();
 
     /**
+     * 根据商家名称查询商家的分佣比例
+     * @param merchantName 商家名称
+     * @return 商家分佣比例
+     */
+    BigDecimal selectMerchantCommissionRateByName(@Param("merchantName") String merchantName);
+
+    /**
      * 插入商家订单 (包含支付批次号字段 payBatchNum)
      */
     int insertMerchantOrder(@Param("order") Order order);

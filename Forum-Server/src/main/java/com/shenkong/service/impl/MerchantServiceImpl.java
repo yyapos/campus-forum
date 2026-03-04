@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -127,7 +128,8 @@ public class MerchantServiceImpl implements MerchantService {
         Page<Merchant> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Merchant> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Merchant::getDel, "0")
-                .ne(Merchant::getStatus, "0");
+                .ne(Merchant::getStatus, "0")
+                .orderByAsc(Merchant::getStatus);
         Page<Merchant> merchantPage = merchantDao.selectPage(page, queryWrapper);
 
         List<MerchantDTO> merchantDTOS = EntityToDTO(merchantPage.getRecords());
@@ -861,6 +863,27 @@ public class MerchantServiceImpl implements MerchantService {
         }
         BigDecimal fee = new BigDecimal("2.00");
         merchantHeaderVO.setFee(fee);
+
+        // 判断是否真的营业
+        String isOpen = merchantHeaderVO.getIsopen();
+        if (!"1".equals(isOpen)) {
+            // 不是营业状态，直接不营业
+            merchantHeaderVO.setIsopen("0");
+        } else {
+            // 是营业状态，判断是否在营业时间内
+            Merchant businessHours = merchantDao.getMerchantBusinessHours(merchantId);
+            if (businessHours != null && businessHours.getOpentime() != null && businessHours.getClosetime() != null) {
+                LocalTime nowTime = LocalTime.now();
+                LocalTime openTime = businessHours.getOpentime();
+                LocalTime closeTime = businessHours.getClosetime();
+                if (nowTime.isBefore(openTime) || nowTime.isAfter(closeTime)) {
+                    // 不在营业时间内，不营业
+                    merchantHeaderVO.setIsopen("0");
+                }
+                // 否则在营业时间内，保持营业状态
+            }
+        }
+
         return Result.success(merchantHeaderVO);
     }
 

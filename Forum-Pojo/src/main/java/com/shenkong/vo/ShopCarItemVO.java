@@ -27,6 +27,8 @@ public class ShopCarItemVO {
     private BigDecimal merchantEarning;
     // 合伙人收益 (对应 t_goods.partnerEarning: 固定金额模式下使用)
     private BigDecimal partnerEarning;
+    // 商品费率 (对应 t_goods.rate: 按比例模式下使用)
+    private BigDecimal rate;
     // 分类信息字段
     private Integer goodsTypeId;
     private String goodsTypeName;
