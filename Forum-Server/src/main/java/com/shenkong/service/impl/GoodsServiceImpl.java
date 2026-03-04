@@ -283,7 +283,7 @@ public class GoodsServiceImpl implements GoodsService {
 
 
 
-     @Override
+    @Override
     public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status,Integer merchantId) {
         if (merchantId == null) {
             return Result.error("请选择商家");
@@ -305,10 +305,11 @@ public class GoodsServiceImpl implements GoodsService {
         if(StringUtils.hasText(status)){
             queryWrapper.like(Goods::getShelfStatus,status);
         }
-        queryWrapper.orderByAsc(Goods::getSort)
+
+        // 核心修改：先按 shelfStatus = 1 降序（1 排在前面），再按 sort 升序
+        queryWrapper.orderByDesc(Goods::getStatus) // 优先把 shelfStatus=1 的排前面
+                .orderByAsc(Goods::getSort)
                 .in(Goods::getGoodsId, goodsIds);
-
-
 
         IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
         goodsPage.getRecords().forEach(goods -> {
