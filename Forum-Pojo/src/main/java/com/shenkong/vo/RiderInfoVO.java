@@ -13,4 +13,5 @@ public class RiderInfoVO {
     private String address;       // 住址
     private String emergencyContact; // 紧急联系人
     private String riderAvatar;   // 骑手头像路径
+    private String status;
 }

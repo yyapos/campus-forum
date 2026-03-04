@@ -564,13 +564,19 @@ public class OrderServiceImpl implements OrderService {
 
         // 3. 根据前端 Tab 类型映射数据库实际物理状态码
         // 1:待出餐->'3', 2:待取货->'6', 3:配送中->'7', 4:已完成->'4'
-        String actualStatus = "3";
-        if (type == 2) actualStatus = "6";
-        else if (type == 3) actualStatus = "7";
-        else if (type == 4) actualStatus = "4";
+        List<String> statusList = new ArrayList<>();
+        if (type == 1) {
+            statusList.addAll(Arrays.asList("3", "5")); // 待出餐：包含 3 和 5
+        } else if (type == 2) {
+            statusList.add("6"); // 待取货
+        } else if (type == 3) {
+            statusList.add("7"); // 配送中
+        } else if (type == 4) {
+            statusList.add("4"); // 已完成
+        }
 
         // 4. 执行数据库关联查询 (使用修正后的 SQL 映射：outUserName, contactTel)
-        List<MerchantTakeoutOrderVO> voList = orderDao.selectMerchantTakeoutOrders(merchantId, actualStatus);
+        List<MerchantTakeoutOrderVO> voList = orderDao.selectMerchantTakeoutOrders(merchantId, statusList);
 
         // 5. 循环处理业务逻辑、Redis 缓存与商品数据
         if (voList != null && !voList.isEmpty()) {
@@ -588,7 +594,7 @@ public class OrderServiceImpl implements OrderService {
                 }
 
                 // --- B. 设置状态描述文字 (动态字典映射) ---
-                if ("3".equals(status)) {
+                if ("3".equals(status) || "5".equals(status)) {
                     // 物理状态 3 (待接单) 对应商家端显示的字典 5 (待出餐)
                     vo.setStatusText(dictMap.getOrDefault("5", "待出餐"));
                 } else {
@@ -603,6 +609,7 @@ public class OrderServiceImpl implements OrderService {
 
                 // --- D. 填充商品明细与总件数统计 ---
                 List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(vo.getOrderId());
+                this.fillSpecInfoLocally(items);
                 vo.setGoodsItems(items); //
                 if (items != null) {
                     int totalCount = items.stream().mapToInt(TakeoutOrderItemVO::getGoodsNum).sum();
@@ -616,7 +623,6 @@ public class OrderServiceImpl implements OrderService {
 
     /**
      * 商家确认完成订单逻辑
-     * 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -627,7 +633,6 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // 2. 调用 DAO 执行原子更新
-        // 逻辑：UPDATE t_order SET orderStatus = '6' WHERE orderId = ? AND merchantId = ? AND orderStatus = '3'
         int rows = orderDao.completeFoodPreparation(orderId, merchantId);
 
         // 3. 处理业务结果
@@ -716,6 +721,7 @@ public class OrderServiceImpl implements OrderService {
 
                 // --- 填充商品详情与总件数统计 ---
                 List<TakeoutOrderItemVO> items = orderDao.selectTakeoutOrderItems(vo.getOrderId());
+                this.fillSpecInfoLocally(items);
                 vo.setGoodsItems(items);
                 if (items != null) {
                     // 统计总件数

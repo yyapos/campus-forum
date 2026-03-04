@@ -16,4 +16,6 @@ public class MPVO {
     private String partner;
     private String email;
     private String logo;
+    private String address;
+    private String area;
 }

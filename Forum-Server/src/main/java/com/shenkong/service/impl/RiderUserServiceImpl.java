@@ -248,7 +248,11 @@ public class RiderUserServiceImpl implements RiderUserService {
         if (insertResult <= 0) {
             return Result.error("注册失败，请重试");
         }
-
+        // 插入注册成功的系统通知
+        int noticeResult = riderUserDao.insertRiderRegisterNotice(rider.getRiderId());
+        if (noticeResult <= 0) {
+            throw new RuntimeException("注册成功，但系统通知插入失败");
+        }
         return Result.success("注册成功");
     }
 
@@ -502,17 +506,34 @@ public class RiderUserServiceImpl implements RiderUserService {
         if (imageDTO.getIdCard().trim().length() != 18) {
             return Result.error("身份证号长度必须为18位");
         }
-        // 身份证唯一性校验
-        Integer repeatCount = riderUserDao.countRiderByCardId(imageDTO.getIdCard().trim(), imageDTO.getRiderId());
-        if (repeatCount != null && repeatCount > 0) {
-            return Result.error("该身份证号已被其他骑手使用，无法重复提交");
-        }
         // 图片校验
         if (imageDTO.getFrontImage() == null || imageDTO.getFrontImage().isEmpty()) {
             return Result.error("身份证正面图片不能为空");
         }
         if (imageDTO.getBackImage() == null || imageDTO.getBackImage().isEmpty()) {
             return Result.error("身份证反面图片不能为空");
+        }
+
+        // 查询骑手信息并校验审核状态
+        Rider existRider = riderUserDao.selectRiderById(imageDTO.getRiderId());
+        if (existRider == null || "1".equals(existRider.getDelflag())) {
+            return Result.error("骑手不存在或已被删除");
+        }
+        String currentStatus = existRider.getStatus();
+        // 状态2：审核通过（已成为骑手），禁止重复申请
+        if ("2".equals(currentStatus)) {
+            return Result.error("你已通过骑手审核，无需重复提交申请");
+        }
+        // 状态1：待审核（已有申请在处理），禁止重复提交
+        if ("1".equals(currentStatus)) {
+            return Result.error("你已有骑手申请待审核，请勿重复提交，耐心等待审核结果");
+        }
+        // 状态0（未提交）/3（审核失败）：允许提交，继续后续逻辑
+
+        // 身份证唯一性校验（排除当前骑手）
+        Integer repeatCount = riderUserDao.countRiderByCardId(imageDTO.getIdCard().trim(), imageDTO.getRiderId());
+        if (repeatCount != null && repeatCount > 0) {
+            return Result.error("该身份证号已被其他骑手使用，无法重复提交");
         }
 
         try {
@@ -535,7 +556,8 @@ public class RiderUserServiceImpl implements RiderUserService {
                 throw new RuntimeException("骑手姓名和身份证号更新失败");
             }
 
-            // 5. 更新审核状态为1
+            // 5. 更新审核状态为1（待审核）
+            // 优化：无论原状态是0（未提交）还是3（审核失败），都更新为待审核
             int statusUpdate = riderUserDao.updateRiderStatus(imageDTO.getRiderId(), "1");
             if (statusUpdate <= 0) {
                 throw new RuntimeException("骑手审核状态更新失败");
@@ -545,7 +567,10 @@ public class RiderUserServiceImpl implements RiderUserService {
             if (remarkUpdate <= 0) {
                 throw new RuntimeException("骑手备注更新失败");
             }
-            return Result.success("申请成功");
+
+            // 根据原状态返回不同提示语，提升用户体验
+            String msg = "0".equals(currentStatus) ? "骑手申请提交成功，待审核" : "骑手重新申请提交成功，待审核";
+            return Result.success(msg);
         } catch (IllegalArgumentException e) {
             return Result.error("图片上传失败：" + e.getMessage());
         } catch (Exception e) {
@@ -772,17 +797,34 @@ public class RiderUserServiceImpl implements RiderUserService {
             if (order == null) {
                 return Result.error("订单不存在或已被删除");
             }
-            if (!"3".equals(order.getOrderStatus())) {
-                return Result.error("订单非待接单状态，无法接单");
-            }
-            if (!StringUtils.hasText(order.getAddress())) {
-                return Result.error("买家配送地址为空，无法计算配送距离");
+
+            // ===== 核心修改：扩展订单状态校验 =====
+            String originalOrderStatus = order.getOrderStatus();
+            // 校验订单状态只能是3（待接单）或6（待取货）
+            if (!"3".equals(originalOrderStatus) && !"6".equals(originalOrderStatus)) {
+                return Result.error("仅支持接待接单或待取货状态的订单");
             }
 
-            // ========== 校验t_rider_order表是否已存在该orderId，禁止重复接单 ==========
-            Integer riderOrderCount = riderUserDao.countRiderOrderByOrderId(dto.getOrderId());
-            if (riderOrderCount != null && riderOrderCount > 0) {
-                return Result.error("该订单已被接单，无法重复接单");
+            // 6状态订单额外校验：t_rider_order中无该订单记录
+            if ("6".equals(originalOrderStatus)) {
+                Integer riderOrderCount = riderUserDao.countRiderOrderByOrderId(dto.getOrderId());
+                if (riderOrderCount != null && riderOrderCount > 0) {
+                    return Result.error("该待取货订单已被接单，无法重复接单");
+                }
+            } else {
+                // 3状态订单原有校验：非待接单状态不允许接单
+                if (!"3".equals(order.getOrderStatus())) {
+                    return Result.error("订单非待接单状态，无法接单");
+                }
+                // 3状态订单原有校验：t_rider_order中无记录
+                Integer riderOrderCount = riderUserDao.countRiderOrderByOrderId(dto.getOrderId());
+                if (riderOrderCount != null && riderOrderCount > 0) {
+                    return Result.error("该订单已被接单，无法重复接单");
+                }
+            }
+
+            if (!StringUtils.hasText(order.getAddress())) {
+                return Result.error("买家配送地址为空，无法计算配送距离");
             }
 
             // 4. 获取商家地址+经纬度（调用通用方法，按merchantId缓存）
@@ -799,37 +841,42 @@ public class RiderUserServiceImpl implements RiderUserService {
             // 5. 获取买家地址+经纬度（带Redis缓存）
             String buyerLngLat = getBuyerLngLatWithCache(order.getAddress());
 
-            // ========== 6. 核心修改：计算距离（保留总里程，单独提取商家→买家计费距离）==========
+            // 6. 计算距离
             String riderLngLat = dto.getRiderLng() + "," + dto.getRiderLat();
-            // 6.1 骑手→商家的实际距离（仅展示，不计费）
             double distanceRiderToMerchant = calculateActualDistance(riderLngLat, merchantLngLat);
-            // 6.2 商家→买家的实际距离（核心：计费用）
             double distanceMerchantToBuyer = calculateActualDistance(merchantLngLat, buyerLngLat);
-            // 6.3 总骑行里程（骑手→商家+商家→买家，仅展示/统计，不计费）
             BigDecimal totalMileage = new BigDecimal(distanceRiderToMerchant + distanceMerchantToBuyer)
                     .divide(M_TO_KM, 2, RoundingMode.HALF_UP);
-            // 6.4 计费里程：仅商家→买家的单段距离（核心修改点）
             BigDecimal chargeMileage = new BigDecimal(distanceMerchantToBuyer)
                     .divide(M_TO_KM, 2, RoundingMode.HALF_UP);
 
-            // ========== 7. 核心修改：费用计算（仅用商家→买家的计费里程）==========
+            // 7. 费用计算
             TRiderRule riderRule = riderUserDao.selectLatestRiderRule();
             if (riderRule == null) {
                 return Result.error("未配置配送规则，无法计算配送费");
             }
-            // 7.1 判断订单时段（白天/黑夜，原有逻辑，不变）
             boolean isDayTime = isDayTime(order.getOrderTime());
-            // 7.2 选择基础配送费（原有逻辑，不变）
             BigDecimal baseFee = getBaseFeeByTime(riderRule, isDayTime);
-            // 7.3 核心：总配送费=基础费 + 每公里费 × 【计费里程（商家→买家）】
             BigDecimal totalDeliveryFee = baseFee
                     .add(riderRule.getPerKmFee().multiply(chargeMileage))
                     .setScale(2, RoundingMode.HALF_UP);
-            // 7.4 单独计算商家→买家的里程费（用于返回提示）
             BigDecimal mileageFee = riderRule.getPerKmFee().multiply(chargeMileage).setScale(2, RoundingMode.HALF_UP);
 
+            // ===== 核心修改：根据原订单状态更新不同的状态值 =====
+            String newOrderStatus;
+            String newRiderOrderStatus;
+            if ("3".equals(originalOrderStatus)) {
+                // 3状态订单：按原有逻辑更新为5（已接单）
+                newOrderStatus = ORDER_STATUS_RECEIVED; // 5
+                newRiderOrderStatus = RIDER_ORDER_STATUS; // 6
+            } else {
+                // 6状态订单：两个表都设置为6
+                newOrderStatus = MEAL_FINISH_STATUS; // 6
+                newRiderOrderStatus = MEAL_FINISH_STATUS; // 6
+            }
+
             // 8. 更新订单状态
-            int updateResult = riderUserDao.updateOrderStatusByOrderId(dto.getOrderId(), ORDER_STATUS_RECEIVED);
+            int updateResult = riderUserDao.updateOrderStatusByOrderId(dto.getOrderId(), newOrderStatus);
             if (updateResult <= 0) {
                 return Result.error("订单状态更新失败");
             }
@@ -839,13 +886,13 @@ public class RiderUserServiceImpl implements RiderUserService {
             int insertResult = riderUserDao.insertRiderOrder(
                     rider.getRiderName(),
                     order.getServiceName(),
-                    order.getOrderNum(), // 保留订单编号存储，关联orderId
+                    order.getOrderNum(),
                     order.getAddress(),
                     orderTimeStr,
                     order.getContactTel(),
                     rider.getTel(),
                     totalDeliveryFee,
-                    RIDER_ORDER_STATUS,
+                    newRiderOrderStatus, // 使用新的骑手订单状态
                     dto.getRiderId(),
                     totalMileage
             );
@@ -855,8 +902,9 @@ public class RiderUserServiceImpl implements RiderUserService {
 
             // 补充时段信息返回
             String timeDesc = isDayTime ? "白天" : "黑夜";
-            return Result.success(String.format("接单成功！",
-                    timeDesc, totalMileage, totalDeliveryFee, baseFee, riderRule.getPerKmFee().multiply(totalMileage).setScale(2, RoundingMode.HALF_UP)));
+            String statusDesc = "3".equals(originalOrderStatus) ? "待接单" : "待取货";
+            return Result.success(String.format("接单成功",
+                    statusDesc, timeDesc, totalMileage, totalDeliveryFee, baseFee, mileageFee));
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("接单失败：" + e.getMessage());
@@ -1164,7 +1212,12 @@ public class RiderUserServiceImpl implements RiderUserService {
             if (!StringUtils.hasText(merchantId)) {
                 throw new RuntimeException("按merchantId缓存时，商家ID不能为空");
             }
-            cacheKey = REDIS_MERCHANT_LNG_LAT + merchantId;
+            // ====================== 方案2 核心修改 ======================
+            // 原来：REDIS_MERCHANT_LNG_LAT + merchantId
+            // 现在：REDIS_MERCHANT_LNG_LAT + merchantId + "_" + 地址MD5
+            // 地址一改，MD5就变，Key自动变，缓存自动刷新
+            String addressMd5 = MD5.create().digestHex(merchantAddress.trim());
+            cacheKey = REDIS_MERCHANT_LNG_LAT + merchantId + "_" + addressMd5;
         } else {
             String addressMd5 = MD5.create().digestHex(merchantAddress.trim());
             cacheKey = REDIS_MERCHANT_LNG_LAT + addressMd5;
