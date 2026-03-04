@@ -10,6 +10,7 @@ import com.shenkong.vo.GoodsInfoVo;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -58,5 +59,6 @@ public interface GoodsService {
     Result<Integer> updateGoods(Goods goods);
 
     Result<List<Goodstype>> getGoodsTypes(Integer merchantId);
+
 
 }

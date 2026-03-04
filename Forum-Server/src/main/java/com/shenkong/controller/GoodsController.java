@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -77,8 +78,11 @@ public class GoodsController {
         try {
             String mainImageUrl = goods.getMainImageUrl();
             List<String> detailImageUrls = goods.getDetailImageUrls();
+
             // 1. 添加商品基础信息
             Result<Integer> goodsResult = goodsService.addGoods(goods);
+
+
             if (goodsResult.getCode() != 200) {
                 return goodsResult;
             }

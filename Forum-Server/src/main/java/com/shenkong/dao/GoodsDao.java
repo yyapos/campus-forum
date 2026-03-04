@@ -11,6 +11,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -59,4 +60,10 @@ public interface GoodsDao extends BaseMapper<Goods> {
 
     @Select("select goodsId from t_merchant_goods where merchantId = #{merchantId}")
     List<Integer> getGoodsIds(Integer merchantId);
+
+    @Select("select rateValue from t_commissionrate where rateId = 2")
+    BigDecimal getMerchantEarningRate();
+
+    @Select("select rateValue from t_commissionrate where rateId = 1")
+    BigDecimal getThePartnerEarningRate();
 }

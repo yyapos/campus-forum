@@ -66,16 +66,28 @@ public class GoodsServiceImpl implements GoodsService {
         if (goods.getPrice() == null || goods.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             return Result.error("商品单价必须大于0");
         }
-        if (goods.getMerchantEarning() == null) {
-            goods.setMerchantEarning(BigDecimal.ZERO);
-        }
-        if (goods.getPartnerEarning() == null) {
-            goods.setPartnerEarning(BigDecimal.ZERO);
-        }
         Integer merchantId = goods.getMerchantId();
         if (merchantId == null) {
             return Result.error("请选择商家");
         }
+
+        BigDecimal rate = goods.getRate();
+        BigDecimal price = goods.getPrice();
+        BigDecimal merchantEarningRate = this.goodsDao.getMerchantEarningRate();
+        BigDecimal partnerEarningRate = this.goodsDao.getThePartnerEarningRate();
+        if(goods.getRate()==null || goods.getRate().compareTo(BigDecimal.ZERO)==0){
+            Double merchantEarning = price.doubleValue() * merchantEarningRate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }else{
+            Double merchantEarning = price.doubleValue() * rate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }
+
+
 
         String goodsPictureUrl = null;
         if (goods.getImg() != null && !goods.getImg().isEmpty()) {
@@ -85,6 +97,7 @@ public class GoodsServiceImpl implements GoodsService {
 
         // 原有插入逻辑保留
         int insertCount = goodsDao.insert(goods);
+
         Integer goodsId = goods.getGoodsId();
         goodsDao.addGoodsAndMerchant(goodsId,merchantId);
         if (insertCount <= 0) {
@@ -122,6 +135,23 @@ public class GoodsServiceImpl implements GoodsService {
             return Result.error("商品ID不能为空");
         }
         Integer goodsId = goods.getGoodsId();
+
+        BigDecimal rate = goods.getRate();
+        BigDecimal price = goods.getPrice();
+        BigDecimal merchantEarningRate = this.goodsDao.getMerchantEarningRate();
+        BigDecimal partnerEarningRate = this.goodsDao.getThePartnerEarningRate();
+        if(goods.getRate()==null || goods.getRate().compareTo(BigDecimal.ZERO)==0){
+            Double merchantEarning = price.doubleValue() * merchantEarningRate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }else{
+            Double merchantEarning = price.doubleValue() * rate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }
+
 
         // 1. 原有商品基础信息更新（不动）
         LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
