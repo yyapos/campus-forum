@@ -125,7 +125,7 @@ public class ActivityServiceImpl implements ActivityService {
     public Result<Integer> updateActivity(Activity activity) {
         System.out.println(activity);
         LambdaUpdateWrapper<Activity> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.set(activity.getActivityTitle()!=null,Activity::getActivityTitle,activity.getActivityTitle())
+        lambdaUpdateWrapper.set(activity.getActivityTitle() != null,Activity::getActivityTitle,activity.getActivityTitle())
                 .set(activity.getApplyStartTime()!=null,Activity::getApplyStartTime,activity.getApplyStartTime())
                 .set(activity.getApplyEndTime()!=null,Activity::getApplyEndTime,activity.getApplyEndTime() )
                 .set(activity.getActivityContent()!=null,Activity::getActivityContent,activity.getActivityContent())
