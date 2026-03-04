@@ -42,7 +42,7 @@
     <select id="selectRiderInfoById" parameterType="java.lang.Integer" resultType="com.shenkong.vo.RiderInfoVO">
         SELECT
             r.nickName, r.tel, r.sex, r.address,
-            r.emergencyContact, r.riderAvatar
+            r.emergencyContact, r.riderAvatar, r.status
         FROM t_rider r
         WHERE r.riderId = #{riderId} AND r.delflag = '0'
     </select>
@@ -199,6 +199,7 @@
         WHERE ro.riderOrderNum = o.orderNum
         ))
         )
+        order by o.orderTime desc
     </select>
     <!-- 查询最新配送规则 -->
     <select id="selectLatestRiderRule" resultType="com.shenkong.entity.TRiderRule">

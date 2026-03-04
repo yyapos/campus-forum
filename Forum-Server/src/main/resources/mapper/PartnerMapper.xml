@@ -31,7 +31,7 @@
         WHERE p.isDelete = '0'
         and p.status!=0
         GROUP BY p.partnerId
-        ORDER BY p.partnerId DESC
+        ORDER BY p.status asc,p.applyTime desc
     </select>
     <!-- 按条件查询合伙人 -->
     <select id="selectPartnerByCondition" resultType="com.shenkong.dto.PartnerDTO">
@@ -75,7 +75,7 @@
             AND p.partnerName LIKE CONCAT('%', #{partnerName}, '%')
         </if>
         GROUP BY p.partnerId
-        ORDER BY p.partnerId DESC
+        ORDER BY p.partnerId desc
     </select>
 
     <!-- 查询审核通过的合伙人 -->

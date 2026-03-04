@@ -33,6 +33,7 @@
         AND d.delflag = '0'
         WHERE r.delflag = '0'
         AND r.status != 0
+        order by r.status asc,r.riderId desc
     </select>
     <!--根据姓名/手机号查询骑手列表 -->
     <select id="selectRiderWithBalanceByCondition" resultType="com.shenkong.vo.RiderListVO">
