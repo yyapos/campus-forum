@@ -147,14 +147,21 @@ public class GoodsController {
             @RequestParam(required = false) String goodsName,
             @RequestParam(required = false) String shelfStatus,
             @RequestParam(required = false) String status,
-            @RequestParam Integer merchantId
+            @RequestParam(required = false) Integer merchantId // 关键：允许不传
     ) {
         try {
-            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status,merchantId);
-            // 为列表中每个商品组装主图
-            result.getData().getRecords().forEach(goods -> {
-                goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
-            });
+            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status, merchantId);
+
+            // 判空处理（避免空指针）
+            if (result.isSuccess() && result.getData() != null) {
+                IPage<Goods> goodsPage = result.getData();
+                if (!goodsPage.getRecords().isEmpty()) {
+                    goodsPage.getRecords().forEach(goods -> {
+                        goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
+                    });
+                }
+            }
+
             return result;
         } catch (Exception e) {
             return Result.error("查询失败：" + e.getMessage());

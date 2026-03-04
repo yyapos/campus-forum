@@ -1,6 +1,7 @@
 package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
@@ -284,37 +285,51 @@ public class GoodsServiceImpl implements GoodsService {
 
 
     @Override
-    public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName,String shelfStatus,String status,Integer merchantId) {
-        if (merchantId == null) {
-            return Result.error("请选择商家");
-        }
-        List<Integer> goodsIds = this.goodsDao.getGoodsIds(merchantId);
-        if (goodsIds.isEmpty()) {
-            return Result.error("该商家暂无商品");
-        }
+    public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName, String shelfStatus, String status, Integer merchantId) {
+        // 1. 初始化分页对象
         Page<Goods> page = new Page<>(pageNum, pageSize);
-        LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Goods::getDelflag, "0");
+        List<Integer> goodsIds;
+
+        // 2. 动态查询商品ID
+        if (merchantId == null) {
+            goodsIds = this.goodsDao.getAllGoodsIds();
+        } else {
+            goodsIds = this.goodsDao.getGoodsIds(merchantId);
+        }
+
+        // 3. 无商品时返回空分页
+        if (goodsIds.isEmpty()) {
+            return Result.success(page);
+        }
+
+        // 4. 构建查询条件 (改用 QueryWrapper，且用字符串列名)
+        QueryWrapper<Goods> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("delflag", "0");
+
         if (StringUtils.hasText(goodsName)) {
-            queryWrapper.like(Goods::getGoodsName, goodsName);
+            queryWrapper.like("goodsName", goodsName);
         }
-        if (StringUtils.hasText(shelfStatus)){
-            queryWrapper.like(Goods::getShelfStatus,shelfStatus);
+        if (StringUtils.hasText(shelfStatus)) {
+            queryWrapper.like("shelfStatus", shelfStatus);
         }
-
-        if(StringUtils.hasText(status)){
-            queryWrapper.like(Goods::getShelfStatus,status);
+        if (StringUtils.hasText(status)) {
+            queryWrapper.like("status", status);
         }
+        queryWrapper.in("goodsId", goodsIds);
 
-        // 核心修改：先按 shelfStatus = 1 降序（1 排在前面），再按 sort 升序
-        queryWrapper.orderByDesc(Goods::getStatus) // 优先把 shelfStatus=1 的排前面
-                .orderByAsc(Goods::getSort)
-                .in(Goods::getGoodsId, goodsIds);
+        // 5. 核心修复：用 last() 方法直接拼接 ORDER BY 子句
+        // 这个方法在所有版本的 QueryWrapper 中都存在
+        queryWrapper.last("ORDER BY CASE WHEN status = '1' THEN 0 ELSE 1 END ASC, sort ASC");
 
-        IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
+        // 6. 执行查询
+        IPage<Goods> goodsPage = this.goodsDao.selectPage(page, queryWrapper);
+
+        // 7. 组装类型名称
         goodsPage.getRecords().forEach(goods -> {
             goods.setTypeName(this.goodsDao.getType(goods.getGoodsTypeId()));
         });
+
+        // 8. 返回结果
         return Result.success(goodsPage);
     }
 
