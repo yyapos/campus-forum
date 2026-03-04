@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -79,8 +80,11 @@ public class GoodsController {
         try {
             String mainImageUrl = goods.getMainImageUrl();
             List<String> detailImageUrls = goods.getDetailImageUrls();
+
             // 1. 添加商品基础信息
             Result<Integer> goodsResult = goodsService.addGoods(goods);
+
+
             if (goodsResult.getCode() != 200) {
                 return goodsResult;
             }
@@ -145,22 +149,21 @@ public class GoodsController {
             @RequestParam(required = false) String goodsName,
             @RequestParam(required = false) String shelfStatus,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Integer merchantId
+            @RequestParam(required = false) Integer merchantId // 关键：允许不传
     ) {
         try {
-            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status,merchantId);
-            if (result == null || result.getData() == null) {
-                // 返回空的分页对象，避免前端处理null
-                Page<Goods> emptyPage = new Page<>(pageNum, pageSize);
-                emptyPage.setRecords(Collections.emptyList());
-                return Result.success(emptyPage);
+            Result<IPage<Goods>> result = goodsService.getGoodsList(pageNum, pageSize, goodsName, shelfStatus, status, merchantId);
+
+            // 判空处理（避免空指针）
+            if (result.isSuccess() && result.getData() != null) {
+                IPage<Goods> goodsPage = result.getData();
+                if (!goodsPage.getRecords().isEmpty()) {
+                    goodsPage.getRecords().forEach(goods -> {
+                        goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
+                    });
+                }
             }
-            // 为列表中每个商品组装主图
-            if (result.getData().getRecords() != null) {
-                result.getData().getRecords().forEach(goods -> {
-                    goods.setMainImage(goodsImageService.getMainImage(goods.getGoodsId()));
-                });
-            }
+
             return result;
         } catch (Exception e) {
             return Result.error("查询失败：" + e.getMessage());

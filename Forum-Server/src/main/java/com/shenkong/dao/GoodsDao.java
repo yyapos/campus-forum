@@ -1,5 +1,6 @@
 package com.shenkong.dao;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.shenkong.entity.Goods;
 import com.shenkong.entity.Goodstype;
@@ -11,6 +12,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -21,6 +23,15 @@ import java.util.List;
  */
 @Mapper
 public interface GoodsDao extends BaseMapper<Goods> {
+
+    default List<Integer> getAllGoodsIds() {
+        LambdaQueryWrapper<Goods> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Goods::getDelflag, "0")
+                .select(Goods::getGoodsId); // 只查goodsId字段，性能更高
+        return this.selectObjs(wrapper).stream()
+                .map(obj -> (Integer) obj)
+                .toList();
+    }
     Goods  showGoods(Integer id);
     String getType(Integer id);
 
@@ -59,4 +70,10 @@ public interface GoodsDao extends BaseMapper<Goods> {
 
     @Select("select goodsId from t_merchant_goods where merchantId = #{merchantId}")
     List<Integer> getGoodsIds(Integer merchantId);
+
+    @Select("select rateValue from t_commissionrate where rateId = 2")
+    BigDecimal getMerchantEarningRate();
+
+    @Select("select rateValue from t_commissionrate where rateId = 1")
+    BigDecimal getThePartnerEarningRate();
 }

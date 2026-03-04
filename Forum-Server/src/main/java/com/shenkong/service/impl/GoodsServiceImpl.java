@@ -1,6 +1,7 @@
 package com.shenkong.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
@@ -66,16 +67,28 @@ public class GoodsServiceImpl implements GoodsService {
         if (goods.getPrice() == null || goods.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             return Result.error("商品单价必须大于0");
         }
-        if (goods.getMerchantEarning() == null) {
-            goods.setMerchantEarning(BigDecimal.ZERO);
-        }
-        if (goods.getPartnerEarning() == null) {
-            goods.setPartnerEarning(BigDecimal.ZERO);
-        }
         Integer merchantId = goods.getMerchantId();
         if (merchantId == null) {
             return Result.error("请选择商家");
         }
+
+        BigDecimal rate = goods.getRate();
+        BigDecimal price = goods.getPrice();
+        BigDecimal merchantEarningRate = this.goodsDao.getMerchantEarningRate();
+        BigDecimal partnerEarningRate = this.goodsDao.getThePartnerEarningRate();
+        if(goods.getRate()==null || goods.getRate().compareTo(BigDecimal.ZERO)==0){
+            Double merchantEarning = price.doubleValue() * merchantEarningRate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }else{
+            Double merchantEarning = price.doubleValue() * rate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }
+
+
 
         String goodsPictureUrl = null;
         if (goods.getImg() != null && !goods.getImg().isEmpty()) {
@@ -85,6 +98,7 @@ public class GoodsServiceImpl implements GoodsService {
 
         // 原有插入逻辑保留
         int insertCount = goodsDao.insert(goods);
+
         Integer goodsId = goods.getGoodsId();
         goodsDao.addGoodsAndMerchant(goodsId,merchantId);
         if (insertCount <= 0) {
@@ -122,6 +136,23 @@ public class GoodsServiceImpl implements GoodsService {
             return Result.error("商品ID不能为空");
         }
         Integer goodsId = goods.getGoodsId();
+
+        BigDecimal rate = goods.getRate();
+        BigDecimal price = goods.getPrice();
+        BigDecimal merchantEarningRate = this.goodsDao.getMerchantEarningRate();
+        BigDecimal partnerEarningRate = this.goodsDao.getThePartnerEarningRate();
+        if(goods.getRate()==null || goods.getRate().compareTo(BigDecimal.ZERO)==0){
+            Double merchantEarning = price.doubleValue() * merchantEarningRate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }else{
+            Double merchantEarning = price.doubleValue() * rate.doubleValue();
+            Double partnerEarning = (price.doubleValue() -merchantEarning) * partnerEarningRate.doubleValue();
+            goods.setMerchantEarning(BigDecimal.valueOf(merchantEarning));
+            goods.setPartnerEarning(BigDecimal.valueOf(partnerEarning));
+        }
+
 
         // 1. 原有商品基础信息更新（不动）
         LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
@@ -255,48 +286,50 @@ public class GoodsServiceImpl implements GoodsService {
 
     @Override
     public Result<IPage<Goods>> getGoodsList(Integer pageNum, Integer pageSize, String goodsName, String shelfStatus, String status, Integer merchantId) {
+        // 1. 初始化分页对象
         Page<Goods> page = new Page<>(pageNum, pageSize);
-        LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
+        List<Integer> goodsIds;
 
-        // 1. 基础公共过滤：只查未删除的
-        queryWrapper.eq(Goods::getDelflag, "0");
-
-        // 2. 商家端逻辑：如果传了 merchantId，则增加关联查询限制
-        if (merchantId != null) {
-            List<Integer> goodsIds = this.goodsDao.getGoodsIds(merchantId);
-            if (CollectionUtils.isEmpty(goodsIds)) {
-                Page<Goods> emptyPage = new Page<>(pageNum, pageSize);
-                return Result.success(emptyPage);
-            }
-            // 限制只查询这些关联的商品 ID
-            queryWrapper.in(Goods::getGoodsId, goodsIds);
+        // 2. 动态查询商品ID
+        if (merchantId == null) {
+            goodsIds = this.goodsDao.getAllGoodsIds();
+        } else {
+            goodsIds = this.goodsDao.getGoodsIds(merchantId);
         }
 
-        // 3. 其他动态条件过滤
+        // 3. 无商品时返回空分页
+        if (goodsIds.isEmpty()) {
+            return Result.success(page);
+        }
+
+        // 4. 构建查询条件 (改用 QueryWrapper，且用字符串列名)
+        QueryWrapper<Goods> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("delflag", "0");
+
         if (StringUtils.hasText(goodsName)) {
-            queryWrapper.like(Goods::getGoodsName, goodsName);
+            queryWrapper.like("goodsName", goodsName);
         }
         if (StringUtils.hasText(shelfStatus)) {
-            queryWrapper.eq(Goods::getShelfStatus, shelfStatus);
+            queryWrapper.like("shelfStatus", shelfStatus);
         }
         if (StringUtils.hasText(status)) {
-            queryWrapper.eq(Goods::getStatus, status);
+            queryWrapper.like("status", status);
         }
+        queryWrapper.in("goodsId", goodsIds);
 
-        queryWrapper.orderByAsc(Goods::getSort);
+        // 5. 核心修复：用 last() 方法直接拼接 ORDER BY 子句
+        // 这个方法在所有版本的 QueryWrapper 中都存在
+        queryWrapper.last("ORDER BY CASE WHEN status = '1' THEN 0 ELSE 1 END ASC, sort ASC");
 
-        // 4. 执行查询
-        IPage<Goods> goodsPage = goodsDao.selectPage(page, queryWrapper);
+        // 6. 执行查询
+        IPage<Goods> goodsPage = this.goodsDao.selectPage(page, queryWrapper);
 
-        // 5. 组装类型名称（补充 VO 信息）
-        if (!CollectionUtils.isEmpty(goodsPage.getRecords())) {
-            goodsPage.getRecords().forEach(goods -> {
-                if (goods.getGoodsTypeId() != null) {
-                    goods.setTypeName(this.goodsDao.getType(goods.getGoodsTypeId()));
-                }
-            });
-        }
+        // 7. 组装类型名称
+        goodsPage.getRecords().forEach(goods -> {
+            goods.setTypeName(this.goodsDao.getType(goods.getGoodsTypeId()));
+        });
 
+        // 8. 返回结果
         return Result.success(goodsPage);
     }
 
