@@ -320,11 +320,28 @@ public class ShopCarAndGoodsServiceImpl implements ShopCarAndGoodsService {
             goodsTotal = goodsTotal.add(rowTotal);
 
             BigDecimal rowMerchant, rowPartner;
-            if ("1".equals(item.getModel()) && Integer.valueOf(1).equals(item.getGetMoneyType())) {
+            if (Integer.valueOf(1).equals(item.getGetMoneyType())) {
+                // 费率计算方式
+                // 1. 确定商品费率
+                BigDecimal itemRate = item.getRate();
+                if (itemRate == null) {
+                    // 如果商品没有费率，从 t_merchantrate 表查询商家的分佣比例
+                    itemRate = shopCarAndGoodsDao.selectMerchantCommissionRateByName(cart.getMerchantName());
+                }
+                itemRate = (itemRate == null) ? BigDecimal.ZERO : itemRate;
 
-                rowMerchant = rowTotal.multiply(merchantRate).setScale(2, RoundingMode.HALF_UP);
-                rowPartner = rowTotal.multiply(partnerRate).setScale(2, RoundingMode.HALF_UP);
+                // 2. 计算商家收益
+                rowMerchant = rowTotal.multiply(itemRate).setScale(2, RoundingMode.HALF_UP);
+
+                // 3. 计算剩余金额
+                BigDecimal remainingAmount = rowTotal.subtract(rowMerchant);
+
+                // 4. 计算合伙人收益
+                rowPartner = remainingAmount.multiply(partnerRate).setScale(2, RoundingMode.HALF_UP);
+
+                // 5. 平台收益在循环外累加时计算
             } else {
+                // 固定收益方式
                 rowMerchant = (item.getMerchantEarning() != null ? item.getMerchantEarning() : BigDecimal.ZERO).multiply(qty);
                 rowPartner = (item.getPartnerEarning() != null ? item.getPartnerEarning() : BigDecimal.ZERO).multiply(qty);
             }

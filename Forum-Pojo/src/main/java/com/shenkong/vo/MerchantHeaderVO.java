@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 
 @Data
 @Builder
@@ -16,4 +17,5 @@ public class MerchantHeaderVO {
     private BigDecimal minorderamount;
     private String logo;
     private BigDecimal fee;
+    private String isopen;
 }

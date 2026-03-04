@@ -102,9 +102,15 @@
         select
             merchantName,
             minorderamount,
-            logo
+            logo,
+            isopen
         from t_merchant
         where merchantId = #{merchantId}
+    </select>
+
+    <select id="getMerchantBusinessHours" resultType="com.shenkong.entity.Merchant">
+        SELECT opentime, closetime FROM t_merchant
+        WHERE merchantId = #{merchantId} AND delFlag = '0' LIMIT 1
     </select>
     <select id="selectRiderRule" resultType="com.shenkong.dto.RiderRuleDTO">
         SELECT

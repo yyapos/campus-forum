@@ -42,7 +42,7 @@
             tag.itemId, tag.shopcarId, tag.goodsId, tag.modelIds, tag.quantity,
             tag.ischeck, tag.priceAtAddition AS price, tag.goodsStatus, tag.modelStatus,
             tg.goodsName, tg.goodsPicture,
-            tg.model, tg.getMoneyType, tg.merchantEarning, tg.partnerEarning,
+            tg.model, tg.getMoneyType, tg.merchantEarning, tg.partnerEarning, tg.rate,
             tg.goodsTypeId,
             tgt.goodsTypeName
         FROM t_shopcar_goods tag
@@ -59,6 +59,11 @@
     <select id="selectPartnerRate" resultType="java.math.BigDecimal">
         SELECT rateValue FROM t_commissionrate
         WHERE rateName = '合伙人' LIMIT 1
+    </select>
+
+    <select id="selectMerchantCommissionRateByName" resultType="java.math.BigDecimal">
+        SELECT commissionRate FROM t_merchantrate
+        WHERE merchantName = #{merchantName} AND delflag = '0' LIMIT 1
     </select>
 
     <insert id="insertMerchantOrder" useGeneratedKeys="true" keyProperty="order.orderId">
