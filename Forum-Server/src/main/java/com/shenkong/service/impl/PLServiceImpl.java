@@ -301,11 +301,11 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
             Integer preId = partner.getPreId();
 
             LambdaQueryWrapper<Partner> wrapper = new LambdaQueryWrapper<>();
-            if (preId == 0||preId==null) {
+            if (preId==null || preId == 0) {
                 preId = 0;
                 myinfo.put("prePartner", "无");
             } else {
-                wrapper.eq(Partner::getPreId, preId).eq(Partner::getDelflag, "0");
+                wrapper.eq(Partner::getPartnerId, preId).eq(Partner::getDelflag, "0");
                 Partner one = getOne(wrapper);
                 String partnerName1 = one.getPartnerName();
                 myinfo.put("prePartner", partnerName1);
