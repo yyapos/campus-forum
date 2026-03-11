@@ -289,7 +289,7 @@ public class GoodsServiceImpl implements GoodsService {
         // 1. 初始化分页对象
         Page<Goods> page = new Page<>(pageNum, pageSize);
 
-
+        Integer[] goodIds = this.goodsDao.getGoodsIdsByMerchantId(merchantId);
         // 4. 构建查询条件 (改用 QueryWrapper，且用字符串列名)
         QueryWrapper<Goods> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("delflag", "0");
@@ -303,7 +303,9 @@ public class GoodsServiceImpl implements GoodsService {
         if (StringUtils.hasText(status)) {
             queryWrapper.like("status", status);
         }
-
+        if (goodIds != null && goodIds.length > 0) {
+            queryWrapper.in("goodsId", goodIds);
+        }
         // 5. 核心修复：用 last() 方法直接拼接 ORDER BY 子句
         // 这个方法在所有版本的 QueryWrapper 中都存在
         queryWrapper.last("ORDER BY CASE WHEN status = '1' THEN 0 ELSE 1 END ASC, goodsId desc");
