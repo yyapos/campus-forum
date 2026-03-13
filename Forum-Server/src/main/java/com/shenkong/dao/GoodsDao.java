@@ -77,6 +77,6 @@ public interface GoodsDao extends BaseMapper<Goods> {
     @Select("select rateValue from t_commissionrate where rateId = 1")
     BigDecimal getThePartnerEarningRate();
 
-    @Select("select * from t_merchant_goods where merchantId = #{merchantId}")
+    @Select("select goodsId from t_merchant_goods where merchantId = #{merchantId}")
     Integer[] getGoodsIdsByMerchantId(Integer merchantId);
 }
