@@ -344,6 +344,9 @@ public class PLServiceImpl extends ServiceImpl<PLDao, Partner> implements PLServ
                 LambdaQueryWrapper<Partner> queryWrapper = new LambdaQueryWrapper<>();
                 queryWrapper.eq(Partner::getPartnerName, preName).eq(Partner::getDelflag, "0");
                 Partner one = getOne(queryWrapper);
+                if(one == null){
+                    log.error("无此合伙人");
+                }
                 Integer partnerId1 = one.getPartnerId();
                 if (partnerId1 != null) {
                     partnernew.setPreId(partnerId1);
